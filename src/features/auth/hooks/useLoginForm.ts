@@ -1,6 +1,6 @@
 import { clientApi } from "@/lib/api-instance";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { ILoginResponse } from "@/types/auth.type";
+import { ILoginResponse } from "@/features/auth/types/auth.type";
 import { IUserProfileRes } from "@/types/user.type";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

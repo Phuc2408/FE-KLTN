@@ -1,4 +1,4 @@
-import { IBackendRes } from "./base.type";
+import { IBackendRes } from "@/types/base.type";
 
 export interface ITokenData {
     access_token: string;
