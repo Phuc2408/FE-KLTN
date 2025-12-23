@@ -1,11 +1,11 @@
 import { clientApi } from "@/lib/api-instance";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { ILoginResponse } from "@/features/auth/types/auth.type";
 import { IUserProfileRes } from "@/types/user.type";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { authService } from "../services/authService";
 
-interface ILoginRequest {
+export interface ILoginRequest {
     email: string;
     password: string;
     isRemember: boolean;
@@ -38,10 +38,8 @@ export const useLoginForm = () => {
         setStatusMsg({ text: "", type: null });
 
         try {
-            const { data: tokenData, message: loginMsg } = await clientApi.post<ILoginRequest, ILoginResponse>(
-                "/auth/login",
-                form
-            );
+            const { data: tokenData, message: loginMsg } = await authService.login(form);
+
             if (tokenData) {
                 localStorage.setItem("isRemember", String(form.isRemember));
                 const storage = form.isRemember ? localStorage : sessionStorage;
