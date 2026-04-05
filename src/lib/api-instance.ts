@@ -4,7 +4,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 // Instance dành cho client thông thường
 export const clientApi = createApi({
     // Next.js dùng process.env
-    baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api",
+    baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api",
 
     getToken: () => {
         // Ưu tiên lấy từ localStorage (Remember me) rồi mới đến sessionStorage
@@ -20,7 +20,7 @@ export const clientApi = createApi({
         // useAuthStore.getState().setLogout(); 
 
         if (typeof window !== "undefined") {
-            window.location.href = "/login";
+            window.location.href = "/auth/login";
         }
     },
 });

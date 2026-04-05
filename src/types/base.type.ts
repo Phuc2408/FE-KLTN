@@ -1,11 +1,12 @@
 export interface IBackendRes<T> {
-    status: number | string;
+    success: boolean;
     message: string;
-    data: T | null;
-    error?: any;
+    data?: T;
 }
 
+
 export interface IUser {
+    id: string;
     first_name: string;
     last_name: string;
     email: string;

@@ -1,17 +1,24 @@
-import { IBackendRes, IUser } from "@/types/base.type";
-
-export interface ITokenData {
-    access_token: string;
-    refresh_token: string;
+export interface ILoginResponse {
+    success: boolean;
+    message: string;
+    accessToken: string;
+    refreshToken: string;
+    userId: string;
 }
 
-export type ILoginResponse = IBackendRes<ITokenData>;
-
-export interface IRegisterRequest {
-    first_name: string;
-    last_name: string;
+export interface ILoginRequest {
     email: string;
     password: string;
 }
 
-export type IRegisterResponse = IBackendRes<IUser>;
+export interface IRegisterRequest {
+    fullName: string;
+    email: string;
+    password: string;
+}
+
+export interface IRegisterResponse {
+    success: boolean;
+    message: string;
+    userId: string;
+}

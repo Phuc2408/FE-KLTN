@@ -6,7 +6,7 @@ import { useRegisterForm } from "../hooks/useRegisterForm";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import {
-    UserIcon, MailIcon, LockIcon,
+    MailIcon, LockIcon,
     EyeIcon, EyeOffIcon, UserPlusIcon
 } from "@/components/icons";
 
@@ -27,17 +27,17 @@ export default function SignupForm() {
                 <div className="flex gap-4">
                     <Input
                         label="First Name"
-                        name="first_name"
+                        name="firstName"
                         required
-                        value={form.first_name}
+                        value={form.firstName}
                         onChange={handleChange}
                         placeholder="John"
                     />
                     <Input
                         label="Last Name"
-                        name="last_name"
+                        name="lastName"
                         required
-                        value={form.last_name}
+                        value={form.lastName}
                         onChange={handleChange}
                         placeholder="Doe"
                     />

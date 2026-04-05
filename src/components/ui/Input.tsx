@@ -15,8 +15,9 @@ export const Input = ({ label, icon: Icon, error, ...props }: InputProps) => (
             )}
             <input
                 {...props}
-                className={`w-full ${Icon ? 'pl-10' : 'pl-3'} pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none`}
+                className={`w-full ${Icon ? 'pl-10' : 'pl-3'} pr-3 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none`}
             />
+
         </div>
         {error && <p className="text-xs text-red-500">{error}</p>}
     </div>

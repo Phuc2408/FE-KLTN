@@ -3,52 +3,59 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { IUserProfileRes } from "@/types/user.type";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authService } from "../services/authService";
+import { authService } from "../services/auth.service";
 
-export interface ILoginRequest {
-    email: string;
-    password: string;
-    isRemember: boolean;
-}
+const getErrorMessage = (error: unknown) => {
+    if (typeof error === "object" && error !== null && "message" in error) {
+        return String((error as { message?: unknown }).message || "Login failed. Please try again.");
+    }
+
+    return "Login failed. Please try again.";
+};
 
 export const useLoginForm = () => {
     const { setUser, setFetching } = useAuthStore();
-    const [form, setForm] = useState<ILoginRequest>({
-        email: "",
-        password: "",
-        isRemember: false,
-    });
-    const [loading, setLoading] = useState(false);
     const [statusMsg, setStatusMsg] = useState<{ text: string; type: "success" | "error" | null }>({
         text: "", type: null
     });
     const router = useRouter();
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value, type, checked } = e.target;
-        setForm((prev) => ({
-            ...prev,
-            [name]: type === "checkbox" ? checked : value,
-        }));
+    const handleChange = () => {
+
     }
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        setLoading(true);
+        const formEl = e.currentTarget;
+        const formData = new FormData(formEl as HTMLFormElement);
+
+        // Extract values safely
+        const email = String(formData.get("email") || "");
+        const password = String(formData.get("password") || "");
+        const isRemember = formData.get("isRemember") === "on"; // checkbox
+        console.log(`Email ${email}, Password ${password}, Remember: ${isRemember}`);
+        console.log(document.getElementById("loadingIndicator"))
+        document.getElementById("loadingIndicator")?.classList.replace("hidden", "inline-block");
         setStatusMsg({ text: "", type: null });
-
+        await new Promise(resolve => setTimeout(resolve, 10000));
         try {
-            const { data: tokenData, message: loginMsg } = await authService.login(form);
+            const res = await authService.login({ email, password });
 
-            if (tokenData) {
-                localStorage.setItem("isRemember", String(form.isRemember));
-                const storage = form.isRemember ? localStorage : sessionStorage;
-                storage.setItem("access_token", tokenData.access_token);
-                storage.setItem("refresh_token", tokenData.refresh_token);
+            const {
+                accessToken,
+                refreshToken,
+                message: loginMsg
+            } = res;
+
+            if (accessToken && refreshToken) {
+                localStorage.setItem("isRemember", String(isRemember));
+                const storage = isRemember ? localStorage : sessionStorage;
+                storage.setItem("access_token", accessToken);
+                storage.setItem("refresh_token", refreshToken);
             }
             setFetching(true);
             try {
-                const { data: userData } = await clientApi.get<any, IUserProfileRes>("/users/profile");
+                const { data: userData } = await clientApi.get<void, IUserProfileRes>("/users/profile");
                 if (userData) {
                     setUser(userData);
                 }
@@ -58,22 +65,20 @@ export const useLoginForm = () => {
                     router.push("/dashboard");
                 }, 800);
 
-            } catch (profileErr) {
+            } catch (profileErr: unknown) {
                 console.error("Error when get profile but token is valid", profileErr);
             }
         }
-        catch (error: any) {
+        catch (error: unknown) {
             setStatusMsg({
-                text: error?.message || "Login failed. Please try again.",
+                text: getErrorMessage(error),
                 type: "error"
             });
         } finally {
-            setLoading(false);
+            document.getElementById("loadingIndicator")?.classList.replace("inline-block", "hidden");
         }
     }
     return {
-        form,
-        loading,
         statusMsg,
         handleChange,
         handleLogin

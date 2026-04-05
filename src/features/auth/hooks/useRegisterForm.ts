@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { IRegisterRequest } from "../types/auth.type";
 import { useRouter } from "next/navigation";
-import { authService } from "../services/authService";
+import { authService } from "../services/auth.service";
+
+const getErrorMessage = (error: unknown) => {
+    if (typeof error === "object" && error !== null && "message" in error) {
+        return String((error as { message?: unknown }).message || "Registration failed");
+    }
+
+    return "Registration failed";
+};
 
 export const useRegisterForm = () => {
-    const [form, setForm] = useState<IRegisterRequest>({
-        first_name: "",
-        last_name: "",
+    const [form, setForm] = useState({
+        firstName: "",
+        lastName: "",
         email: "",
         password: "",
     });
@@ -27,13 +35,19 @@ export const useRegisterForm = () => {
         setStatusMsg({ text: "", type: null });
 
         try {
-            const res = await authService.register(form);
+            const payload: IRegisterRequest = {
+                fullName: `${form.firstName} ${form.lastName}`.trim(),
+                email: form.email,
+                password: form.password,
+            };
+
+            const res = await authService.register(payload);
             setStatusMsg({ text: res.message || "Register successful!", type: "success" });
 
             setTimeout(() => router.push("/auth/login"), 1500);
-        } catch (error: any) {
+        } catch (error: unknown) {
             setStatusMsg({
-                text: error?.message || "Registration failed",
+                text: getErrorMessage(error),
                 type: "error"
             });
         } finally {

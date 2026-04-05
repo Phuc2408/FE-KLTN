@@ -15,7 +15,7 @@ export function createApi({
     const api = axios.create({
         baseURL,
         timeout: 20000,
-        withCredentials: true, // Quan trọng nếu dùng Cookie/CORS
+        // withCredentials: true, // Quan trọng nếu dùng Cookie/CORS
     });
 
     // --- REQUEST INTERCEPTOR ---
