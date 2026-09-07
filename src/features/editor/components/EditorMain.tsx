@@ -1,39 +1,213 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
+import { FileText } from 'lucide-react';
+import { SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
+import { projectService } from '@/features/projects/services/project.service';
+import { useAiDetector } from '@/features/ai/hooks/useAiDetector';
+import { AiSentence } from '@/features/ai/types/ai.type';
 import { useEditorLayout } from '../hooks/useEditor';
 import { useCompiler } from '../hooks/useCompiler';
 import { useOutline } from '../hooks/useOutline';
 import { useProject } from '../hooks/useProject';
 import { editorService } from '../services/editor.service';
+import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
 import Header from './Header';
 import Sidebar from './Sidebar';
 import CodeEditor from './CodeEditor';
-import PdfPreview from './PdfPreview';
+import CompileLogPanel from './CompileLogPanel';
+import PreviewPane, { PreviewTab } from './PreviewPane';
 
 interface EditorMainProps {
     projectId: string;
 }
 
+const ensureGraphicxPackage = (latexContent: string) => {
+    if (/\\usepackage(?:\[[^\]]*\])?\{graphicx\}/.test(latexContent)) {
+        return latexContent;
+    }
+
+    if (/\\documentclass(?:\[[^\]]*\])?\{[^}]+\}/.test(latexContent)) {
+        return latexContent.replace(
+            /(\\documentclass(?:\[[^\]]*\])?\{[^}]+\})/,
+            '$1\n\\usepackage{graphicx}'
+        );
+    }
+
+    return `\\usepackage{graphicx}\n${latexContent}`;
+};
+
+const insertSnippetBeforeEndDocument = (latexContent: string, snippet: string) => {
+    const endDocumentRegex = /\\end\{document\}/;
+    if (endDocumentRegex.test(latexContent)) {
+        return latexContent.replace(endDocumentRegex, `${snippet}\n\\end{document}`);
+    }
+
+    const prefix = latexContent.endsWith('\n') || latexContent.length === 0 ? '' : '\n';
+    return `${latexContent}${prefix}${snippet}\n`;
+};
+
 export default function EditorMain({ projectId }: EditorMainProps) {
-    const { projectName, fileTree, mainFile, mainNodeId, loading } =
+    const { projectName, fileTree, mainFile, mainNodeId, loading, refreshProject } =
         useProject(projectId);
 
     const [editedCode, setEditedCode] = useState<string | null>(null);
+    const [isUploadingAsset, setIsUploadingAsset] = useState(false);
+    const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+    const [selectedFile, setSelectedFile] = useState<FileContentResponse | null>(null);
+    const [assetPreviewCandidates, setAssetPreviewCandidates] = useState<string[]>([]);
+    const [assetPreviewIndex, setAssetPreviewIndex] = useState(0);
+    const [uploadedAssetPreviewMap, setUploadedAssetPreviewMap] = useState<Record<string, string>>({});
+    const [gotoLine, setGotoLine] = useState<{ line: number; nonce: number } | null>(null);
+    const [previewTab, setPreviewTab] = useState<PreviewTab>('pdf');
+    const [selectedText, setSelectedText] = useState('');
+    const uploadedAssetPreviewMapRef = useRef<Record<string, string>>({});
+
+    useEffect(() => {
+        uploadedAssetPreviewMapRef.current = uploadedAssetPreviewMap;
+    }, [uploadedAssetPreviewMap]);
 
     const layout = useEditorLayout();
     const compiler = useCompiler(projectId, mainNodeId, mainFile?.pdfUrl || null);
-    const code = editedCode ?? mainFile?.content ?? '';
-    const outlineData = useOutline(code);
+    const ai = useAiDetector(projectId);
+    const selectedNode = fileTree.find((node) => node.id === selectedNodeId) || null;
+    const code = editedCode ?? selectedFile?.content ?? '';
+    const outlineData = useOutline(selectedNode?.type === 'file' ? code : '');
+    const assetPreviewUrl = assetPreviewCandidates[assetPreviewIndex] || null;
+
+    /**
+     * Latest-value refs. Handlers read these instead of closing over state that
+     * changes on every keystroke, which is what lets them stay referentially
+     * stable — and that in turn lets the memoised panels skip re-rendering
+     * while the user types.
+     */
+    const codeRef = useRef(code);
+    const fileTreeRef = useRef(fileTree);
+    const mainFileRef = useRef(mainFile);
+    const mainNodeIdRef = useRef(mainNodeId);
+    const selectedFileRef = useRef(selectedFile);
+    const selectedNodeIdRef = useRef(selectedNodeId);
+    const selectedTextRef = useRef(selectedText);
+
+    codeRef.current = code;
+    fileTreeRef.current = fileTree;
+    mainFileRef.current = mainFile;
+    mainNodeIdRef.current = mainNodeId;
+    selectedFileRef.current = selectedFile;
+    selectedNodeIdRef.current = selectedNodeId;
+    selectedTextRef.current = selectedText;
+
+    const getAssetPreviewCandidates = useCallback((node: ProjectNode) => {
+        const baseApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+        const baseGatewayUrl = baseApiUrl.endsWith('/api') ? baseApiUrl.slice(0, -4) : baseApiUrl;
+        const uploadedPreviewUrl = uploadedAssetPreviewMap[node.id];
+
+        const candidates = [
+            uploadedPreviewUrl,
+            node.assetUrl,
+            node.url,
+            node.path ? `${baseGatewayUrl}/${node.path}` : undefined,
+        ].filter((item): item is string => Boolean(item));
+
+        return Array.from(new Set(candidates));
+    }, [uploadedAssetPreviewMap]);
+
+    useEffect(() => {
+        if (!selectedNodeId && mainNodeId) {
+            setSelectedNodeId(mainNodeId);
+        }
+    }, [selectedNodeId, mainNodeId]);
+
+    useEffect(() => {
+        if (!selectedNode) {
+            return;
+        }
+
+        let isActive = true;
+
+        const loadSelectedContent = async () => {
+            if (selectedNode.type === 'file') {
+                try {
+                    const file = await editorService.getFileContent(selectedNode.id);
+                    if (!isActive) {
+                        return;
+                    }
+
+                    setSelectedFile(file);
+                    setEditedCode(null);
+                    setAssetPreviewCandidates([]);
+                    setAssetPreviewIndex(0);
+                } catch (error) {
+                    console.error('Failed to load selected file:', error);
+                }
+
+                return;
+            }
+
+            if (selectedNode.type === 'asset') {
+                setSelectedFile(null);
+                setEditedCode(null);
+
+                if (!uploadedAssetPreviewMapRef.current[selectedNode.id]) {
+                    try {
+                        const fetchedPreviewUrl = await editorService.getAssetBlobPreviewUrl(selectedNode.id);
+
+                        if (!isActive) {
+                            URL.revokeObjectURL(fetchedPreviewUrl);
+                            return;
+                        }
+
+                        setUploadedAssetPreviewMap((previousMap) => {
+                            if (previousMap[selectedNode.id]) {
+                                URL.revokeObjectURL(fetchedPreviewUrl);
+                                return previousMap;
+                            }
+
+                            return {
+                                ...previousMap,
+                                [selectedNode.id]: fetchedPreviewUrl,
+                            };
+                        });
+                    } catch (error) {
+                        console.error('Asset preview fetch failed, fallback to direct URLs:', error);
+                    }
+                }
+
+                setAssetPreviewCandidates(getAssetPreviewCandidates(selectedNode));
+                setAssetPreviewIndex(0);
+                return;
+            }
+
+            setSelectedFile(null);
+            setEditedCode(null);
+            setAssetPreviewCandidates([]);
+            setAssetPreviewIndex(0);
+        };
+
+        loadSelectedContent();
+
+        return () => {
+            isActive = false;
+        };
+    }, [selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates]);
+
+    useEffect(() => {
+        return () => {
+            Object.values(uploadedAssetPreviewMapRef.current).forEach((previewUrl) => {
+                URL.revokeObjectURL(previewUrl);
+            });
+        };
+    }, []);
 
     const handleCompileLatest = async () => {
-        if (mainNodeId && mainFile && editedCode !== null && editedCode !== mainFile.content) {
+        if (selectedFile && editedCode !== null && editedCode !== selectedFile.content) {
             try {
-                await editorService.updateFileContent(mainNodeId, editedCode);
+                await editorService.updateFileContent(selectedFile.nodeId, editedCode);
 
                 for (let attempt = 0; attempt < 5; attempt += 1) {
-                    const latestFile = await editorService.getFileContent(mainNodeId);
+                    const latestFile = await editorService.getFileContent(selectedFile.nodeId);
                     if (latestFile.content === editedCode) {
                         break;
                     }
@@ -45,70 +219,351 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             }
         }
 
+        setPreviewTab('pdf');
         await compiler.handleCompile();
     };
 
-    useEffect(() => {
-        if (!mainNodeId || !mainFile || editedCode === null) {
+    const handleUploadAsset = useCallback(async (file: File) => {
+        if (!projectId) {
             return;
         }
 
-        if (editedCode === mainFile.content) {
+        const imagesFolderNode = fileTreeRef.current.find(
+            (node) => node.type === 'folder' && node.name.toLowerCase() === 'images'
+        );
+
+        setIsUploadingAsset(true);
+        try {
+            const uploaded = await editorService.uploadAsset(projectId, file, imagesFolderNode?.id);
+            const targetNodeId = selectedFileRef.current?.nodeId ?? mainNodeIdRef.current;
+            const localPreviewUrl = URL.createObjectURL(file);
+
+            setUploadedAssetPreviewMap((previousMap) => {
+                const existingUrl = previousMap[uploaded.nodeId];
+                if (existingUrl) {
+                    URL.revokeObjectURL(existingUrl);
+                }
+
+                return {
+                    ...previousMap,
+                    [uploaded.nodeId]: localPreviewUrl,
+                };
+            });
+
+            const currentCode = codeRef.current || mainFileRef.current?.content || '';
+            const latexWithGraphicx = ensureGraphicxPackage(currentCode);
+            const snippet = `\\includegraphics{${uploaded.path}}`;
+            const finalLatex = insertSnippetBeforeEndDocument(latexWithGraphicx, snippet);
+
+            if (targetNodeId) {
+                await editorService.updateFileContent(targetNodeId, finalLatex);
+            }
+
+            setEditedCode(finalLatex);
+            await refreshProject();
+            setSelectedNodeId(uploaded.nodeId);
+        } catch (error) {
+            console.error('Asset upload failed:', error);
+        } finally {
+            setIsUploadingAsset(false);
+        }
+    }, [projectId, refreshProject]);
+
+    // ---------------------------------------------------------- node CRUD
+
+    const handleCreateNode = useCallback(async (
+        name: string,
+        type: 'file' | 'folder',
+        parentId?: string
+    ) => {
+        try {
+            const created = await editorService.createNode(projectId, name, type, parentId);
+            const tree = await refreshProject();
+
+            // The gateway's proto declares an empty response, so fall back to
+            // locating the freshly created node by name within its parent.
+            const newNodeId =
+                created?.nodeId ||
+                tree?.find(
+                    (node) => node.name === name && (node.parentId || '') === (parentId || '')
+                )?.id;
+
+            if (type === 'file' && newNodeId) {
+                setSelectedNodeId(newNodeId);
+            }
+        } catch (error) {
+            console.error('Create node failed:', error);
+        }
+    }, [projectId, refreshProject]);
+
+    const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
+        try {
+            await editorService.renameNode(nodeId, newName);
+            await refreshProject();
+        } catch (error) {
+            console.error('Rename node failed:', error);
+        }
+    }, [refreshProject]);
+
+    const handleDeleteNode = useCallback(async (node: ProjectNode) => {
+        const label = node.type === 'folder' ? 'thư mục' : 'tệp';
+        if (!window.confirm(`Xoá ${label} "${node.name}"?${node.type === 'folder' ? '\nToàn bộ nội dung bên trong cũng bị xoá.' : ''}`)) {
+            return;
+        }
+
+        try {
+            await editorService.deleteNode(node.id);
+
+            if (node.id === selectedNodeIdRef.current) {
+                setSelectedNodeId(null);
+                setSelectedFile(null);
+                setEditedCode(null);
+            }
+
+            await refreshProject();
+        } catch (error) {
+            console.error('Delete node failed:', error);
+        }
+    }, [refreshProject]);
+
+    const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
+        try {
+            await projectService.setMainEntry(projectId, node.id);
+            await refreshProject();
+        } catch (error) {
+            console.error('Set main entry failed:', error);
+        }
+    }, [projectId, refreshProject]);
+
+    const handleSelectNode = useCallback((node: ProjectNode) => {
+        setSelectedNodeId(node.id);
+    }, []);
+
+    const handleJumpToLine = useCallback((line: number) => {
+        setGotoLine({ line, nonce: Date.now() });
+    }, []);
+
+    const handleSelectOutline = useCallback(
+        (item: { lineNumber: number }) => handleJumpToLine(item.lineNumber),
+        [handleJumpToLine]
+    );
+
+    // ----------------------------------------------------------------- AI
+
+    const scan = ai.scan;
+
+    const handleScanDocument = useCallback(() => {
+        setPreviewTab('ai');
+        scan(codeRef.current, { nodeId: selectedFileRef.current?.nodeId });
+    }, [scan]);
+
+    const handleScanSelection = useCallback(() => {
+        setPreviewTab('ai');
+        scan(selectedTextRef.current, {
+            nodeId: selectedFileRef.current?.nodeId,
+            isSelection: true,
+        });
+    }, [scan]);
+
+    /** Replaces the flagged sentence in place; offsets are avoided so later edits cannot desync it. */
+    const handleApplySuggestion = useCallback((sentence: AiSentence) => {
+        if (!sentence.suggestion) {
+            return;
+        }
+
+        const currentCode = codeRef.current;
+        const index = currentCode.indexOf(sentence.text);
+        if (index === -1) {
+            return;
+        }
+
+        setEditedCode(
+            currentCode.slice(0, index) +
+                sentence.suggestion +
+                currentCode.slice(index + sentence.text.length)
+        );
+    }, []);
+
+    // ------------------------------------------------------------ autosave
+
+    useEffect(() => {
+        if (!selectedFile || editedCode === null) {
+            return;
+        }
+
+        if (editedCode === selectedFile.content) {
             return;
         }
 
         const timeoutId = setTimeout(async () => {
             try {
-                await editorService.updateFileContent(mainNodeId, editedCode);
+                await editorService.updateFileContent(selectedFile.nodeId, editedCode);
             } catch (error) {
                 console.error('Auto-save failed:', error);
             }
         }, 1000);
 
         return () => clearTimeout(timeoutId);
-    }, [editedCode, mainNodeId, mainFile]);
+    }, [editedCode, selectedFile]);
 
     if (loading) {
-        return <div className="flex items-center justify-center h-screen">Loading...</div>;
+        return (
+            <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+                <div className="h-14 shrink-0 border-b border-line bg-surface" />
+                <div className="flex flex-1 overflow-hidden">
+                    <div className="w-64 shrink-0 animate-shimmer border-r border-line bg-canvas-accent" />
+                    <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-surface">
+                        <span
+                            className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
+                            aria-hidden
+                        />
+                        <p className="text-sm text-ink-muted">Đang mở dự án…</p>
+                    </div>
+                    <div className="hidden w-[45%] animate-shimmer bg-viewer lg:block" />
+                </div>
+            </div>
+        );
     }
 
+    const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
+
     return (
-        <div className="flex flex-col h-screen bg-white text-gray-800 font-sans overflow-hidden">
+        <div className="flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
             <Header
-                filename={mainFile?.fileName || ''}
+                filename={selectedNode?.name || mainFile?.fileName || ''}
                 projectName={projectName}
                 isCompiling={compiler.isCompiling}
                 onCompile={handleCompileLatest}
                 pdfUrl={compiler.pdfUrl}
+                compileStatus={compiler.status}
             />
 
-            <div className="flex flex-1 overflow-hidden relative">
+            <div id="main-content" tabIndex={-1} className="relative flex flex-1 overflow-hidden outline-none">
                 <Sidebar
                     fileTree={fileTree}
                     fileTreeHeight={layout.fileTreeHeight}
                     isResizingY={layout.isResizingY}
                     startResizingY={layout.startResizingY}
                     outlineData={outlineData}
+                    onUploadAsset={handleUploadAsset}
+                    isUploadingAsset={isUploadingAsset}
+                    selectedNodeId={selectedNodeId}
+                    onSelectNode={handleSelectNode}
+                    onSelectOutline={handleSelectOutline}
+                    mainNodeId={mainNodeId}
+                    canSetMainEntry={SUPPORTS_PROPOSED_ENDPOINTS}
+                    onSetMainEntry={handleSetMainEntry}
+                    onCreateNode={handleCreateNode}
+                    onRenameNode={handleRenameNode}
+                    onDeleteNode={handleDeleteNode}
                 />
 
-                <CodeEditor
-                    code={code}
-                    onChange={setEditedCode}
-                />
+                {selectedNode?.type === 'asset' ? (
+                    <main className="flex flex-1 items-center justify-center overflow-auto bg-canvas-accent p-6">
+                        {assetPreviewUrl ? (
+                            <Image
+                                src={assetPreviewUrl}
+                                alt={selectedNode.name}
+                                unoptimized
+                                width={1200}
+                                height={900}
+                                className="max-h-full max-w-full rounded-lg border border-line bg-surface object-contain shadow-card"
+                                onError={() => {
+                                    setAssetPreviewIndex((previousIndex) => {
+                                        if (previousIndex + 1 < assetPreviewCandidates.length) {
+                                            return previousIndex + 1;
+                                        }
+
+                                        return previousIndex;
+                                    });
+                                }}
+                            />
+                        ) : (
+                            <p className="text-sm text-ink-subtle">
+                                Không xem trước được tệp này.
+                            </p>
+                        )}
+                    </main>
+                ) : selectedNode?.type === 'file' ? (
+                    <div className="flex min-w-0 flex-1 flex-col">
+                        <CodeEditor
+                            code={code}
+                            onChange={setEditedCode}
+                            onUploadAsset={handleUploadAsset}
+                            isUploadingAsset={isUploadingAsset}
+                            gotoLine={gotoLine}
+                            onSelectionChange={setSelectedText}
+                            diagnostics={compiler.logEntries}
+                        />
+
+                        {showCompileLog && (
+                            <CompileLogPanel
+                                entries={compiler.logEntries}
+                                rawLog={compiler.rawLog}
+                                onJumpToLine={handleJumpToLine}
+                                onClose={compiler.clearLog}
+                            />
+                        )}
+                    </div>
+                ) : (
+                    <main className="flex flex-1 flex-col items-center justify-center gap-2 bg-surface p-6 text-center">
+                        <FileText className="size-10 text-ink-subtle/40" strokeWidth={1.5} aria-hidden />
+                        <p className="text-sm font-medium text-ink">Chưa mở tệp nào</p>
+                        <p className="max-w-xs text-[13px] text-ink-muted">
+                            Chọn một tệp ở thanh bên để bắt đầu soạn thảo.
+                        </p>
+                    </main>
+                )}
 
                 <div
                     onMouseDown={layout.startResizingX}
-                    className={`w-1.5 hover:w-3 bg-gray-100 hover:bg-green-500 cursor-col-resize z-20 transition-all flex items-center justify-center shrink-0 border-l border-r border-gray-200 hover:border-green-600
-                        ${layout.isResizingX ? 'bg-green-500 w-3 border-green-600' : ''}`}
+                    onDoubleClick={layout.resetPreviewWidth}
+                    onKeyDown={(event) => {
+                        if (event.key === 'ArrowLeft') {
+                            event.preventDefault();
+                            layout.nudgePreviewWidth(event.shiftKey ? 80 : 24);
+                        }
+                        if (event.key === 'ArrowRight') {
+                            event.preventDefault();
+                            layout.nudgePreviewWidth(event.shiftKey ? -80 : -24);
+                        }
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            layout.resetPreviewWidth();
+                        }
+                    }}
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label="Đổi chiều rộng khung xem trước — mũi tên để chỉnh, Enter hoặc nháy đúp để đặt lại"
+                    tabIndex={0}
+                    title="Kéo để chỉnh · nháy đúp để đặt lại"
+                    className={`group z-[var(--z-resizer)] flex w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line transition-colors focus-visible:outline-none
+                        ${layout.isResizingX ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
                 >
-                    <div className={`h-8 w-1 rounded-full transition-colors ${layout.isResizingX ? 'bg-white' : 'bg-gray-300'}`}></div>
+                    <span
+                        className={`h-8 w-0.5 rounded-full transition-colors ${layout.isResizingX ? 'bg-white/80' : 'bg-line-strong group-hover:bg-brand group-focus-visible:bg-white'}`}
+                        aria-hidden
+                    />
                 </div>
 
-                <PdfPreview
-                    pdfUrl={compiler.pdfUrl}
+                <PreviewPane
                     width={layout.previewWidth}
+                    activeTab={previewTab}
+                    onTabChange={setPreviewTab}
+                    showAiTab={SUPPORTS_PROPOSED_ENDPOINTS}
+                    pdfUrl={compiler.pdfUrl}
                     isCompiling={compiler.isCompiling}
                     isResizing={layout.isResizingX}
+                    hasCompileError={compiler.status === 'error'}
+                    aiResult={ai.result}
+                    isScanning={ai.isScanning}
+                    aiError={ai.error}
+                    scannedSelection={ai.scannedSelection}
+                    hasSelection={selectedText.trim().length > 0}
+                    onScanDocument={handleScanDocument}
+                    onScanSelection={handleScanSelection}
+                    onJumpToLine={handleJumpToLine}
+                    onApplySuggestion={handleApplySuggestion}
                 />
             </div>
         </div>

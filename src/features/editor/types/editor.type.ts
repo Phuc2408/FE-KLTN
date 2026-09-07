@@ -13,14 +13,23 @@ export interface ProjectDetailResponse {
     rootNodeId: string;
     createdAt: string;
     updatedAt: string;
+    /** Chosen compile entry point. Proposed field — empty against the current gateway. */
+    mainNodeId?: string;
+}
+
+export interface CreateNodeResponse {
+    nodeId: string;
 }
 
 export interface ProjectNode {
     id: string;
     name: string;
-    type: 'file' | 'folder' | 'project';
+    type: 'file' | 'folder' | 'project' | 'asset';
     parentId: string;
     content?: string;
+    path?: string;
+    url?: string;
+    assetUrl?: string;
 }
 
 export interface ProjectTreeResponse {
@@ -42,4 +51,10 @@ export interface FileContentResponse {
 export interface CompileResponse {
     jobId: string;
     status: 'Queued' | string;
+}
+
+export interface UploadAssetResponse {
+    nodeId: string;
+    name: string;
+    path: string;
 }

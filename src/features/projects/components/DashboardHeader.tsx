@@ -1,29 +1,150 @@
-import { SearchIcon } from "@/components/icons";
+"use client";
 
-export const DashboardHeader = ({ user, onToggle, isOpen, dropdownRef, onSignOut }: any) => (
-    <header className="flex flex-col gap-4 mb-8">
-        {/* Hàng 1: Tiêu đề và Profile */}
-        <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-800 tracking-tight">All projects</h1>
+import { useEffect, useRef, useState } from "react";
+import { LogOut, Search, Settings, User as UserIcon } from "lucide-react";
+import { Logo } from "@/components/Logo";
+import { IUser } from "@/types/base.type";
+import { getInitials } from "@/lib/format";
 
-            <div className="relative" ref={dropdownRef}>
-                <button onClick={onToggle} className="w-9 h-9 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-bold hover:ring-2 hover:ring-green-500 transition-all">
-                    {user?.userName?.charAt(0).toUpperCase() || "U"}
-                </button>
-                {/* Dropdown menu giữ nguyên... */}
+interface DashboardHeaderProps {
+    user: IUser | null;
+    query: string;
+    onQueryChange: (value: string) => void;
+    onSignOut: () => void;
+}
+
+export const DashboardHeader = ({
+    user,
+    query,
+    onQueryChange,
+    onSignOut,
+}: DashboardHeaderProps) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const handlePointerDown = (event: MouseEvent) => {
+            if (!menuRef.current?.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handlePointerDown);
+        document.addEventListener("keydown", handleEscape);
+
+        return () => {
+            document.removeEventListener("mousedown", handlePointerDown);
+            document.removeEventListener("keydown", handleEscape);
+        };
+    }, [isOpen]);
+
+    const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ");
+
+    return (
+        <header className="flex flex-col gap-5 py-5">
+            <div className="flex items-center justify-between gap-4">
+                <div className="lg:hidden">
+                    <Logo size="sm" />
+                </div>
+
+                <div className="hidden lg:block">
+                    <h1 className="text-[22px] font-semibold tracking-tight text-ink">
+                        All projects
+                    </h1>
+                    <p className="mt-0.5 text-[13px] text-ink-muted">
+                        Everything you have created or been added to.
+                    </p>
+                </div>
+
+                <div className="relative" ref={menuRef}>
+                    <button
+                        type="button"
+                        onClick={() => setIsOpen((open) => !open)}
+                        aria-haspopup="menu"
+                        aria-expanded={isOpen}
+                        className="flex cursor-pointer items-center gap-2 rounded-full p-1 pr-2 transition-colors hover:bg-surface-muted"
+                    >
+                        <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-soft-ink">
+                            {getInitials(user?.first_name, user?.last_name)}
+                        </span>
+                        <span className="hidden text-[13px] font-medium text-ink sm:block">
+                            {fullName || "Account"}
+                        </span>
+                    </button>
+
+                    {isOpen && (
+                        <div
+                            role="menu"
+                            className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-60 animate-fade-in overflow-hidden rounded-xl border border-line bg-surface-raised shadow-pop"
+                        >
+                            <div className="border-b border-line px-4 py-3">
+                                <p className="truncate text-sm font-semibold text-ink">
+                                    {fullName || "Signed in"}
+                                </p>
+                                <p className="truncate text-xs text-ink-muted">
+                                    {user?.email || "—"}
+                                </p>
+                            </div>
+
+                            <div className="p-1.5">
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                                >
+                                    <UserIcon className="size-4" aria-hidden />
+                                    Your profile
+                                </button>
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                                >
+                                    <Settings className="size-4" aria-hidden />
+                                    Settings
+                                </button>
+                            </div>
+
+                            <div className="border-t border-line p-1.5">
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={onSignOut}
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
+                                >
+                                    <LogOut className="size-4" aria-hidden />
+                                    Sign out
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
 
-        {/* Hàng 2: Thanh Search dài phủ rộng như bản mẫu */}
-        <div className="relative w-full max-w-3xl">
-            <input
-                type="text"
-                placeholder="Search in all projects..."
-                className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition-all"
-            />
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-                <SearchIcon className="w-5 h-5" />
+            <div className="relative w-full max-w-2xl">
+                <Search
+                    className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-ink-subtle"
+                    aria-hidden
+                />
+                <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => onQueryChange(event.target.value)}
+                    placeholder="Search in all projects…"
+                    aria-label="Search projects"
+                    className="h-11 w-full rounded-xl border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink shadow-soft transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-4 focus:ring-[var(--brand-ring)]"
+                />
             </div>
-        </div>
-    </header>
-);
+        </header>
+    );
+};

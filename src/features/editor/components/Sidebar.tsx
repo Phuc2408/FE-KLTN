@@ -1,6 +1,19 @@
-import React from 'react';
-import { FileText, Folder, Plus, Search, Hash, ChevronRight } from 'lucide-react';
+'use client';
+
+import React, { memo, useEffect, useMemo, useState } from 'react';
+import {
+    ChevronRight,
+    FilePlus,
+    FolderPlus,
+    ListTree,
+    Loader2,
+    Search,
+    Upload,
+} from 'lucide-react';
+import { cn } from '@/lib/cn';
 import { OutlineItem, ProjectNode } from '../types/editor.type';
+import { buildFileTree, getAncestorIds } from '../utils/buildFileTree';
+import FileTree from './FileTree';
 
 interface SidebarProps {
     fileTree: ProjectNode[];
@@ -8,52 +21,241 @@ interface SidebarProps {
     startResizingY: () => void;
     isResizingY: boolean;
     outlineData: OutlineItem[];
+    onUploadAsset: (file: File) => Promise<void>;
+    isUploadingAsset: boolean;
+    selectedNodeId: string | null;
+    onSelectNode: (node: ProjectNode) => void;
+    onSelectOutline?: (item: OutlineItem) => void;
+    mainNodeId: string | null;
+    canSetMainEntry: boolean;
+    onSetMainEntry: (node: ProjectNode) => void;
+    onCreateNode: (name: string, type: 'file' | 'folder', parentId?: string) => Promise<void>;
+    onRenameNode: (nodeId: string, newName: string) => Promise<void>;
+    onDeleteNode: (node: ProjectNode) => Promise<void>;
 }
 
-export default function Sidebar({ fileTree, fileTreeHeight, startResizingY, isResizingY, outlineData }: SidebarProps) {
-    const visibleNodes = fileTree
-        .filter((node) => node.type !== 'project')
-        .sort((first, second) => first.name.localeCompare(second.name));
+/**
+ * Memoised: EditorMain re-renders on every keystroke, but none of this
+ * sidebar's props change while the user is only editing body text, so it can
+ * skip the whole file tree + outline reconciliation.
+ */
+function Sidebar({
+    fileTree,
+    fileTreeHeight,
+    startResizingY,
+    isResizingY,
+    outlineData,
+    onUploadAsset,
+    isUploadingAsset,
+    selectedNodeId,
+    onSelectNode,
+    onSelectOutline,
+    mainNodeId,
+    canSetMainEntry,
+    onSetMainEntry,
+    onCreateNode,
+    onRenameNode,
+    onDeleteNode,
+}: SidebarProps) {
+    const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+    const [query, setQuery] = useState('');
+    const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [draft, setDraft] = useState<{ type: 'file' | 'folder' } | null>(null);
+
+    // Folders the user explicitly opened / closed. Expansion is derived from
+    // these plus the path to the selected file, so no effect is needed.
+    const [opened, setOpened] = useState<Set<string>>(new Set());
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+    const ancestorsOfSelected = useMemo(
+        () => (selectedNodeId ? getAncestorIds(fileTree, selectedNodeId) : []),
+        [fileTree, selectedNodeId]
+    );
+
+    const expanded = useMemo(() => {
+        const next = new Set(opened);
+        // Reveal the selected file unless the user deliberately closed a parent.
+        ancestorsOfSelected.forEach((id) => {
+            if (!collapsed.has(id)) {
+                next.add(id);
+            }
+        });
+        return next;
+    }, [opened, collapsed, ancestorsOfSelected]);
+
+    const term = query.trim().toLowerCase();
+
+    const { tree, forcedExpand } = useMemo(() => {
+        if (!term) {
+            return { tree: buildFileTree(fileTree), forcedExpand: null as Set<string> | null };
+        }
+
+        // Keep matches plus every ancestor, then expand the whole path.
+        const keep = new Set<string>();
+        fileTree
+            .filter((node) => node.name.toLowerCase().includes(term))
+            .forEach((node) => {
+                keep.add(node.id);
+                getAncestorIds(fileTree, node.id).forEach((id) => keep.add(id));
+            });
+
+        return {
+            tree: buildFileTree(fileTree.filter((node) => keep.has(node.id) || node.type === 'project')),
+            forcedExpand: keep,
+        };
+    }, [fileTree, term]);
+
+    const effectiveExpanded = forcedExpand ?? expanded;
+
+    const toggleExpand = (id: string) => {
+        const isOpen = expanded.has(id);
+
+        setOpened((current) => {
+            const next = new Set(current);
+            if (isOpen) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+            return next;
+        });
+
+        setCollapsed((current) => {
+            const next = new Set(current);
+            if (isOpen) {
+                next.add(id);
+            } else {
+                next.delete(id);
+            }
+            return next;
+        });
+    };
+
+    const handleFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const selectedFile = event.target.files?.[0];
+        if (!selectedFile) {
+            return;
+        }
+
+        await onUploadAsset(selectedFile);
+        event.target.value = '';
+    };
+
+    /** New nodes are created inside the selected folder, else at the root. */
+    const draftParentId = useMemo(() => {
+        const selected = fileTree.find((node) => node.id === selectedNodeId);
+        if (!selected) {
+            return undefined;
+        }
+        if (selected.type === 'folder') {
+            return selected.id;
+        }
+        return selected.parentId || undefined;
+    }, [fileTree, selectedNodeId]);
+
+    const submitDraft = async (name: string) => {
+        const trimmed = name.trim();
+        setDraft(null);
+
+        if (!trimmed || !draft) {
+            return;
+        }
+
+        await onCreateNode(trimmed, draft.type, draftParentId);
+    };
 
     return (
-        <aside className="w-64 bg-gray-50 border-r border-gray-200 flex flex-col shrink-0 h-full">
+        <aside className="flex h-full w-64 shrink-0 flex-col border-r border-line bg-canvas-accent">
             {/* FILE TREE */}
-            <div style={{ height: fileTreeHeight }} className="flex flex-col min-h-[100px]">
-                <div className="p-3 border-b border-gray-200 bg-gray-50 shrink-0">
-                    <div className="flex items-center justify-between text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
-                        <span>File Tree</span>
-                        <div className="flex gap-2">
-                            <Folder size={14} className="cursor-pointer hover:text-gray-800" />
-                            <Plus size={14} className="cursor-pointer hover:text-gray-800" />
+            <div style={{ height: fileTreeHeight }} className="flex min-h-[120px] flex-col">
+                <div className="shrink-0 border-b border-line px-3 py-2.5">
+                    <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                            Files
+                        </span>
+
+                        <div className="flex items-center gap-0.5">
+                            <IconButton
+                                label="Tệp mới"
+                                onClick={() => setDraft({ type: 'file' })}
+                            >
+                                <FilePlus className="size-3.5" aria-hidden />
+                            </IconButton>
+                            <IconButton
+                                label="Thư mục mới"
+                                onClick={() => setDraft({ type: 'folder' })}
+                            >
+                                <FolderPlus className="size-3.5" aria-hidden />
+                            </IconButton>
+                            <IconButton
+                                label="Tải ảnh lên"
+                                disabled={isUploadingAsset}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                {isUploadingAsset ? (
+                                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                                ) : (
+                                    <Upload className="size-3.5" aria-hidden />
+                                )}
+                            </IconButton>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                className="hidden"
+                                accept="image/*,.pdf,.eps"
+                                onChange={handleFileSelected}
+                            />
                         </div>
                     </div>
-                    <div className="relative group">
-                        <Search size={14} className="absolute left-2.5 top-2.5 text-gray-400" />
+
+                    <div className="relative">
+                        <Search
+                            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-subtle"
+                            aria-hidden
+                        />
                         <input
                             type="text"
-                            placeholder="Search..."
-                            className="w-full bg-white border border-gray-200 pl-8 pr-2 py-1.5 rounded text-xs focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Tìm tệp…"
+                            aria-label="Tìm tệp"
+                            className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-xs text-ink transition-colors placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
                         />
                     </div>
                 </div>
-                <div className="flex-1 overflow-y-auto py-1">
-                    {visibleNodes.length === 0 ? (
-                        <div className="px-4 py-3 text-xs text-gray-400">No files</div>
+
+                <div className="scrollbar-slim flex-1 overflow-y-auto py-1.5">
+                    {draft && (
+                        <DraftRow
+                            type={draft.type}
+                            onSubmit={submitDraft}
+                            onCancel={() => setDraft(null)}
+                        />
+                    )}
+
+                    {tree.length === 0 ? (
+                        <p className="px-4 py-3 text-xs text-ink-subtle">
+                            {term ? 'Không có tệp nào khớp.' : 'Chưa có tệp nào.'}
+                        </p>
                     ) : (
-                        visibleNodes.map((node) => (
-                            <FileItem
-                                key={node.id}
-                                active={node.name === 'main.tex'}
-                                icon={
-                                    node.type === 'folder' ? (
-                                        <Folder size={16} className="text-amber-400" />
-                                    ) : (
-                                        <FileText size={16} />
-                                    )
-                                }
-                                name={node.name}
-                            />
-                        ))
+                        <FileTree
+                            nodes={tree}
+                            selectedNodeId={selectedNodeId}
+                            mainNodeId={mainNodeId}
+                            expanded={effectiveExpanded}
+                            renamingId={renamingId}
+                            canSetMainEntry={canSetMainEntry}
+                            onToggleExpand={toggleExpand}
+                            onSelect={onSelectNode}
+                            onStartRename={setRenamingId}
+                            onSubmitRename={async (id, name) => {
+                                setRenamingId(null);
+                                await onRenameNode(id, name);
+                            }}
+                            onCancelRename={() => setRenamingId(null)}
+                            onDelete={onDeleteNode}
+                            onSetMainEntry={onSetMainEntry}
+                        />
                     )}
                 </div>
             </div>
@@ -61,36 +263,65 @@ export default function Sidebar({ fileTree, fileTreeHeight, startResizingY, isRe
             {/* VERTICAL RESIZER */}
             <div
                 onMouseDown={startResizingY}
-                className={`h-1.5 hover:h-2 bg-gray-200 hover:bg-green-500 cursor-row-resize shrink-0 transition-all flex items-center justify-center border-t border-b border-gray-300
-                    ${isResizingY ? 'bg-green-500 h-2' : ''}`}
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Đổi chiều cao danh sách tệp"
+                className={cn(
+                    'group flex h-1.5 shrink-0 cursor-row-resize items-center justify-center border-y border-line transition-colors',
+                    isResizingY ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40'
+                )}
             >
-                <div className="w-8 h-0.5 bg-gray-400 rounded-full"></div>
+                <span
+                    className={cn(
+                        'h-0.5 w-8 rounded-full transition-colors',
+                        isResizingY ? 'bg-white/80' : 'bg-line-strong group-hover:bg-brand'
+                    )}
+                    aria-hidden
+                />
             </div>
 
-            {/* FILE OUTLINE */}
-            <div className="flex-1 flex flex-col min-h-0 bg-gray-50">
-                <div className="px-4 py-2 bg-gray-100 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2 sticky top-0">
-                    <Hash size={12} /> File Outline
+            {/* OUTLINE */}
+            <div className="flex min-h-0 flex-1 flex-col">
+                <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
+                    <ListTree className="size-3.5 text-ink-subtle" aria-hidden />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+                        Outline
+                    </span>
                 </div>
-                <div className="flex-1 overflow-y-auto py-2">
+
+                <div className="scrollbar-slim flex-1 overflow-y-auto py-1.5">
                     {outlineData.length === 0 ? (
-                        <div className="p-4 text-xs text-gray-400 text-center italic">No sections found.</div>
+                        <p className="px-4 py-3 text-center text-xs leading-relaxed text-ink-subtle">
+                            Chưa có mục nào. Thêm <code className="font-mono">\section{'{}'}</code> để
+                            tạo outline.
+                        </p>
                     ) : (
                         outlineData.map((item) => (
-                            <div
+                            <button
                                 key={item.id}
-                                className={`
-                                    group flex items-center gap-2 px-3 py-1.5 cursor-pointer 
-                                    hover:bg-green-50 hover:text-green-700 text-sm transition-colors
-                                    ${item.type === 'section' ? 'font-semibold text-gray-700' : ''}
-                                    ${item.type === 'subsection' ? 'pl-6 text-gray-600' : ''}
-                                    ${item.type === 'subsubsection' ? 'pl-9 text-gray-500 italic' : ''}
-                                `}
+                                type="button"
+                                onClick={() => onSelectOutline?.(item)}
+                                title={`Dòng ${item.lineNumber}`}
+                                className={cn(
+                                    'group flex w-full cursor-pointer items-center gap-2 py-1.5 pr-3 text-left text-[13px] transition-colors hover:bg-brand-soft hover:text-brand-soft-ink',
+                                    item.type === 'section' && 'pl-3 font-medium text-ink',
+                                    item.type === 'subsection' && 'pl-7 text-ink-muted',
+                                    item.type === 'subsubsection' && 'pl-11 text-ink-subtle'
+                                )}
                             >
-                                {item.type === 'section' && <ChevronRight size={12} className="text-gray-400 group-hover:text-green-600" />}
-                                {item.type !== 'section' && <div className="w-1 h-1 rounded-full bg-gray-400 group-hover:bg-green-500 ml-1 mr-1"></div>}
+                                {item.type === 'section' ? (
+                                    <ChevronRight
+                                        className="size-3 shrink-0 text-ink-subtle group-hover:text-brand"
+                                        aria-hidden
+                                    />
+                                ) : (
+                                    <span
+                                        className="size-1 shrink-0 rounded-full bg-ink-subtle group-hover:bg-brand"
+                                        aria-hidden
+                                    />
+                                )}
                                 <span className="truncate">{item.title}</span>
-                            </div>
+                            </button>
                         ))
                     )}
                 </div>
@@ -99,12 +330,75 @@ export default function Sidebar({ fileTree, fileTreeHeight, startResizingY, isRe
     );
 }
 
-function FileItem({ name, icon, active = false }: { name: string, icon: React.ReactNode, active?: boolean }) {
+export default memo(Sidebar);
+
+function IconButton({
+    label,
+    onClick,
+    disabled = false,
+    children,
+}: {
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+    children: React.ReactNode;
+}) {
     return (
-        <div className={`flex items-center gap-2 px-4 py-2 cursor-pointer text-sm transition-colors border-l-4
-            ${active ? 'bg-green-50 text-green-700 border-green-600 font-medium' : 'text-gray-600 border-transparent hover:bg-gray-100 hover:text-gray-900'}`}>
-            {icon}
-            <span className="truncate">{name}</span>
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            title={label}
+            aria-label={label}
+            className="grid size-6 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-40"
+        >
+            {children}
+        </button>
+    );
+}
+
+function DraftRow({
+    type,
+    onSubmit,
+    onCancel,
+}: {
+    type: 'file' | 'folder';
+    onSubmit: (name: string) => void;
+    onCancel: () => void;
+}) {
+    const [value, setValue] = useState(type === 'file' ? '.tex' : '');
+    const inputRef = React.useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        inputRef.current?.focus();
+        inputRef.current?.setSelectionRange(0, 0);
+    }, []);
+
+    return (
+        <div className="flex items-center gap-1.5 border-l-2 border-brand bg-brand-soft/40 py-1.5 pl-2 pr-2">
+            {type === 'folder' ? (
+                <FolderPlus className="size-4 shrink-0 text-amber-500" aria-hidden />
+            ) : (
+                <FilePlus className="size-4 shrink-0 text-ink-subtle" aria-hidden />
+            )}
+            <input
+                ref={inputRef}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                onBlur={() => onSubmit(value)}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        onSubmit(value);
+                    }
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        onCancel();
+                    }
+                }}
+                placeholder={type === 'file' ? 'ten-file.tex' : 'ten-thu-muc'}
+                className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[13px] text-ink outline-none"
+            />
         </div>
-    )
+    );
 }

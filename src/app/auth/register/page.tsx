@@ -1,9 +1,10 @@
+import type { Metadata } from "next";
 import RegisterForm from "@/features/auth/components/RegisterForm";
 
+export const metadata: Metadata = {
+    title: "Create an account",
+};
+
 export default function RegisterPage() {
-    return (
-        <main className="min-h-screen w-full flex items-center justify-center bg-slate-50 p-4">
-            <RegisterForm />
-        </main>
-    );
+    return <RegisterForm />;
 }

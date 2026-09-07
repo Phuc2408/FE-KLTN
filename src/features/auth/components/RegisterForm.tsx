@@ -1,41 +1,44 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useRegisterForm } from "../hooks/useRegisterForm";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import {
-    MailIcon, LockIcon,
-    EyeIcon, EyeOffIcon, UserPlusIcon
-} from "@/components/icons";
+import { StatusMessage } from "@/components/ui/StatusMessage";
 
-export default function SignupForm() {
+export default function RegisterForm() {
     const { form, loading, statusMsg, handleChange, handleRegister } = useRegisterForm();
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 space-y-6">
-            {/* Header */}
-            <div className="flex flex-col items-center space-y-4">
-                <div className="p-3 bg-green-100 rounded-full"><UserPlusIcon /></div>
-                <h1 className="text-2xl font-bold text-gray-800">Create an account</h1>
-                <p className="text-gray-500 text-sm text-center">Join us to start creating your projects</p>
+        <div className="rounded-2xl border border-line bg-surface p-7 shadow-card sm:p-8">
+            <div className="mb-7">
+                <h1 className="text-2xl font-semibold tracking-tight text-ink">
+                    Create your account
+                </h1>
+                <p className="mt-1.5 text-sm text-ink-muted">
+                    Start your first document in under a minute.
+                </p>
             </div>
 
             <form className="space-y-4" onSubmit={handleRegister}>
-                <div className="flex gap-4">
+                <div className="flex gap-3">
                     <Input
-                        label="First Name"
+                        label="First name"
                         name="firstName"
+                        autoComplete="given-name"
                         required
+                        icon={User}
                         value={form.firstName}
                         onChange={handleChange}
                         placeholder="John"
                     />
                     <Input
-                        label="Last Name"
+                        label="Last name"
                         name="lastName"
+                        autoComplete="family-name"
                         required
                         value={form.lastName}
                         onChange={handleChange}
@@ -47,51 +50,60 @@ export default function SignupForm() {
                     label="Email address"
                     name="email"
                     type="email"
+                    autoComplete="email"
                     required
-                    icon={MailIcon}
+                    icon={Mail}
                     value={form.email}
                     onChange={handleChange}
                     placeholder="you@example.com"
                 />
 
-                <div className="relative">
-                    <Input
-                        label="Password"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        required
-                        icon={LockIcon}
-                        value={form.password}
-                        onChange={handleChange}
-                        placeholder="••••••••"
-                    />
-                    <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-[38px] text-gray-500 hover:text-gray-700"
-                    >
-                        {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                    </button>
-                </div>
+                <Input
+                    label="Password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    icon={Lock}
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="At least 8 characters"
+                    trailing={
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword((visible) => !visible)}
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            className="grid size-8 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                        >
+                            {showPassword ? (
+                                <EyeOff className="size-[18px]" aria-hidden />
+                            ) : (
+                                <Eye className="size-[18px]" aria-hidden />
+                            )}
+                        </button>
+                    }
+                />
 
-                {statusMsg.text && (
-                    <div className={`text-sm p-3 rounded-lg text-center border ${statusMsg.type === "success" ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"
-                        }`}>
-                        {statusMsg.text}
-                    </div>
-                )}
+                <StatusMessage type={statusMsg.type} text={statusMsg.text} />
 
-                <Button type="submit" loading={loading}>
-                    {loading ? "Creating account..." : "Sign Up"}
+                <Button type="submit" size="lg" fullWidth loading={loading}>
+                    {loading ? "Creating account…" : "Create account"}
                 </Button>
+
+                <p className="text-center text-xs leading-relaxed text-ink-subtle">
+                    By creating an account you agree to our Terms of Service and Privacy Policy.
+                </p>
             </form>
 
-            <div className="text-center text-sm text-gray-500">
-                Already a member?{" "}
-                <Link href="/auth/login" className="text-green-600 font-bold hover:underline">
-                    Sign In
+            <p className="mt-7 text-center text-sm text-ink-muted">
+                Already have an account?{" "}
+                <Link
+                    href="/auth/login"
+                    className="font-semibold text-brand transition-opacity hover:opacity-80"
+                >
+                    Sign in
                 </Link>
-            </div>
+            </p>
         </div>
     );
 }

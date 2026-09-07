@@ -1,49 +1,48 @@
-import React from 'react';
-import { Eye, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
+import { cn } from '@/lib/cn';
 
 interface PdfPreviewProps {
     pdfUrl: string | null;
-    width: number;
     isCompiling: boolean;
     isResizing: boolean;
+    hasError: boolean;
 }
 
-export default function PdfPreview({ pdfUrl, width, isCompiling, isResizing }: PdfPreviewProps) {
+/** Body of the PDF tab. The surrounding panel/tab bar lives in PreviewPane. */
+export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError }: PdfPreviewProps) {
     return (
-        <aside
-            className="bg-[#525659] flex flex-col relative shrink-0 shadow-inner"
-            style={{ width: width }}
-        >
-            <div className="flex items-center justify-between px-4 py-2 bg-[#f9fafb] border-b border-gray-300 shrink-0 h-[45px]">
-                <div className="flex items-center gap-2 text-sm text-gray-700 font-medium">
-                    <Eye size={16} className="text-green-600" /> <span>PDF Preview</span>
+        <div className="relative h-full w-full flex-1 overflow-hidden bg-viewer">
+            {pdfUrl ? (
+                <iframe
+                    src={`${pdfUrl}#toolbar=0&view=FitH&navpanes=0`}
+                    title="Xem trước PDF"
+                    className={cn('h-full w-full border-none', isResizing && 'pointer-events-none')}
+                />
+            ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+                    <FileText className="size-14 text-white/15" strokeWidth={1} aria-hidden />
+                    <p className="mt-4 text-sm font-medium text-white/70">
+                        {hasError ? 'Biên dịch thất bại' : 'Chưa có gì để xem trước'}
+                    </p>
+                    <p className="mt-1.5 max-w-[250px] text-xs leading-relaxed text-white/40">
+                        {hasError
+                            ? 'Xem bảng lỗi phía dưới khung soạn thảo để biết cần sửa dòng nào.'
+                            : 'Bấm Compile trên thanh công cụ để dựng tài liệu, PDF sẽ hiện ở đây.'}
+                    </p>
                 </div>
-                {pdfUrl && <span className="text-xs text-gray-400 italic">Rendered via Backend</span>}
-            </div>
+            )}
 
-            <div className="flex-1 bg-[#525659] relative w-full h-full overflow-hidden">
-                {pdfUrl ? (
-                    <iframe
-                        src={`${pdfUrl}#toolbar=0&view=FitH&navpanes=0`}
-                        className={`w-full h-full border-none ${isResizing ? 'pointer-events-none' : ''}`}
-                        title="PDF Preview"
-                    />
-                ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
-                        <FileText size={64} strokeWidth={1} className="opacity-20 mb-4" />
-                        <p className="text-sm">Document not compiled yet.</p>
+            {isCompiling && (
+                <div className="absolute inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-5 shadow-pop">
+                        <span
+                            className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
+                            aria-hidden
+                        />
+                        <span className="text-[13px] font-medium text-ink">Đang biên dịch TeX…</span>
                     </div>
-                )}
-
-                {isCompiling && (
-                    <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px] flex flex-col items-center justify-center z-50">
-                        <div className="bg-white p-4 rounded-lg shadow-xl flex flex-col items-center gap-3">
-                            <div className="animate-spin h-8 w-8 border-4 border-green-600 border-t-transparent rounded-full"></div>
-                            <span className="text-sm font-semibold text-gray-700">Compiling TeX...</span>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </aside>
+                </div>
+            )}
+        </div>
     );
 }

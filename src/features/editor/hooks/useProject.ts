@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { editorService } from '../services/editor.service';
 import { ProjectNode, FileContentResponse } from '../types/editor.type';
 
@@ -10,47 +10,57 @@ export function useProject(projectId: string) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (!projectId) return;
-
-        async function loadProject() {
-            try {
-                setLoading(true);
-                setError(null);
-
-                // 🔥 Load project + tree song song
-                const [project, tree] = await Promise.all([
-                    editorService.getProject(projectId),
-                    editorService.getProjectTree(projectId),
-                ]);
-
-                setProjectName(project.title);
-                setFileTree(tree.nodes);
-
-                // 🔥 Tìm main.tex
-                const mainNode =
-                    tree.nodes.find((n: ProjectNode) => n.type === 'file' && n.name === 'main.tex') ||
-                    tree.nodes.find((n: ProjectNode) => n.type === 'file');
-
-                if (mainNode) {
-                    setMainNodeId(mainNode.id);
-                    const file = await editorService.getFileContent(mainNode.id);
-                    setMainFile(file);
-                } else {
-                    setMainNodeId(null);
-                    setMainFile(null);
-                }
-
-            } catch (err: unknown) {
-                console.error(err);
-                setError('Failed to load project');
-            } finally {
-                setLoading(false);
-            }
+    const loadProject = useCallback(async () => {
+        if (!projectId) {
+            return;
         }
 
-        loadProject();
+        try {
+            setLoading(true);
+            setError(null);
+
+            // 🔥 Load project + tree song song
+            const [project, tree] = await Promise.all([
+                editorService.getProject(projectId),
+                editorService.getProjectTree(projectId),
+            ]);
+
+            setProjectName(project.title);
+            setFileTree(tree.nodes);
+
+            // Ưu tiên main entry đã chọn, sau đó mới tới main.tex rồi file đầu tiên.
+            const chosenMainNode = project.mainNodeId
+                ? tree.nodes.find((n: ProjectNode) => n.id === project.mainNodeId && n.type === 'file')
+                : undefined;
+
+            const mainNode =
+                chosenMainNode ||
+                tree.nodes.find((n: ProjectNode) => n.type === 'file' && n.name === 'main.tex') ||
+                tree.nodes.find((n: ProjectNode) => n.type === 'file');
+
+            if (mainNode) {
+                setMainNodeId(mainNode.id);
+                const file = await editorService.getFileContent(mainNode.id);
+                setMainFile(file);
+            } else {
+                setMainNodeId(null);
+                setMainFile(null);
+            }
+
+            // Returned so callers can locate a node they just created.
+            return tree.nodes as ProjectNode[];
+        } catch (err: unknown) {
+            console.error(err);
+            setError('Failed to load project');
+            return undefined;
+        } finally {
+            setLoading(false);
+        }
     }, [projectId]);
+
+    useEffect(() => {
+        loadProject();
+    }, [loadProject]);
 
     return {
         projectName,
@@ -59,5 +69,6 @@ export function useProject(projectId: string) {
         mainNodeId,
         loading,
         error,
+        refreshProject: loadProject,
     };
 }

@@ -1,79 +1,364 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ==========================================================================
+   Design tokens
+   Raw values live on :root and are re-declared for dark mode. They are
+   exposed to Tailwind through `@theme inline`, so a single utility such as
+   `bg-surface` resolves correctly in both themes.
+   ========================================================================== */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  color-scheme: light;
+
+  --canvas: #f6f7f9;
+  --canvas-accent: #eef1f5;
+  --surface: #ffffff;
+  --surface-muted: #f3f5f8;
+  --surface-raised: #ffffff;
+
+  --line: #e4e8ee;
+  --line-strong: #d2d9e2;
+
+  /* Colour pairs are validated at >= 4.5:1 (WCAG AA body text). */
+  --ink: #0d1520;
+  --ink-muted: #5b6675;
+  --ink-subtle: #626c7c;
+  --ink-inverted: #ffffff;
+
+  --brand: #047857;
+  --brand-hover: #03654a;
+  --brand-active: #02523c;
+  --brand-ink: #ffffff;
+  --brand-soft: #ecfdf5;
+  --brand-soft-ink: #036049;
+  --brand-line: #a7f3d0;
+  --brand-ring: rgb(4 120 87 / 0.35);
+
+  --danger: #c81e1e;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --danger-ink: #b91c1c;
+  --danger-fg: #ffffff;
+
+  --shadow-color: 215 25% 27%;
+
+  /* PDF viewer chrome stays dark in both themes, like a real reader. */
+  --viewer: #4b5158;
+
+  /* LaTeX syntax highlighting (CodeMirror) */
+  --syn-command: #6d28d9;
+  --syn-builtin: #1d4ed8;
+  --syn-bracket: #5d6b7f;
+  --syn-comment: #6d7788;
+  --syn-string: #046c4e;
+  --syn-number: #b23c0a;
+  --syn-atom: #a35309;
+  --syn-invalid: #c81e1e;
+  --cm-selection: rgb(16 185 129 / 0.18);
+  --cm-active-line: rgb(100 116 139 / 0.06);
+  --cm-cursor: #059669;
+  --cm-error-line: rgb(220 38 38 / 0.09);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+
+    --canvas: #0a0e14;
+    --canvas-accent: #10161f;
+    --surface: #111823;
+    --surface-muted: #18202c;
+    --surface-raised: #161e2a;
+
+    --line: #232d3b;
+    --line-strong: #33404f;
+
+    --ink: #e7edf5;
+    --ink-muted: #9aa6b6;
+    --ink-subtle: #7d8899;
+    --ink-inverted: #0a0e14;
+
+    --brand: #10b981;
+    --brand-hover: #34d399;
+    --brand-active: #6ee7b7;
+    --brand-ink: #04261c;
+    --brand-soft: rgb(16 185 129 / 0.14);
+    --brand-soft-ink: #6ee7b7;
+    --brand-line: rgb(16 185 129 / 0.32);
+    --brand-ring: rgb(52 211 153 / 0.45);
+
+    --danger: #f87171;
+    --danger-soft: rgb(248 113 113 / 0.12);
+    --danger-line: rgb(248 113 113 / 0.3);
+    --danger-ink: #fca5a5;
+    /* White on the dark-mode red is only 2.77:1, so filled danger buttons
+       switch to dark ink (6.15:1). */
+    --danger-fg: #3b0a0a;
+
+    --shadow-color: 220 40% 2%;
+
+    --viewer: #22282f;
+
+    --syn-command: #c4a2ff;
+    --syn-builtin: #7cc4ff;
+    --syn-bracket: #94a2b5;
+    --syn-comment: #7c8899;
+    --syn-string: #5ddba4;
+    --syn-number: #ffab70;
+    --syn-atom: #f5c977;
+    --syn-invalid: #ff8080;
+    --cm-selection: rgb(52 211 153 / 0.22);
+    --cm-active-line: rgb(255 255 255 / 0.035);
+    --cm-cursor: #34d399;
+    --cm-error-line: rgb(248 113 113 / 0.12);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", "Cascadia Code",
+    Consolas, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-canvas-accent: var(--canvas-accent);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-raised: var(--surface-raised);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-inverted: var(--ink-inverted);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-ink: var(--brand-soft-ink);
+  --color-brand-line: var(--brand-line);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-fg: var(--danger-fg);
+
+  --color-viewer: var(--viewer);
+
+  --shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.06),
+    0 1px 3px hsl(var(--shadow-color) / 0.05);
+  --shadow-card: 0 1px 2px hsl(var(--shadow-color) / 0.05),
+    0 4px 16px -4px hsl(var(--shadow-color) / 0.08);
+  --shadow-pop: 0 4px 12px -2px hsl(var(--shadow-color) / 0.1),
+    0 16px 40px -12px hsl(var(--shadow-color) / 0.18);
+
+  /* Rule 8: micro-interactions 150-300ms, nothing over 500ms.
+     Rule 14: ease-out for entering elements. */
+  --animate-fade-up: fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  /* Rule 15: a named z-index scale instead of arbitrary values. */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-resizer: 20;
+  --z-header: 30;
+  --z-sidebar: 40;
+  --z-dropdown: 50;
+  --z-overlay: 60;
+  --z-skip-link: 100;
 }
 
-/* src/app/globals.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
 
 @layer base {
+  * {
+    border-color: var(--line);
+  }
 
-  /* Định nghĩa màu tùy chỉnh */
-  :root {
-    --color-primary: 34 197 94;
-    /* RGB cho #22C55E */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    /* Rule 1: in-page anchors glide instead of jumping. */
+    scroll-behavior: smooth;
+    /* Rule 25: removes the 300ms tap delay on touch devices. */
+    touch-action: manipulation;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    /* Rule 72: body copy sits in the 1.5–1.75 band. */
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Rule 69 is handled by making wide content (tables, code, diagrams) scroll
+     inside its own container. `overflow-x: hidden` on body is deliberately NOT
+     used: it turns the body into a scroll container and breaks the sticky
+     headers on the landing and dashboard pages. */
+
+  ::selection {
+    background-color: var(--brand-soft);
+    color: var(--brand-soft-ink);
+  }
+
+  /* Keyboard focus only — pointer clicks stay clean. */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.02em;
+  }
+
+  /* Rule 31: a disabled control must not look clickable. */
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Rule 67: iOS zooms the page when a focused input is under 16px. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  /* Rules 22 & 23: 44px minimum hit area on touch devices, where there is no
+     hover to help aim. Pointer-precise devices keep the compact desktop sizing. */
+  @media (pointer: coarse) {
+    button,
+    a[href],
+    [role="menuitem"],
+    summary,
+    input[type="checkbox"],
+    input[type="radio"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    /* Icon-only controls centre their glyph inside the enlarged area. */
+    button:has(> svg:only-child) {
+      display: inline-grid;
+      place-items: center;
+    }
+  }
+}
+
+/* Rules 9 & 99: honour the OS "reduce motion" setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 @layer utilities {
-
-  /* Tạo các class tiện ích cho màu chữ và nền */
-  .text-primary {
-    color: rgb(var(--color-primary));
+  /* Rule 45: keyboard users can jump past the nav straight to the content. */
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -100px;
+    z-index: var(--z-skip-link);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background-color: var(--brand);
+    color: var(--brand-ink);
+    font-size: 14px;
+    font-weight: 600;
+    transition: top 0.15s ease-out;
   }
 
-  .bg-primary {
-    background-color: rgb(var(--color-primary));
+  .skip-link:focus {
+    top: 12px;
   }
 
-  .border-primary {
-    border-color: rgb(var(--color-primary));
+  .scrollbar-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
   }
 
-  /* Tạo các biến thể màu cho hiệu ứng hover, active... */
-  .bg-primary-50 {
-    background-color: rgb(var(--color-primary) / 0.1);
+  .scrollbar-slim::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
   }
 
-  .bg-primary-100 {
-    background-color: rgb(var(--color-primary) / 0.2);
+  .scrollbar-slim::-webkit-scrollbar-track {
+    background: transparent;
   }
 
-  .bg-primary-700 {
-    background-color: rgb(22 163 74);
-    /* Màu đậm hơn cho hover */
+  .scrollbar-slim::-webkit-scrollbar-thumb {
+    background-color: var(--line-strong);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
   }
 
-  .text-primary-700 {
-    color: rgb(22 163 74);
+  .scrollbar-slim::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ink-subtle);
+    background-clip: content-box;
   }
 
-  .text-primary-800 {
-    color: rgb(22 143 64);
-    /* Màu đậm hơn nữa */
+  /* Subtle dotted paper texture for empty/hero areas. */
+  .bg-grid {
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      var(--line-strong) 1px,
+      transparent 0
+    );
+    background-size: 22px 22px;
   }
 }

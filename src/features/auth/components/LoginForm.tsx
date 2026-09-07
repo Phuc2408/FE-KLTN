@@ -1,13 +1,12 @@
 "use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import {
-    ClipboardIcon,
-    MailIcon,
-    LockIcon,
-    GoogleLogo,
-} from "@/components/icons";
+import { StatusMessage } from "@/components/ui/StatusMessage";
+import { GoogleLogo } from "@/components/icons";
 import { authService } from "../services/auth.service";
 
 const getErrorMessage = (error: unknown) => {
@@ -19,66 +18,54 @@ const getErrorMessage = (error: unknown) => {
 };
 
 export default function LoginForm() {
+    const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [status, setStatus] = useState<{ text: string; type: "success" | "error" | null }>({
+        text: "",
+        type: null,
+    });
+
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-
-        const loadingEl = document.getElementById("loadingIndicator");
-        const errorEl = document.getElementById("errorMessage");
-
-        errorEl!.textContent = "";
-        errorEl!.classList.remove("text-green-600", "text-red-600");
-
-        loadingEl?.classList.replace("hidden", "inline-block");
 
         const formData = new FormData(e.currentTarget);
         const email = String(formData.get("email") || "");
         const password = String(formData.get("password") || "");
         const isRemember = formData.get("isRemember") === "on";
 
+        setLoading(true);
+        setStatus({ text: "", type: null });
+
         try {
-            const result = await authService.login({
-                email,
-                password,
-            });
-            console.log("RAW RESULT:", result);
+            const result = await authService.login({ email, password });
+
             if (!result.success) {
                 throw new Error(result.message || "Login failed");
             }
 
             const storage = isRemember ? localStorage : sessionStorage;
-
             storage.setItem("access_token", result.accessToken);
             storage.setItem("refresh_token", result.refreshToken);
             localStorage.setItem("isRemember", String(isRemember));
 
-            errorEl!.style.color = "#16a34a"; // green-600
-            errorEl!.textContent = "Đăng nhập thành công.";
+            setStatus({ text: "Signed in successfully. Redirecting…", type: "success" });
 
-
-            // ✅ Redirect ngay sau login
             setTimeout(() => {
                 window.location.href = "/dashboard";
             }, 800);
-            console.log("LOGIN SUCCESS");
         } catch (err: unknown) {
-            errorEl!.style.color = "#dc2626"; // red-600
-            errorEl!.textContent = getErrorMessage(err);
-            console.log("LOGIN ERROR");
-
-        } finally {
-            loadingEl?.classList.replace("inline-block", "hidden");
+            setStatus({ text: getErrorMessage(err), type: "error" });
+            setLoading(false);
         }
     };
 
     return (
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 space-y-6">
-            {/* Header */}
-            <div className="flex flex-col items-center space-y-4">
-                <div className="p-3 bg-green-100 rounded-full">
-                    <ClipboardIcon />
-                </div>
-                <h1 className="text-2xl font-bold text-gray-800">Welcome back</h1>
-                <p className="text-gray-500 text-sm">Please sign in to continue</p>
+        <div className="rounded-2xl border border-line bg-surface p-7 shadow-card sm:p-8">
+            <div className="mb-7">
+                <h1 className="text-2xl font-semibold tracking-tight text-ink">Welcome back</h1>
+                <p className="mt-1.5 text-sm text-ink-muted">
+                    Sign in to pick up where you left off.
+                </p>
             </div>
 
             <form className="space-y-4" onSubmit={handleLogin}>
@@ -86,73 +73,81 @@ export default function LoginForm() {
                     label="Email address"
                     name="email"
                     type="email"
+                    autoComplete="email"
                     required
-                    icon={MailIcon}
+                    icon={Mail}
                     placeholder="you@example.com"
                 />
 
                 <Input
                     label="Password"
                     name="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
                     required
-                    icon={LockIcon}
+                    icon={Lock}
                     placeholder="••••••••"
+                    trailing={
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword((visible) => !visible)}
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            className="grid size-8 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                        >
+                            {showPassword ? (
+                                <EyeOff className="size-[18px]" aria-hidden />
+                            ) : (
+                                <Eye className="size-[18px]" aria-hidden />
+                            )}
+                        </button>
+                    }
                 />
 
-                {/* Error message */}
-                <div
-                    id="errorMessage"
-                    className="text-sm text-center min-h-[1.25rem]"
-                />
-
-                <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                <div className="flex items-center justify-between pt-0.5">
+                    <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-ink-muted">
                         <input
                             name="isRemember"
                             type="checkbox"
-                            className="accent-green-600"
+                            className="size-4 cursor-pointer rounded border-line-strong accent-brand"
                         />
                         Remember me
                     </label>
 
                     <Link
                         href="/auth/forgot-password"
-                        className="text-sm text-green-600 hover:underline font-medium"
+                        className="text-[13px] font-medium text-brand transition-opacity hover:opacity-80"
                     >
                         Forgot password?
                     </Link>
                 </div>
 
-                <Button type="submit">
-                    <span
-                        id="loadingIndicator"
-                        className="animate-spin hidden size-4 border-2 border-white border-t-transparent rounded-full mr-2"
-                        aria-label="loading"
-                    />
-                    Sign In
+                <StatusMessage type={status.type} text={status.text} />
+
+                <Button type="submit" size="lg" fullWidth loading={loading}>
+                    {loading ? "Signing in…" : "Sign in"}
                 </Button>
             </form>
 
-            <div className="relative py-2 text-center text-xs uppercase text-gray-400">
-                <span className="bg-white px-2 relative z-10">
-                    Or continue with
+            <div className="my-6 flex items-center gap-3">
+                <span className="h-px flex-1 bg-line" />
+                <span className="text-[11px] font-medium uppercase tracking-wider text-ink-subtle">
+                    or continue with
                 </span>
-                <div className="absolute top-1/2 left-0 w-full border-t border-gray-200" />
+                <span className="h-px flex-1 bg-line" />
             </div>
 
-            <button className="w-full py-2.5 border border-gray-300 rounded-lg flex items-center justify-center gap-2 hover:bg-gray-50">
+            <Button type="button" variant="secondary" size="lg" fullWidth>
                 <GoogleLogo />
-                <span className="text-sm font-medium">Google</span>
-            </button>
+                Google
+            </Button>
 
-            <p className="text-center text-sm text-gray-500">
-                Not a member?{" "}
+            <p className="mt-7 text-center text-sm text-ink-muted">
+                Not a member yet?{" "}
                 <Link
                     href="/auth/register"
-                    className="text-green-600 font-bold hover:underline"
+                    className="font-semibold text-brand transition-opacity hover:opacity-80"
                 >
-                    Sign up now
+                    Create an account
                 </Link>
             </p>
         </div>

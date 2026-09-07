@@ -1,54 +1,85 @@
 "use client";
+
+import { useMemo, useState } from "react";
 import { DashboardHeader } from "@/features/projects/components/DashboardHeader";
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { Sidebar } from "@/features/projects/components/Sidebar";
 import { useDashboard } from "@/features/projects/hooks/useDashboard";
+import { SUPPORTS_PROPOSED_ENDPOINTS, MOCK_MODE } from "@/lib/capabilities";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 export default function DashboardPage() {
     const {
         projects,
         loading,
+        error,
         handleCreateProject,
+        handleDeleteProject,
+        handleRenameProject,
+        handleCloneProject,
+        handleSignOut,
     } = useDashboard();
 
     const { user } = useAuthStore();
-    return (
-        // Giữ flex row để Sidebar nằm bên trái
-        <div className="min-h-screen bg-[#F9FBFC] flex font-sans">
+    const [query, setQuery] = useState("");
 
+    const visibleProjects = useMemo(() => {
+        const term = query.trim().toLowerCase();
+        if (!term) {
+            return projects;
+        }
+
+        return projects.filter((project) => project.title?.toLowerCase().includes(term));
+    }, [projects, query]);
+
+    return (
+        <div className="flex min-h-dvh bg-canvas">
             <Sidebar onCreateProject={handleCreateProject} />
 
-            {/* MAIN CONTENT */}
-            {/* 1. ml-64: Để chừa chỗ cho Sidebar (nếu sidebar là fixed) */}
-            {/* 2. flex-1: Để main chiếm hết phần còn lại của chiều rộng */}
-            {/* 3. flex flex-col: Để xếp Header và Table dọc theo nhau */}
-            <main className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-
-                {/* Header Area: Cho background trắng hoặc trong suốt tùy design, nhưng quan trọng là full width */}
-                <div className="px-8 mt-4 mb-2 border-b border-gray-200 bg-white/50 backdrop-blur-sm sticky top-0 z-10">
-                    {/* Truyền user hoặc title vào đây để giống layout xanh "All projects" nằm trên cùng */}
-                    <DashboardHeader />
+            <main
+                id="main-content"
+                tabIndex={-1}
+                className="flex h-dvh flex-1 flex-col overflow-hidden outline-none lg:ml-64"
+            >
+                <div className="sticky top-0 z-[var(--z-header)] border-b border-line bg-canvas/85 px-5 backdrop-blur-md sm:px-8">
+                    <DashboardHeader
+                        user={user}
+                        query={query}
+                        onQueryChange={setQuery}
+                        onSignOut={handleSignOut}
+                    />
                 </div>
 
-                {/* Content Area: Chứa bảng và thanh tìm kiếm */}
-                {/* p-8: Padding vừa phải giống layout xanh (thay vì p-12) */}
-                {/* overflow-y-auto: Để chỉ vùng này cuộn, header đứng yên (giống app xịn) */}
-                <div className="flex-1 p-6 overflow-y-auto">
-                    {/* XÓA div max-w-5xl mx-auto ở đây để nội dung tràn full màn hình */}
-
-                    <div className="w-full">
-                        <ProjectTable
-                            projects={projects}
-                            loading={loading}
-                        />
-                    </div>
-
-                    <div className="mt-6 text-center">
-                        <p className="text-xs text-gray-400 font-semibold tracking-wide">
-                            Showing {projects?.length || 0} out of {projects?.length || 0} projects
+                <div className="scrollbar-slim flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+                    {MOCK_MODE && (
+                        <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[13px] text-amber-700 dark:text-amber-400">
+                            Đang chạy ở <strong>chế độ mock</strong> — dữ liệu lưu trong trình duyệt,
+                            không gọi backend.
                         </p>
-                    </div>
+                    )}
+
+                    {error && (
+                        <p className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger-ink">
+                            {error}
+                        </p>
+                    )}
+
+                    <ProjectTable
+                        projects={visibleProjects}
+                        loading={loading}
+                        canManage={SUPPORTS_PROPOSED_ENDPOINTS}
+                        onDelete={handleDeleteProject}
+                        onRename={handleRenameProject}
+                        onClone={handleCloneProject}
+                        onCreateProject={handleCreateProject}
+                        isFiltered={query.trim().length > 0}
+                    />
+
+                    {!loading && projects.length > 0 && (
+                        <p className="mt-5 text-center text-xs font-medium text-ink-subtle">
+                            Hiển thị {visibleProjects.length} / {projects.length} dự án
+                        </p>
+                    )}
                 </div>
             </main>
         </div>

@@ -1,0 +1,141 @@
+'use client';
+
+import { memo, useState } from 'react';
+import { AlertCircle, AlertTriangle, ChevronDown, Info, X } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { LatexLogEntry, LogSeverity, countBySeverity } from '../utils/parseLatexLog';
+
+interface CompileLogPanelProps {
+    entries: LatexLogEntry[];
+    rawLog: string;
+    onJumpToLine: (line: number) => void;
+    onClose: () => void;
+}
+
+const SEVERITY_STYLE: Record<LogSeverity, { icon: typeof AlertCircle; className: string; label: string }> = {
+    error: { icon: AlertCircle, className: 'text-danger', label: 'Lỗi' },
+    warning: { icon: AlertTriangle, className: 'text-amber-500', label: 'Cảnh báo' },
+    info: { icon: Info, className: 'text-ink-subtle', label: 'Thông tin' },
+};
+
+/** Memoised: the log only changes on compile, not while typing. */
+function CompileLogPanel({
+    entries,
+    rawLog,
+    onJumpToLine,
+    onClose,
+}: CompileLogPanelProps) {
+    const [showRaw, setShowRaw] = useState(false);
+    const counts = countBySeverity(entries);
+
+    return (
+        <section
+            aria-label="Kết quả biên dịch"
+            className="flex max-h-64 shrink-0 flex-col border-t border-line bg-surface"
+        >
+            <header className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-3">
+                <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                    <AlertCircle className="size-4 text-danger" aria-hidden />
+                    Biên dịch thất bại
+                </span>
+
+                <span className="flex items-center gap-2 text-[11px] text-ink-muted">
+                    {counts.error > 0 && <Badge tone="error">{counts.error} lỗi</Badge>}
+                    {counts.warning > 0 && <Badge tone="warning">{counts.warning} cảnh báo</Badge>}
+                    {counts.info > 0 && <Badge tone="info">{counts.info} ghi chú</Badge>}
+                </span>
+
+                <div className="ml-auto flex items-center gap-1">
+                    <button
+                        type="button"
+                        onClick={() => setShowRaw((value) => !value)}
+                        className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                    >
+                        Log gốc
+                        <ChevronDown
+                            className={cn('size-3 transition-transform', showRaw && 'rotate-180')}
+                            aria-hidden
+                        />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Đóng bảng lỗi"
+                        className="grid size-7 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                    >
+                        <X className="size-4" aria-hidden />
+                    </button>
+                </div>
+            </header>
+
+            <div className="scrollbar-slim flex-1 overflow-y-auto">
+                {showRaw ? (
+                    <pre className="whitespace-pre-wrap p-3 font-mono text-[11.5px] leading-relaxed text-ink-muted">
+                        {rawLog}
+                    </pre>
+                ) : entries.length === 0 ? (
+                    <p className="p-4 text-[13px] text-ink-muted">
+                        Không tách được lỗi cụ thể từ log. Mở <strong>Log gốc</strong> để xem chi tiết.
+                    </p>
+                ) : (
+                    <ul className="divide-y divide-line">
+                        {entries.map((entry) => {
+                            const { icon: Icon, className, label } = SEVERITY_STYLE[entry.severity];
+                            const clickable = Boolean(entry.line);
+
+                            return (
+                                <li key={entry.id}>
+                                    <button
+                                        type="button"
+                                        disabled={!clickable}
+                                        onClick={() => entry.line && onJumpToLine(entry.line)}
+                                        className={cn(
+                                            'flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors',
+                                            clickable
+                                                ? 'cursor-pointer hover:bg-surface-muted'
+                                                : 'cursor-default'
+                                        )}
+                                    >
+                                        <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-hidden />
+
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-[13px] font-medium text-ink">
+                                                {entry.message}
+                                            </span>
+                                            {entry.detail && (
+                                                <span className="mt-0.5 block truncate font-mono text-[11.5px] text-ink-subtle">
+                                                    {entry.detail}
+                                                </span>
+                                            )}
+                                        </span>
+
+                                        <span className="shrink-0 font-mono text-[11px] text-ink-subtle">
+                                            <span className="sr-only">{label} </span>
+                                            {entry.file && <span className="mr-2">{entry.file}</span>}
+                                            {entry.line ? `dòng ${entry.line}` : '—'}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </div>
+        </section>
+    );
+}
+
+export default memo(CompileLogPanel);
+
+const Badge = ({ tone, children }: { tone: LogSeverity; children: React.ReactNode }) => (
+    <span
+        className={cn(
+            'rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+            tone === 'error' && 'bg-danger-soft text-danger-ink',
+            tone === 'warning' && 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
+            tone === 'info' && 'bg-surface-muted text-ink-muted'
+        )}
+    >
+        {children}
+    </span>
+);

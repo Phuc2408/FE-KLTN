@@ -1,63 +1,123 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { clientApi } from '@/lib/api-instance';
+import { SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { IUserProfileRes } from '@/types/user.type';
 import { projectService } from '../services/project.service';
 import { IProject } from '../types/project.type';
 
 export const useDashboard = () => {
     const [projects, setProjects] = useState<IProject[]>([]);
     const [loading, setLoading] = useState(true);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
+    const [error, setError] = useState<string | null>(null);
 
     const router = useRouter();
-    const { setLogout } = useAuthStore();
+    const { setLogout, setUser } = useAuthStore();
 
-    const fetchProjects = async () => {
+    const fetchProjects = useCallback(async () => {
         try {
             setLoading(true);
+            setError(null);
             const res = await projectService.getAll();
-            console.log("Fetched projects response:", res);
-            // CÁCH SỬA LỖI 'NULL': Dùng optional chaining ?.
-            if (res.projects) {
-                setProjects(res.projects);
-            }
+            setProjects(res.projects ?? []);
         } catch (err) {
             console.error("Fetch error:", err);
+            setError("Không tải được danh sách dự án.");
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    useEffect(() => { fetchProjects(); }, []);
+    useEffect(() => { fetchProjects(); }, [fetchProjects]);
+
+    // Hydrate the signed-in user so the header can show a real name/avatar.
+    useEffect(() => {
+        let isActive = true;
+
+        const fetchProfile = async () => {
+            try {
+                const { data } = await clientApi.get<void, IUserProfileRes>("/users/profile");
+                if (isActive && data) {
+                    setUser(data);
+                }
+            } catch (err) {
+                console.error("Failed to load profile:", err);
+            }
+        };
+
+        fetchProfile();
+
+        return () => { isActive = false; };
+    }, [setUser]);
 
     const handleCreateProject = async () => {
         try {
             const res = await projectService.create("Untitled Document");
-
-            const projectId = res.projectId
-
-            if (projectId) {
-                router.push(`/editor/${projectId}`);
+            if (res.projectId) {
+                router.push(`/editor/${res.projectId}`);
             }
-
-        } catch (error) {
-            console.error(error);
+        } catch (err) {
+            console.error(err);
         }
     };
 
-
-
+    /**
+     * Deleting a project needs `DELETE /projects/:projectId/project`, which the
+     * gateway does not implement yet — its `DELETE /projects/:nodeId` is
+     * node-scoped and would not remove the project record.
+     */
     const handleDeleteProject = async (id: string) => {
-        if (!window.confirm('Delete this project?')) return;
+        if (!SUPPORTS_PROPOSED_ENDPOINTS) {
+            return;
+        }
+
+        const project = projects.find((item) => item.id === id);
+        if (!window.confirm(`Xoá dự án "${project?.title ?? ''}"? Thao tác này không hoàn tác được.`)) {
+            return;
+        }
+
+        const snapshot = projects;
+        setProjects((current) => current.filter((item) => item.id !== id));
+
         try {
             await projectService.delete(id);
-            // Dùng id (không có gạch dưới) cho Postgres
-            setProjects(prev => prev.filter(p => p.id !== id));
-        } catch (error) {
-            console.error(error);
+        } catch (err) {
+            console.error(err);
+            setProjects(snapshot);
+        }
+    };
+
+    const handleRenameProject = async (id: string, title: string) => {
+        if (!SUPPORTS_PROPOSED_ENDPOINTS || !title.trim()) {
+            return;
+        }
+
+        const snapshot = projects;
+        setProjects((current) =>
+            current.map((item) => (item.id === id ? { ...item, title } : item))
+        );
+
+        try {
+            await projectService.rename(id, title.trim());
+        } catch (err) {
+            console.error(err);
+            setProjects(snapshot);
+        }
+    };
+
+    const handleCloneProject = async (id: string) => {
+        if (!SUPPORTS_PROPOSED_ENDPOINTS) {
+            return;
+        }
+
+        try {
+            await projectService.clone(id);
+            await fetchProjects();
+        } catch (err) {
+            console.error(err);
         }
     };
 
@@ -67,7 +127,14 @@ export const useDashboard = () => {
     };
 
     return {
-        projects, loading, isDropdownOpen, setIsDropdownOpen,
-        dropdownRef, handleCreateProject, handleDeleteProject, handleSignOut
+        projects,
+        loading,
+        error,
+        refetch: fetchProjects,
+        handleCreateProject,
+        handleDeleteProject,
+        handleRenameProject,
+        handleCloneProject,
+        handleSignOut,
     };
 };

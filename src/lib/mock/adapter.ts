@@ -1,0 +1,273 @@
+import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { mockDelay } from "./config";
+import { mockStore } from "./store";
+import { detectAiText } from "./ai";
+
+/**
+ * An axios adapter that answers requests from the in-memory mock store.
+ * Because it plugs in at the transport layer, every service, interceptor and
+ * error path behaves exactly as it will against the real gateway.
+ */
+
+interface MockContext {
+    method: string;
+    path: string;
+    segments: string[];
+    body: Record<string, unknown>;
+    config: InternalAxiosRequestConfig;
+}
+
+const ok = (config: InternalAxiosRequestConfig, data: unknown, status = 200): AxiosResponse => ({
+    data,
+    status,
+    statusText: "OK",
+    headers: {},
+    config,
+});
+
+const fail = (status: number, message: string) =>
+    Promise.reject({
+        isAxiosError: true,
+        message,
+        response: { status, data: { success: false, message } },
+    });
+
+const readBody = (config: InternalAxiosRequestConfig): Record<string, unknown> => {
+    if (!config.data || config.data instanceof FormData) {
+        return {};
+    }
+
+    if (typeof config.data === "string") {
+        try {
+            return JSON.parse(config.data);
+        } catch {
+            return {};
+        }
+    }
+
+    return config.data as Record<string, unknown>;
+};
+
+const fileToDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Unable to read file"));
+        reader.readAsDataURL(file);
+    });
+
+export const mockAdapter: AxiosAdapter = async (config) => {
+    await mockDelay();
+
+    const rawUrl = config.url ?? "";
+    const path = rawUrl.split("?")[0].replace(/^\/+|\/+$/g, "");
+    const segments = path.split("/").filter(Boolean);
+    const method = (config.method ?? "get").toLowerCase();
+
+    const context: MockContext = { method, path, segments, body: readBody(config), config };
+
+    try {
+        const response =
+            (await handleAuth(context)) ??
+            (await handleProjects(context)) ??
+            (await handleAi(context));
+
+        if (response) {
+            return response;
+        }
+    } catch (error) {
+        // A handler that already rejected with a shaped failure keeps its own
+        // status and message; anything else is a thrown Error from the store.
+        if (typeof error === "object" && error !== null && "response" in error) {
+            return Promise.reject(error);
+        }
+
+        return fail(400, error instanceof Error ? error.message : "Mock request failed");
+    }
+
+    return fail(404, `No mock handler for ${method.toUpperCase()} /${path}`);
+};
+
+// ---------------------------------------------------------------- auth
+
+const MOCK_USER = {
+    id: "000000000000000000000001",
+    first_name: "Phúc",
+    last_name: "Phạm",
+    email: "phamphuc240804@gmail.com",
+    role: "user" as const,
+};
+
+async function handleAuth({ method, path, body, config }: MockContext) {
+    if (method === "post" && path === "auth/login") {
+        const email = String(body.email ?? "");
+        const password = String(body.password ?? "");
+
+        if (!email || !password) {
+            return fail(401, "Email hoặc mật khẩu không đúng.");
+        }
+
+        return ok(config, {
+            success: true,
+            message: "Đăng nhập thành công.",
+            accessToken: `mock-access-${Date.now()}`,
+            refreshToken: `mock-refresh-${Date.now()}`,
+            userId: MOCK_USER.id,
+        });
+    }
+
+    if (method === "post" && path === "auth/register") {
+        return ok(config, {
+            success: true,
+            message: "Đăng ký tài khoản thành công!",
+            userId: MOCK_USER.id,
+        });
+    }
+
+    if (method === "get" && path === "users/profile") {
+        return ok(config, { success: true, message: "OK", data: MOCK_USER });
+    }
+
+    return null;
+}
+
+// ------------------------------------------------------------- projects
+
+async function handleProjects(context: MockContext) {
+    const { method, segments, body, config } = context;
+
+    if (segments[0] !== "projects") {
+        return null;
+    }
+
+    const rest = segments.slice(1);
+
+    // POST /projects
+    if (method === "post" && rest.length === 0) {
+        return ok(config, mockStore.createProject(String(body.name ?? "Untitled Document")));
+    }
+
+    // GET /projects
+    if (method === "get" && rest.length === 0) {
+        return ok(config, { projects: mockStore.listProjects() });
+    }
+
+    // POST /projects/nodes
+    if (method === "post" && rest[0] === "nodes") {
+        return ok(
+            config,
+            mockStore.createNode(
+                String(body.projectId ?? ""),
+                String(body.name ?? "untitled.tex"),
+                String(body.type ?? "file"),
+                body.parentId ? String(body.parentId) : undefined
+            )
+        );
+    }
+
+    // POST /projects/compile
+    if (method === "post" && rest[0] === "compile") {
+        return ok(config, mockStore.compile(String(body.projectId ?? "")));
+    }
+
+    // POST /projects/assets  (multipart)
+    if (method === "post" && rest[0] === "assets") {
+        const form = config.data as FormData;
+        const file = form.get("file") as File | null;
+        const projectId = String(form.get("projectId") ?? "");
+        const parentId = form.get("parentId") ? String(form.get("parentId")) : undefined;
+
+        if (!file) {
+            return fail(400, "file is required");
+        }
+
+        const dataUrl = await fileToDataUrl(file);
+        return ok(config, mockStore.uploadAsset(projectId, file.name, file.type, dataUrl, parentId));
+    }
+
+    // GET /projects/assets/:nodeId
+    if (method === "get" && rest[0] === "assets" && rest[1]) {
+        const asset = mockStore.getAsset(rest[1]);
+        return ok(config, asset);
+    }
+
+    // PATCH /projects/rename
+    if (method === "patch" && rest[0] === "rename") {
+        return ok(config, mockStore.renameNode(String(body.nodeId ?? ""), String(body.newName ?? "")));
+    }
+
+    // GET|PATCH /projects/file/:nodeId
+    if (rest[0] === "file" && rest[1]) {
+        if (method === "get") {
+            return ok(config, mockStore.getFileContent(rest[1]));
+        }
+        if (method === "patch") {
+            return ok(config, mockStore.updateFileContent(rest[1], String(body.content ?? "")));
+        }
+    }
+
+    // GET /projects/:projectId/tree
+    if (method === "get" && rest[1] === "tree") {
+        return ok(config, mockStore.getTree(rest[0]));
+    }
+
+    // --- Proposed endpoints: not implemented by the gateway yet -------------
+    // PATCH /projects/:projectId/title
+    if (method === "patch" && rest[1] === "title") {
+        return ok(config, mockStore.renameProject(rest[0], String(body.title ?? "")));
+    }
+
+    // PATCH /projects/:projectId/main-entry
+    if (method === "patch" && rest[1] === "main-entry") {
+        return ok(config, mockStore.setMainNode(rest[0], String(body.nodeId ?? "")));
+    }
+
+    // POST /projects/:projectId/clone
+    if (method === "post" && rest[1] === "clone") {
+        return ok(config, mockStore.cloneProject(rest[0]));
+    }
+
+    // DELETE /projects/:projectId/project
+    if (method === "delete" && rest[1] === "project") {
+        return ok(config, mockStore.deleteProject(rest[0]));
+    }
+    // -----------------------------------------------------------------------
+
+    // GET /projects/:projectId
+    if (method === "get" && rest.length === 1) {
+        const project = mockStore.getProject(rest[0]);
+        if (!project) {
+            return fail(404, "Project not found");
+        }
+
+        return ok(config, {
+            id: project.id,
+            title: project.title,
+            rootNodeId: project.rootNodeId,
+            createdAt: project.createdAt,
+            updatedAt: project.updatedAt,
+            mainNodeId: project.mainNodeId ?? "",
+        });
+    }
+
+    // DELETE /projects/:nodeId  (node-scoped, matching the current gateway)
+    if (method === "delete" && rest.length === 1) {
+        return ok(config, mockStore.deleteNode(rest[0]));
+    }
+
+    return null;
+}
+
+// ------------------------------------------------------------------- ai
+
+async function handleAi({ method, path, body, config }: MockContext) {
+    if (method === "post" && path === "ai/detect") {
+        return ok(config, {
+            success: true,
+            message: "OK",
+            data: detectAiText(String(body.text ?? "")),
+        });
+    }
+
+    return null;
+}

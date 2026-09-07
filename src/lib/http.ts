@@ -1,4 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, InternalAxiosRequestConfig } from "axios";
+import { isMockEnabled } from "./mock/config";
+import { mockAdapter } from "./mock/adapter";
 
 // Định nghĩa kiểu cho các tham số cấu hình
 interface ApiConfig {
@@ -16,6 +18,10 @@ export function createApi({
         baseURL,
         timeout: 20000,
         // withCredentials: true, // Quan trọng nếu dùng Cookie/CORS
+
+        // Mock mode swaps only the transport, so interceptors, services and
+        // error handling below run exactly as they do against the real gateway.
+        ...(isMockEnabled() ? { adapter: mockAdapter } : {}),
     });
 
     // --- REQUEST INTERCEPTOR ---
