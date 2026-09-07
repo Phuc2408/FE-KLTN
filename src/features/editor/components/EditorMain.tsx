@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
-import { SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
+import { MOCK_MODE, SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
 import { projectService } from '@/features/projects/services/project.service';
 import { useAiDetector } from '@/features/ai/hooks/useAiDetector';
 import { AiSentence } from '@/features/ai/types/ai.type';
@@ -353,36 +353,41 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const scan = ai.scan;
 
     const handleScanDocument = useCallback(() => {
-        setPreviewTab('ai');
-        scan(codeRef.current, { nodeId: selectedFileRef.current?.nodeId });
+        setPreviewTab('assistant');
+        return scan(codeRef.current, { nodeId: selectedFileRef.current?.nodeId });
     }, [scan]);
 
     const handleScanSelection = useCallback(() => {
-        setPreviewTab('ai');
-        scan(selectedTextRef.current, {
+        setPreviewTab('assistant');
+        return scan(selectedTextRef.current, {
             nodeId: selectedFileRef.current?.nodeId,
             isSelection: true,
         });
     }, [scan]);
 
-    /** Replaces the flagged sentence in place; offsets are avoided so later edits cannot desync it. */
-    const handleApplySuggestion = useCallback((sentence: AiSentence) => {
-        if (!sentence.suggestion) {
-            return;
-        }
-
+    const handleApplyReplacement = useCallback((original: string, replacement: string) => {
         const currentCode = codeRef.current;
-        const index = currentCode.indexOf(sentence.text);
+        const index = currentCode.indexOf(original);
         if (index === -1) {
-            return;
+            return false;
         }
 
         setEditedCode(
             currentCode.slice(0, index) +
-                sentence.suggestion +
-                currentCode.slice(index + sentence.text.length)
+                replacement +
+                currentCode.slice(index + original.length)
         );
+        return true;
     }, []);
+
+    /** Replaces the flagged sentence in place; offsets are avoided so later edits cannot desync it. */
+    const handleApplySuggestion = useCallback((sentence: AiSentence) => {
+        if (sentence.suggestion) {
+            handleApplyReplacement(sentence.text, sentence.suggestion);
+        }
+    }, [handleApplyReplacement]);
+
+    const getCurrentSource = useCallback(() => codeRef.current, []);
 
     // ------------------------------------------------------------ autosave
 
@@ -550,7 +555,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     width={layout.previewWidth}
                     activeTab={previewTab}
                     onTabChange={setPreviewTab}
-                    showAiTab={SUPPORTS_PROPOSED_ENDPOINTS}
+                    showAssistantTab={MOCK_MODE}
+                    filename={selectedNode?.name || mainFile?.fileName || ''}
+                    getSource={getCurrentSource}
                     pdfUrl={compiler.pdfUrl}
                     isCompiling={compiler.isCompiling}
                     isResizing={layout.isResizingX}
@@ -564,6 +571,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onScanSelection={handleScanSelection}
                     onJumpToLine={handleJumpToLine}
                     onApplySuggestion={handleApplySuggestion}
+                    onApplyReplacement={handleApplyReplacement}
+                    onInsertFigure={handleUploadAsset}
                 />
             </div>
         </div>

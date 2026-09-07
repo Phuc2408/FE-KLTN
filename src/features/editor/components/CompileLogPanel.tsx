@@ -14,7 +14,7 @@ interface CompileLogPanelProps {
 
 const SEVERITY_STYLE: Record<LogSeverity, { icon: typeof AlertCircle; className: string; label: string }> = {
     error: { icon: AlertCircle, className: 'text-danger', label: 'Lỗi' },
-    warning: { icon: AlertTriangle, className: 'text-amber-500', label: 'Cảnh báo' },
+    warning: { icon: AlertTriangle, className: 'text-warn', label: 'Cảnh báo' },
     info: { icon: Info, className: 'text-ink-subtle', label: 'Thông tin' },
 };
 
@@ -132,7 +132,7 @@ const Badge = ({ tone, children }: { tone: LogSeverity; children: React.ReactNod
         className={cn(
             'rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
             tone === 'error' && 'bg-danger-soft text-danger-ink',
-            tone === 'warning' && 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
+            tone === 'warning' && 'bg-warn-soft text-warn-ink',
             tone === 'info' && 'bg-surface-muted text-ink-muted'
         )}
     >

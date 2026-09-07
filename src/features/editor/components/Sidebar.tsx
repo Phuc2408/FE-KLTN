@@ -377,7 +377,7 @@ function DraftRow({
     return (
         <div className="flex items-center gap-1.5 border-l-2 border-brand bg-brand-soft/40 py-1.5 pl-2 pr-2">
             {type === 'folder' ? (
-                <FolderPlus className="size-4 shrink-0 text-amber-500" aria-hidden />
+                <FolderPlus className="size-4 shrink-0 text-warn" aria-hidden />
             ) : (
                 <FilePlus className="size-4 shrink-0 text-ink-subtle" aria-hidden />
             )}

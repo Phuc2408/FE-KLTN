@@ -118,12 +118,12 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
 
                     {isFolder ? (
                         isOpen ? (
-                            <FolderOpen className="size-4 shrink-0 text-amber-500" aria-hidden />
+                            <FolderOpen className="size-4 shrink-0 text-warn" aria-hidden />
                         ) : (
-                            <Folder className="size-4 shrink-0 text-amber-500" aria-hidden />
+                            <Folder className="size-4 shrink-0 text-warn" aria-hidden />
                         )
                     ) : node.type === 'asset' ? (
-                        <ImageIcon className="size-4 shrink-0 text-sky-500" aria-hidden />
+                        <ImageIcon className="size-4 shrink-0 text-accent" aria-hidden />
                     ) : (
                         <FileText className="size-4 shrink-0 text-ink-subtle" aria-hidden />
                     )}

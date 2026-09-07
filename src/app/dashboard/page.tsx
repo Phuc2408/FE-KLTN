@@ -52,7 +52,7 @@ export default function DashboardPage() {
 
                 <div className="scrollbar-slim flex-1 overflow-y-auto px-5 py-6 sm:px-8">
                     {MOCK_MODE && (
-                        <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[13px] text-amber-700 dark:text-amber-400">
+                        <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn-ink">
                             Đang chạy ở <strong>chế độ mock</strong> — dữ liệu lưu trong trình duyệt,
                             không gọi backend.
                         </p>

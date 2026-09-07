@@ -1,122 +1,156 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Design tokens
-   Raw values live on :root and are re-declared for dark mode. They are
-   exposed to Tailwind through `@theme inline`, so a single utility such as
-   `bg-surface` resolves correctly in both themes.
+   Design tokens — FTISU Research Lab (ftisu.vn)
+   Values are lifted from the Material 3 scheme published at ftisu.vn: primary
+   #15157d, secondary #285ea6, tertiary gold #f1c041 over a #fbf8ff
+   lavender-white surface. Raw values live on :root and are re-declared for
+   dark mode. They are exposed to Tailwind through `@theme inline`, so a single
+   utility such as `bg-surface` resolves correctly in both themes.
+
+   ftisu.vn ships a light scheme only; the dark block below is derived from the
+   same M3 tonal palettes, which the site's `*-fixed` tokens expose.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  --canvas: #f6f7f9;
-  --canvas-accent: #eef1f5;
-  --surface: #ffffff;
-  --surface-muted: #f3f5f8;
+  --canvas: #fbf8ff; /* m3 background */
+  --canvas-accent: #f3f2ff; /* m3 surface-container-low */
+  --surface: #ffffff; /* m3 surface-container-lowest */
+  --surface-muted: #ececff; /* m3 surface-container */
   --surface-raised: #ffffff;
 
-  --line: #e4e8ee;
-  --line-strong: #d2d9e2;
+  --line: #dde1ff; /* m3 surface-variant */
+  --line-strong: #c7c5d4; /* m3 outline-variant */
 
   /* Colour pairs are validated at >= 4.5:1 (WCAG AA body text). */
-  --ink: #0d1520;
-  --ink-muted: #5b6675;
-  --ink-subtle: #626c7c;
+  --ink: #001355; /* m3 on-surface — 16.2:1 on canvas */
+  --ink-muted: #464652; /* m3 on-surface-variant — 8.8:1 */
+  /* m3 outline (#777683) only reaches 4.2:1, so this is one step darker. */
+  --ink-subtle: #6b6a78; /* 5.1:1 */
   --ink-inverted: #ffffff;
 
-  --brand: #047857;
-  --brand-hover: #03654a;
-  --brand-active: #02523c;
-  --brand-ink: #ffffff;
-  --brand-soft: #ecfdf5;
-  --brand-soft-ink: #036049;
-  --brand-line: #a7f3d0;
-  --brand-ring: rgb(4 120 87 / 0.35);
+  --brand: #15157d; /* m3 primary */
+  --brand-hover: #101064;
+  --brand-active: #0a0a4d;
+  --brand-ink: #ffffff; /* m3 on-primary — 14.8:1 on brand */
+  --brand-soft: #e1e0ff; /* m3 primary-fixed */
+  --brand-soft-ink: #04006d; /* m3 on-primary-fixed */
+  --brand-line: #c0c1ff; /* m3 primary-fixed-dim */
+  --brand-ring: rgb(21 21 125 / 0.35);
 
-  --danger: #c81e1e;
-  --danger-soft: #fef2f2;
-  --danger-line: #fecaca;
-  --danger-ink: #b91c1c;
-  --danger-fg: #ffffff;
+  /* Secondary blue — informational states. */
+  --accent: #285ea6; /* m3 secondary */
+  --accent-ink: #ffffff;
+  --accent-soft: #d6e3ff; /* m3 secondary-fixed */
+  --accent-soft-ink: #00468b; /* m3 on-secondary-fixed-variant */
+  --accent-line: #a9c7ff; /* m3 secondary-fixed-dim */
 
-  --shadow-color: 215 25% 27%;
+  /* Tertiary gold — warning states. */
+  --warn: #d1a324; /* m3 on-tertiary-container */
+  --warn-ink: #5a4300; /* m3 on-tertiary-fixed-variant */
+  --warn-soft: #fff4d6;
+  --warn-line: #f1c041; /* m3 tertiary-fixed-dim */
+
+  --danger: #ba1a1a; /* m3 error */
+  --danger-soft: #ffdad6; /* m3 error-container */
+  --danger-line: #ffb4ab;
+  --danger-ink: #93000a; /* m3 on-error-container */
+  --danger-fg: #ffffff; /* m3 on-error */
+
+  --shadow-color: 228 60% 18%;
 
   /* PDF viewer chrome stays dark in both themes, like a real reader. */
-  --viewer: #4b5158;
+  --viewer: #2a3160;
 
   /* LaTeX syntax highlighting (CodeMirror) */
-  --syn-command: #6d28d9;
-  --syn-builtin: #1d4ed8;
-  --syn-bracket: #5d6b7f;
-  --syn-comment: #6d7788;
+  --syn-command: #4f54b4; /* m3 surface-tint */
+  --syn-builtin: #285ea6;
+  --syn-bracket: #5f5e6b;
+  --syn-comment: #6b6a78;
   --syn-string: #046c4e;
   --syn-number: #b23c0a;
-  --syn-atom: #a35309;
-  --syn-invalid: #c81e1e;
-  --cm-selection: rgb(16 185 129 / 0.18);
-  --cm-active-line: rgb(100 116 139 / 0.06);
-  --cm-cursor: #059669;
-  --cm-error-line: rgb(220 38 38 / 0.09);
+  --syn-atom: #8a6400;
+  --syn-invalid: #ba1a1a;
+  --cm-selection: rgb(21 21 125 / 0.14);
+  --cm-active-line: rgb(0 19 85 / 0.05);
+  --cm-cursor: #15157d;
+  --cm-error-line: rgb(186 26 26 / 0.09);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
 
-    --canvas: #0a0e14;
-    --canvas-accent: #10161f;
-    --surface: #111823;
-    --surface-muted: #18202c;
-    --surface-raised: #161e2a;
+    --canvas: #111219;
+    --canvas-accent: #171820;
+    --surface: #1c1d26;
+    --surface-muted: #23242e;
+    --surface-raised: #212230;
 
-    --line: #232d3b;
-    --line-strong: #33404f;
+    --line: #2f3040;
+    --line-strong: #464652;
 
-    --ink: #e7edf5;
-    --ink-muted: #9aa6b6;
-    --ink-subtle: #7d8899;
-    --ink-inverted: #0a0e14;
+    --ink: #e5e1e9; /* 14.5:1 on canvas */
+    --ink-muted: #c7c5d4;
+    --ink-subtle: #918f9e; /* 5.8:1 */
+    --ink-inverted: #111219;
 
-    --brand: #10b981;
-    --brand-hover: #34d399;
-    --brand-active: #6ee7b7;
-    --brand-ink: #04261c;
-    --brand-soft: rgb(16 185 129 / 0.14);
-    --brand-soft-ink: #6ee7b7;
-    --brand-line: rgb(16 185 129 / 0.32);
-    --brand-ring: rgb(52 211 153 / 0.45);
+    --brand: #c0c1ff; /* m3 primary-fixed-dim = dark primary */
+    --brand-hover: #d5d5ff;
+    --brand-active: #e1e0ff;
+    --brand-ink: #22268b; /* 7.2:1 on brand */
+    --brand-soft: rgb(192 193 255 / 0.16);
+    --brand-soft-ink: #e1e0ff;
+    --brand-line: rgb(192 193 255 / 0.32);
+    --brand-ring: rgb(192 193 255 / 0.45);
 
-    --danger: #f87171;
-    --danger-soft: rgb(248 113 113 / 0.12);
-    --danger-line: rgb(248 113 113 / 0.3);
-    --danger-ink: #fca5a5;
-    /* White on the dark-mode red is only 2.77:1, so filled danger buttons
-       switch to dark ink (6.15:1). */
-    --danger-fg: #3b0a0a;
+    --accent: #a9c7ff; /* m3 secondary-fixed-dim */
+    --accent-ink: #00325b;
+    --accent-soft: rgb(169 199 255 / 0.16);
+    --accent-soft-ink: #d6e3ff;
+    --accent-line: rgb(169 199 255 / 0.32);
 
-    --shadow-color: 220 40% 2%;
+    --warn: #f1c041; /* m3 tertiary-fixed-dim */
+    --warn-ink: #ffdf9a;
+    --warn-soft: rgb(241 192 65 / 0.14);
+    --warn-line: rgb(241 192 65 / 0.32);
 
-    --viewer: #22282f;
+    --danger: #ffb4ab;
+    --danger-soft: rgb(255 180 171 / 0.12);
+    --danger-line: rgb(255 180 171 / 0.3);
+    --danger-ink: #ffdad6;
+    /* White on the dark-mode red is only 2.3:1, so filled danger buttons
+       switch to dark ink. */
+    --danger-fg: #690005;
 
-    --syn-command: #c4a2ff;
-    --syn-builtin: #7cc4ff;
-    --syn-bracket: #94a2b5;
-    --syn-comment: #7c8899;
-    --syn-string: #5ddba4;
+    --shadow-color: 228 60% 3%;
+
+    --viewer: #181d34;
+
+    --syn-command: #c0c1ff;
+    --syn-builtin: #a9c7ff;
+    --syn-bracket: #a5a3b4;
+    --syn-comment: #8b8998;
+    --syn-string: #7fd1ae;
     --syn-number: #ffab70;
-    --syn-atom: #f5c977;
-    --syn-invalid: #ff8080;
-    --cm-selection: rgb(52 211 153 / 0.22);
+    --syn-atom: #f1c041;
+    --syn-invalid: #ffb4ab;
+    --cm-selection: rgb(192 193 255 / 0.22);
     --cm-active-line: rgb(255 255 255 / 0.035);
-    --cm-cursor: #34d399;
-    --cm-error-line: rgb(248 113 113 / 0.12);
+    --cm-cursor: #c0c1ff;
+    --cm-error-line: rgb(255 180 171 / 0.12);
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+  /* ftisu.vn pairs Inter for body/UI with Public Sans for headings. Both are
+     loaded with the `vietnamese` subset in app/layout.tsx. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-public-sans), var(--font-inter), ui-sans-serif,
+    system-ui, "Segoe UI", Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", "Cascadia Code",
     Consolas, monospace;
 
@@ -141,6 +175,17 @@
   --color-brand-soft: var(--brand-soft);
   --color-brand-soft-ink: var(--brand-soft-ink);
   --color-brand-line: var(--brand-line);
+
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-accent-line: var(--accent-line);
+
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
 
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -247,11 +292,13 @@
     outline-offset: 2px;
   }
 
+  /* ftisu.vn sets headings in Public Sans and body copy in Inter. */
   h1,
   h2,
   h3,
   h4 {
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
 
   /* Rule 31: a disabled control must not look clickable. */

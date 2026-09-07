@@ -1,13 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Public_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// ftisu.vn's type pairing: Inter for body/UI, Public Sans for headings. The
+// `vietnamese` subset carries the tone marks the UI copy needs.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "vietnamese"],
   display: "swap",
 });
 
+const publicSans = Public_Sans({
+  variable: "--font-public-sans",
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+});
+
+// Kept for the LaTeX editor — ftisu.vn has no branded monospace face.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -29,8 +38,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Zooming stays available — never set maximumScale/userScalable here.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e14" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf8ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111219" },
   ],
 };
 
@@ -40,9 +49,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="vi">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
+        className={`${inter.variable} ${publicSans.variable} ${geistMono.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
       >
         <a href="#main-content" className="skip-link">
           Bỏ qua điều hướng, tới nội dung chính

@@ -35,9 +35,9 @@ const LEVEL_META: Record<AiRiskLevel, { label: string; text: string; bg: string;
     },
     medium: {
         label: 'Cần xem lại',
-        text: 'text-amber-600 dark:text-amber-400',
-        bg: 'bg-amber-500/12',
-        ring: 'stroke-amber-500',
+        text: 'text-warn-ink',
+        bg: 'bg-warn-soft',
+        ring: 'stroke-warn',
     },
     high: {
         label: 'Rủi ro cao',

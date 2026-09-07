@@ -3,17 +3,19 @@
 import { memo } from 'react';
 import { Download, ExternalLink, FileText, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import AiDetectorPanel from '@/features/ai/components/AiDetectorPanel';
 import { AiDetectionResult, AiSentence } from '@/features/ai/types/ai.type';
+import ResearchAssistantPanel from '@/features/research/components/ResearchAssistantPanel';
 import PdfPreview from './PdfPreview';
 
-export type PreviewTab = 'pdf' | 'ai';
+export type PreviewTab = 'pdf' | 'assistant';
 
 interface PreviewPaneProps {
     width: number;
     activeTab: PreviewTab;
     onTabChange: (tab: PreviewTab) => void;
-    showAiTab: boolean;
+    showAssistantTab: boolean;
+    filename: string;
+    getSource: () => string;
 
     // PDF
     pdfUrl: string | null;
@@ -31,14 +33,18 @@ interface PreviewPaneProps {
     onScanSelection: () => void;
     onJumpToLine: (line: number) => void;
     onApplySuggestion: (sentence: AiSentence) => void;
+    onApplyReplacement: (original: string, replacement: string) => boolean;
+    onInsertFigure: (file: File) => Promise<void>;
 }
 
-/** Memoised so typing in the editor does not re-render the PDF/AI panel. */
+/** Memoised so typing in the editor does not re-render the PDF/assistant panel. */
 function PreviewPane({
     width,
     activeTab,
     onTabChange,
-    showAiTab,
+    showAssistantTab,
+    filename,
+    getSource,
     pdfUrl,
     isCompiling,
     isResizing,
@@ -52,6 +58,8 @@ function PreviewPane({
     onScanSelection,
     onJumpToLine,
     onApplySuggestion,
+    onApplyReplacement,
+    onInsertFigure,
 }: PreviewPaneProps) {
     const highRiskCount =
         aiResult?.sentences.filter((sentence) => sentence.level === 'high').length ?? 0;
@@ -67,14 +75,14 @@ function PreviewPane({
                     PDF
                 </TabButton>
 
-                {showAiTab && (
+                {showAssistantTab && (
                     <TabButton
-                        active={activeTab === 'ai'}
-                        onClick={() => onTabChange('ai')}
+                        active={activeTab === 'assistant'}
+                        onClick={() => onTabChange('assistant')}
                         icon={<Sparkles className="size-4" aria-hidden />}
                         badge={highRiskCount > 0 ? highRiskCount : undefined}
                     >
-                        Kiểm tra AI
+                        Research Assistant
                     </TabButton>
                 )}
 
@@ -103,25 +111,31 @@ function PreviewPane({
                 )}
             </div>
 
-            {activeTab === 'pdf' ? (
+            <div className={cn('min-h-0 flex-1', activeTab === 'pdf' ? 'block' : 'hidden')}>
                 <PdfPreview
                     pdfUrl={pdfUrl}
                     isCompiling={isCompiling}
                     isResizing={isResizing}
                     hasError={hasCompileError}
                 />
-            ) : (
-                <div className="flex-1 overflow-hidden">
-                    <AiDetectorPanel
-                        result={aiResult}
-                        isScanning={isScanning}
-                        error={aiError}
+            </div>
+
+            {showAssistantTab && (
+                <div className={cn('min-h-0 flex-1 overflow-hidden', activeTab === 'assistant' ? 'block' : 'hidden')}>
+                    <ResearchAssistantPanel
+                        filename={filename}
+                        getSource={getSource}
+                        aiResult={aiResult}
+                        isAiScanning={isScanning}
+                        aiError={aiError}
                         scannedSelection={scannedSelection}
                         hasSelection={hasSelection}
                         onScanDocument={onScanDocument}
                         onScanSelection={onScanSelection}
                         onJumpToLine={onJumpToLine}
-                        onApplySuggestion={onApplySuggestion}
+                        onApplyAiSuggestion={onApplySuggestion}
+                        onApplyReplacement={onApplyReplacement}
+                        onInsertFigure={onInsertFigure}
                     />
                 </div>
             )}
