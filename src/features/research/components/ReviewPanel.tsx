@@ -71,7 +71,7 @@ export default function ReviewPanel({
                     <div className="p-3">
                         <section className="rounded-xl border border-line bg-surface p-4 shadow-soft">
                             <div className="flex items-start gap-4">
-                                <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-soft">
+                                <div className="grid size-16 shrink-0 place-items-center rounded-xl bg-brand-soft">
                                     <span className="text-xl font-semibold tabular-nums text-brand">
                                         {result.overallScore}
                                     </span>

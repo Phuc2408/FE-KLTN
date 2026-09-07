@@ -25,11 +25,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "LaTeX Studio",
-    template: "%s · LaTeX Studio",
+    default: "LaTeX Studio · FTISU Research Lab",
+    template: "%s · LaTeX Studio · FTISU",
   },
   description:
-    "Write, compile and preview LaTeX documents in the browser — no local TeX installation required.",
+    "Write, compile and preview LaTeX documents in the browser — the writing tool of the FTISU Research Lab at the University of Information Technology.",
 };
 
 export const viewport: Viewport = {
@@ -37,10 +37,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   // Zooming stays available — never set maximumScale/userScalable here.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf8ff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111219" },
-  ],
+  // One colour only: ftisu.vn ships a light scheme, and the app follows it.
+  themeColor: "#fbf8ff",
 };
 
 export default function RootLayout({
@@ -49,12 +47,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
+    <html lang="en">
       <body
         className={`${inter.variable} ${publicSans.variable} ${geistMono.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
       >
         <a href="#main-content" className="skip-link">
-          Bỏ qua điều hướng, tới nội dung chính
+          Skip to main content
         </a>
         {children}
       </body>

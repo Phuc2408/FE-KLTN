@@ -41,7 +41,7 @@ export default function DashboardPage() {
                 tabIndex={-1}
                 className="flex h-dvh flex-1 flex-col overflow-hidden outline-none lg:ml-64"
             >
-                <div className="sticky top-0 z-[var(--z-header)] border-b border-line bg-canvas/85 px-5 backdrop-blur-md sm:px-8">
+                <div className="sticky top-0 z-[var(--z-header)] border-b border-chrome-line bg-chrome px-5 sm:px-8">
                     <DashboardHeader
                         user={user}
                         query={query}
@@ -52,14 +52,14 @@ export default function DashboardPage() {
 
                 <div className="scrollbar-slim flex-1 overflow-y-auto px-5 py-6 sm:px-8">
                     {MOCK_MODE && (
-                        <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn-ink">
+                        <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">
                             Đang chạy ở <strong>chế độ mock</strong> — dữ liệu lưu trong trình duyệt,
                             không gọi backend.
                         </p>
                     )}
 
                     {error && (
-                        <p className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger-ink">
+                        <p className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
                             {error}
                         </p>
                     )}

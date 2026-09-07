@@ -59,6 +59,15 @@
   --danger-ink: #93000a; /* m3 on-error-container */
   --danger-fg: #ffffff; /* m3 on-error */
 
+  /* Institutional chrome. ftisu.vn dresses its nav and footer in slate rather
+     than the lavender M3 surfaces, and that band is the first thing a visitor
+     compares between the two sites, so the exact values are mirrored here. */
+  --chrome: #ffffff; /* nav background */
+  --chrome-line: #e2e8f0; /* slate-200 — nav/footer rule */
+  --chrome-ink: #45556c; /* slate-600 — inactive nav link */
+  --chrome-ink-subtle: #62748e; /* slate-500 — footer copy */
+  --band: #f8fafc; /* slate-50 — footer + alternating sections */
+
   --shadow-color: 228 60% 18%;
 
   /* PDF viewer chrome stays dark in both themes, like a real reader. */
@@ -79,69 +88,78 @@
   --cm-error-line: rgb(186 26 26 / 0.09);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
+/* ftisu.vn ships a light scheme only, so the app follows it: light is the
+   default everywhere and the dark palette below is an explicit opt-in
+   (`<html data-theme="dark">`) rather than an OS-driven switch. Without this
+   the two sites would render in different schemes side by side. */
+:root[data-theme="dark"] {
 
-    --canvas: #111219;
-    --canvas-accent: #171820;
-    --surface: #1c1d26;
-    --surface-muted: #23242e;
-    --surface-raised: #212230;
+  color-scheme: dark;
 
-    --line: #2f3040;
-    --line-strong: #464652;
+  --canvas: #111219;
+  --canvas-accent: #171820;
+  --surface: #1c1d26;
+  --surface-muted: #23242e;
+  --surface-raised: #212230;
 
-    --ink: #e5e1e9; /* 14.5:1 on canvas */
-    --ink-muted: #c7c5d4;
-    --ink-subtle: #918f9e; /* 5.8:1 */
-    --ink-inverted: #111219;
+  --line: #2f3040;
+  --line-strong: #464652;
 
-    --brand: #c0c1ff; /* m3 primary-fixed-dim = dark primary */
-    --brand-hover: #d5d5ff;
-    --brand-active: #e1e0ff;
-    --brand-ink: #22268b; /* 7.2:1 on brand */
-    --brand-soft: rgb(192 193 255 / 0.16);
-    --brand-soft-ink: #e1e0ff;
-    --brand-line: rgb(192 193 255 / 0.32);
-    --brand-ring: rgb(192 193 255 / 0.45);
+  --ink: #e5e1e9; /* 14.5:1 on canvas */
+  --ink-muted: #c7c5d4;
+  --ink-subtle: #918f9e; /* 5.8:1 */
+  --ink-inverted: #111219;
 
-    --accent: #a9c7ff; /* m3 secondary-fixed-dim */
-    --accent-ink: #00325b;
-    --accent-soft: rgb(169 199 255 / 0.16);
-    --accent-soft-ink: #d6e3ff;
-    --accent-line: rgb(169 199 255 / 0.32);
+  --brand: #c0c1ff; /* m3 primary-fixed-dim = dark primary */
+  --brand-hover: #d5d5ff;
+  --brand-active: #e1e0ff;
+  --brand-ink: #22268b; /* 7.2:1 on brand */
+  --brand-soft: rgb(192 193 255 / 0.16);
+  --brand-soft-ink: #e1e0ff;
+  --brand-line: rgb(192 193 255 / 0.32);
+  --brand-ring: rgb(192 193 255 / 0.45);
 
-    --warn: #f1c041; /* m3 tertiary-fixed-dim */
-    --warn-ink: #ffdf9a;
-    --warn-soft: rgb(241 192 65 / 0.14);
-    --warn-line: rgb(241 192 65 / 0.32);
+  --accent: #a9c7ff; /* m3 secondary-fixed-dim */
+  --accent-ink: #00325b;
+  --accent-soft: rgb(169 199 255 / 0.16);
+  --accent-soft-ink: #d6e3ff;
+  --accent-line: rgb(169 199 255 / 0.32);
 
-    --danger: #ffb4ab;
-    --danger-soft: rgb(255 180 171 / 0.12);
-    --danger-line: rgb(255 180 171 / 0.3);
-    --danger-ink: #ffdad6;
-    /* White on the dark-mode red is only 2.3:1, so filled danger buttons
-       switch to dark ink. */
-    --danger-fg: #690005;
+  --warn: #f1c041; /* m3 tertiary-fixed-dim */
+  --warn-ink: #ffdf9a;
+  --warn-soft: rgb(241 192 65 / 0.14);
+  --warn-line: rgb(241 192 65 / 0.32);
 
-    --shadow-color: 228 60% 3%;
+  --danger: #ffb4ab;
+  --danger-soft: rgb(255 180 171 / 0.12);
+  --danger-line: rgb(255 180 171 / 0.3);
+  --danger-ink: #ffdad6;
+  /* White on the dark-mode red is only 2.3:1, so filled danger buttons
+     switch to dark ink. */
+  --danger-fg: #690005;
 
-    --viewer: #181d34;
+  --chrome: #171820;
+  --chrome-line: #2f3040;
+  --chrome-ink: #c7c5d4;
+  --chrome-ink-subtle: #918f9e;
+  --band: #15161d;
 
-    --syn-command: #c0c1ff;
-    --syn-builtin: #a9c7ff;
-    --syn-bracket: #a5a3b4;
-    --syn-comment: #8b8998;
-    --syn-string: #7fd1ae;
-    --syn-number: #ffab70;
-    --syn-atom: #f1c041;
-    --syn-invalid: #ffb4ab;
-    --cm-selection: rgb(192 193 255 / 0.22);
-    --cm-active-line: rgb(255 255 255 / 0.035);
-    --cm-cursor: #c0c1ff;
-    --cm-error-line: rgb(255 180 171 / 0.12);
-  }
+  --shadow-color: 228 60% 3%;
+
+  --viewer: #181d34;
+
+  --syn-command: #c0c1ff;
+  --syn-builtin: #a9c7ff;
+  --syn-bracket: #a5a3b4;
+  --syn-comment: #8b8998;
+  --syn-string: #7fd1ae;
+  --syn-number: #ffab70;
+  --syn-atom: #f1c041;
+  --syn-invalid: #ffb4ab;
+  --cm-selection: rgb(192 193 255 / 0.22);
+  --cm-active-line: rgb(255 255 255 / 0.035);
+  --cm-cursor: #c0c1ff;
+  --cm-error-line: rgb(255 180 171 / 0.12);
 }
 
 @theme inline {
@@ -195,12 +213,20 @@
 
   --color-viewer: var(--viewer);
 
-  --shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.06),
-    0 1px 3px hsl(var(--shadow-color) / 0.05);
-  --shadow-card: 0 1px 2px hsl(var(--shadow-color) / 0.05),
-    0 4px 16px -4px hsl(var(--shadow-color) / 0.08);
-  --shadow-pop: 0 4px 12px -2px hsl(var(--shadow-color) / 0.1),
-    0 16px 40px -12px hsl(var(--shadow-color) / 0.18);
+  --color-chrome: var(--chrome);
+  --color-chrome-line: var(--chrome-line);
+  --color-chrome-ink: var(--chrome-ink);
+  --color-chrome-ink-subtle: var(--chrome-ink-subtle);
+  --color-band: var(--band);
+
+  /* ftisu.vn never goes past `shadow-sm` on a card and `shadow-md` on hover,
+     which is what gives it its flat institutional feel. Deep, wide shadows
+     were a large part of why this app read as a different product. */
+  --shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.05);
+  --shadow-card: 0 1px 3px hsl(var(--shadow-color) / 0.1),
+    0 1px 2px -1px hsl(var(--shadow-color) / 0.1);
+  --shadow-pop: 0 10px 15px -3px hsl(var(--shadow-color) / 0.1),
+    0 4px 6px -4px hsl(var(--shadow-color) / 0.1);
 
   /* Rule 8: micro-interactions 150-300ms, nothing over 500ms.
      Rule 14: ease-out for entering elements. */

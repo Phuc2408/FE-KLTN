@@ -45,12 +45,12 @@ export const ProjectTable = ({
     const openProject = (id: string) => router.push(`/editor/${id}`);
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
+        <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
             {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways. */}
             <div className="scrollbar-slim w-full overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
                 <thead>
-                    <tr className="border-b border-line bg-surface-muted/60 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+                    <tr className="border-b border-line bg-canvas-accent text-[11px] font-semibold uppercase tracking-[0.05em] text-ink-muted">
                         <th scope="col" className="px-6 py-3.5">Tên tài liệu</th>
                         <th scope="col" className="hidden px-6 py-3.5 sm:table-cell">Chủ sở hữu</th>
                         <th scope="col" className="hidden px-6 py-3.5 md:table-cell">Sửa lần cuối</th>
@@ -66,15 +66,15 @@ export const ProjectTable = ({
                               <tr key={index} className="animate-shimmer">
                                   <td className="px-6 py-4">
                                       <div className="flex items-center gap-3">
-                                          <span className="size-9 rounded-lg bg-surface-muted" />
-                                          <span className="h-3.5 w-48 rounded-full bg-surface-muted" />
+                                          <span className="size-9 rounded-lg bg-canvas-accent" />
+                                          <span className="h-3.5 w-48 rounded-full bg-canvas-accent" />
                                       </div>
                                   </td>
                                   <td className="hidden px-6 py-4 sm:table-cell">
-                                      <span className="block h-3 w-16 rounded-full bg-surface-muted" />
+                                      <span className="block h-3 w-16 rounded-full bg-canvas-accent" />
                                   </td>
                                   <td className="hidden px-6 py-4 md:table-cell">
-                                      <span className="block h-3 w-24 rounded-full bg-surface-muted" />
+                                      <span className="block h-3 w-24 rounded-full bg-canvas-accent" />
                                   </td>
                                   <td className="px-6 py-4" />
                               </tr>
@@ -83,11 +83,11 @@ export const ProjectTable = ({
                               <tr
                                   key={project.id}
                                   onClick={() => renamingId !== project.id && openProject(project.id)}
-                                  className="group cursor-pointer transition-colors hover:bg-surface-muted/60"
+                                  className="group cursor-pointer transition-colors hover:bg-canvas-accent"
                               >
                                   <td className="px-6 py-4">
                                       <div className="flex items-center gap-3">
-                                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-surface-muted text-ink-subtle transition-colors group-hover:border-brand-line group-hover:bg-brand-soft group-hover:text-brand">
+                                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-canvas-accent text-ink-subtle transition-colors group-hover:border-brand-line group-hover:bg-brand-soft group-hover:text-brand">
                                               <FileText className="size-[18px]" aria-hidden />
                                           </span>
 
@@ -133,7 +133,7 @@ export const ProjectTable = ({
                                               }}
                                               aria-label={`Mở ${project.title}`}
                                               title="Mở trong trình soạn thảo"
-                                              className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-subtle opacity-0 transition-all hover:bg-surface hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                                              className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle opacity-0 transition-all hover:bg-surface hover:text-brand focus:opacity-100 group-hover:opacity-100"
                                           >
                                               <ArrowUpRight className="size-[18px]" aria-hidden />
                                           </button>
@@ -156,7 +156,7 @@ export const ProjectTable = ({
 
             {!loading && projects.length === 0 && (
                 <div className="flex flex-col items-center px-6 py-20 text-center">
-                    <span className="grid size-14 place-items-center rounded-2xl border border-line bg-surface-muted text-ink-subtle">
+                    <span className="grid size-14 place-items-center rounded-xl border border-line bg-canvas-accent text-ink-subtle">
                         {isFiltered ? (
                             <Search className="size-6" aria-hidden />
                         ) : (
@@ -221,7 +221,7 @@ function RowMenu({
                 aria-label={`Tuỳ chọn cho ${title}`}
                 aria-expanded={open}
                 className={cn(
-                    "grid size-8 cursor-pointer place-items-center rounded-lg text-ink-subtle transition-all hover:bg-surface hover:text-ink",
+                    "grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-all hover:bg-surface hover:text-brand",
                     open ? "opacity-100" : "opacity-0 focus:opacity-100 group-hover:opacity-100"
                 )}
             >
@@ -231,7 +231,7 @@ function RowMenu({
             {open && (
                 <div
                     role="menu"
-                    className="absolute right-0 top-full z-[var(--z-dropdown)] mt-1 w-44 animate-fade-in overflow-hidden rounded-xl border border-line bg-surface-raised py-1 shadow-pop"
+                    className="absolute right-0 top-full z-[var(--z-dropdown)] mt-1 w-44 animate-fade-in overflow-hidden rounded-lg border border-line-strong bg-surface-raised py-1 shadow-pop"
                 >
                     <MenuItem
                         icon={Pencil}
@@ -287,7 +287,7 @@ function MenuItem({
                 "flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium transition-colors",
                 tone === "danger"
                     ? "text-danger-ink hover:bg-danger-soft"
-                    : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                    : "text-ink-muted hover:bg-canvas-accent hover:text-brand"
             )}
         >
             <Icon className="size-4" aria-hidden />
@@ -339,7 +339,7 @@ function RenameField({
                     onCancel();
                 }
             }}
-            className="w-full max-w-sm rounded-md border border-brand bg-surface px-2 py-1 text-sm text-ink outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+            className="w-full max-w-sm rounded border border-brand bg-surface px-2 py-1 text-sm text-ink outline-none focus:ring-2 focus:ring-brand-line"
         />
     );
 }

@@ -1,19 +1,22 @@
 import { cn } from "@/lib/cn";
 
+/* Button shapes copied from ftisu.vn: a solid primary that dims on hover
+   (`hover:opacity-90`) rather than shifting colour, a hairline outline
+   secondary, and no lift or scale on press. */
 const VARIANTS = {
-    primary:
-        "bg-brand text-brand-ink shadow-soft hover:bg-brand-hover active:bg-brand-active",
+    primary: "bg-brand text-brand-ink hover:opacity-90",
     secondary:
-        "bg-surface text-ink border border-line-strong hover:bg-surface-muted hover:border-ink-subtle",
-    ghost: "text-ink-muted hover:bg-surface-muted hover:text-ink",
-    // Ink colour flips per theme: white on the dark-mode red is only 2.77:1.
-    danger: "bg-danger text-danger-fg shadow-soft hover:brightness-110",
+        "border border-line-strong bg-surface text-ink hover:border-brand hover:bg-canvas-accent",
+    ghost: "text-ink-muted hover:bg-canvas-accent hover:text-brand",
+    danger: "bg-danger text-danger-fg hover:opacity-90",
 } as const;
 
+/* ftisu.vn uses a 4px radius on the compact chrome buttons in its nav and an
+   8px radius on the larger buttons that sit inside forms. */
 const SIZES = {
-    sm: "h-8 gap-1.5 rounded-lg px-3 text-[13px]",
-    md: "h-10 gap-2 rounded-lg px-4 text-sm",
-    lg: "h-11 gap-2 rounded-xl px-5 text-sm",
+    sm: "h-8 gap-1.5 rounded px-3 text-[13px] font-medium",
+    md: "h-10 gap-2 rounded px-4 text-sm font-medium",
+    lg: "h-11 gap-2 rounded-lg px-6 text-sm font-semibold",
 } as const;
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -38,9 +41,8 @@ export const Button = ({
         disabled={loading || props.disabled}
         aria-busy={loading || undefined}
         className={cn(
-            "inline-flex cursor-pointer items-center justify-center font-medium transition-all duration-150",
+            "inline-flex cursor-pointer items-center justify-center transition-all duration-200",
             "disabled:pointer-events-none disabled:opacity-55",
-            "active:scale-[0.985]",
             VARIANTS[variant],
             SIZES[size],
             fullWidth && "w-full",

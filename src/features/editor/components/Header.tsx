@@ -28,14 +28,14 @@ export default function Header({
     // a long project name truncates instead of widening its column and shoving the
     // chip sideways.
     return (
-        <header className="z-[var(--z-header)] flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-3 shadow-soft sm:px-4 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <header className="z-[var(--z-header)] flex h-14 shrink-0 items-center justify-between gap-4 border-b border-chrome-line bg-chrome px-3 sm:px-4 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             {/* Left: back + identity */}
             <div className="flex min-w-0 items-center gap-2">
                 <Link
                     href="/dashboard"
                     aria-label="Back to projects"
                     title="Back to projects"
-                    className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                    className="grid size-8 shrink-0 place-items-center rounded text-chrome-ink transition-colors hover:bg-canvas-accent hover:text-brand"
                 >
                     <ChevronLeft className="size-5" aria-hidden />
                 </Link>
@@ -46,28 +46,28 @@ export default function Header({
                     <span className="truncate text-[13px] font-semibold text-ink">
                         {projectName || 'Untitled project'}
                     </span>
-                    <span className="text-[11px] text-ink-subtle">LaTeX Studio</span>
+                    <span className="text-[11px] text-ink-subtle">FTISU · LaTeX Studio</span>
                 </div>
             </div>
 
             {/* Centre: active file + last compile result */}
             <div className="hidden min-w-0 items-center gap-2 md:flex md:justify-self-center">
                 {filename && (
-                    <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-muted px-3 py-1.5 text-[13px] font-medium text-ink-muted">
+                    <div className="flex items-center gap-2 rounded border border-line bg-canvas-accent px-3 py-1.5 text-[13px] font-medium text-ink-muted">
                         <FileText className="size-3.5 text-brand" aria-hidden />
                         <span className="max-w-[220px] truncate">{filename}</span>
                     </div>
                 )}
 
                 {compileStatus === 'success' && (
-                    <span className="flex items-center gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1.5 text-[12px] font-medium text-brand-soft-ink">
+                    <span className="flex items-center gap-1.5 rounded bg-brand-soft px-2.5 py-1.5 text-[12px] font-medium text-brand-soft-ink">
                         <CheckCircle2 className="size-3.5" aria-hidden />
                         Đã dựng
                     </span>
                 )}
 
                 {compileStatus === 'error' && (
-                    <span className="flex items-center gap-1.5 rounded-lg bg-danger-soft px-2.5 py-1.5 text-[12px] font-medium text-danger-ink">
+                    <span className="flex items-center gap-1.5 rounded bg-danger-soft px-2.5 py-1.5 text-[12px] font-medium text-danger-ink">
                         <AlertCircle className="size-3.5" aria-hidden />
                         Lỗi biên dịch
                     </span>
@@ -82,10 +82,8 @@ export default function Header({
                     disabled={isCompiling}
                     aria-busy={isCompiling || undefined}
                     className={cn(
-                        'inline-flex h-9 min-w-[112px] cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-[13px] font-semibold text-brand-ink shadow-soft transition-all',
-                        isCompiling
-                            ? 'cursor-wait bg-brand/70'
-                            : 'bg-brand hover:bg-brand-hover active:scale-[0.985]'
+                        'inline-flex h-9 min-w-[112px] cursor-pointer items-center justify-center gap-2 rounded px-4 text-[13px] font-semibold text-brand-ink transition-all duration-200',
+                        isCompiling ? 'cursor-wait bg-brand/70' : 'bg-brand hover:opacity-90'
                     )}
                 >
                     {isCompiling ? (
@@ -104,7 +102,7 @@ export default function Header({
                         href={pdfUrl}
                         download
                         title="Download PDF"
-                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-ink-subtle hover:bg-surface-muted"
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
                     >
                         <Download className="size-4" aria-hidden />
                         <span className="hidden sm:inline">PDF</span>
@@ -113,7 +111,7 @@ export default function Header({
                     <span
                         title="Compile the document first"
                         aria-disabled
-                        className="inline-flex h-9 cursor-not-allowed items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-ink-subtle opacity-60"
+                        className="inline-flex h-9 cursor-not-allowed items-center gap-2 rounded border border-line bg-surface px-3 text-[13px] font-medium text-ink-subtle opacity-60"
                     >
                         <Download className="size-4" aria-hidden />
                         <span className="hidden sm:inline">PDF</span>

@@ -13,12 +13,10 @@ export default function RegisterForm() {
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-        <div className="rounded-2xl border border-line bg-surface p-7 shadow-card sm:p-8">
-            <div className="mb-7">
-                <h1 className="text-2xl font-semibold tracking-tight text-ink">
-                    Create your account
-                </h1>
-                <p className="mt-1.5 text-sm text-ink-muted">
+        <div className="rounded-xl border border-line-strong bg-surface p-6 shadow-sm sm:p-8">
+            <div className="mb-7 border-b border-line pb-5">
+                <h1 className="font-display font-bold tracking-tight text-2xl text-ink">Create an account</h1>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                     Start your first document in under a minute.
                 </p>
             </div>
@@ -99,7 +97,7 @@ export default function RegisterForm() {
                 Already have an account?{" "}
                 <Link
                     href="/auth/login"
-                    className="font-semibold text-brand transition-opacity hover:opacity-80"
+                    className="font-semibold text-brand underline transition-opacity hover:opacity-80"
                 >
                     Sign in
                 </Link>

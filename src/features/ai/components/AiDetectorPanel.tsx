@@ -75,7 +75,7 @@ export default function AiDetectorPanel({
                         type="button"
                         onClick={onScanDocument}
                         disabled={isScanning}
-                        className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-3 text-[13px] font-semibold text-brand-ink shadow-soft transition-all hover:bg-brand-hover active:scale-[0.985] disabled:opacity-60"
+                        className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded bg-brand px-3 text-[13px] font-semibold text-brand-ink transition-all duration-200 hover:opacity-90 disabled:opacity-60"
                     >
                         {isScanning ? (
                             <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -112,7 +112,7 @@ export default function AiDetectorPanel({
 
                 {!result && !error && !isScanning && (
                     <div className="flex flex-col items-center px-8 py-14 text-center">
-                        <span className="grid size-14 place-items-center rounded-2xl border border-line bg-surface-muted text-ink-subtle">
+                        <span className="grid size-14 place-items-center rounded-xl border border-line bg-canvas-accent text-ink-subtle">
                             <Sparkles className="size-6" aria-hidden />
                         </span>
                         <p className="mt-4 text-sm font-semibold text-ink">Chưa quét lần nào</p>

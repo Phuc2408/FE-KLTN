@@ -29,7 +29,7 @@ export const Input = ({
     return (
         <div className={cn("flex w-full flex-col gap-1.5", wrapperClassName)}>
             {label && (
-                <label htmlFor={inputId} className="text-[13px] font-medium text-ink-muted">
+                <label htmlFor={inputId} className="text-sm font-semibold text-ink-muted">
                     {label}
                     {/* Rule 59: required fields are marked, not left to guesswork. */}
                     {props.required && (
@@ -53,15 +53,18 @@ export const Input = ({
                     id={inputId}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
+                    /* Field shape from ftisu.vn's contact form: 8px radius on a
+                       hairline outline, and a two-pixel primary-fixed-dim ring
+                       on focus rather than a wide glow. */
                     className={cn(
-                        "h-11 w-full rounded-lg border bg-surface text-sm text-ink transition-all duration-150",
+                        "h-11 w-full rounded-lg border bg-surface text-sm text-ink transition-all duration-200",
                         "placeholder:text-ink-subtle",
-                        "focus:outline-none focus:ring-4",
-                        Icon ? "pl-10" : "pl-3.5",
-                        trailing ? "pr-11" : "pr-3.5",
+                        "focus:outline-none focus:ring-2",
+                        Icon ? "pl-10" : "pl-4",
+                        trailing ? "pr-11" : "pr-4",
                         error
                             ? "border-danger-line focus:border-danger focus:ring-danger-soft"
-                            : "border-line-strong hover:border-ink-subtle focus:border-brand focus:ring-[var(--brand-ring)]",
+                            : "border-line-strong hover:border-ink-subtle focus:border-brand focus:ring-brand-line",
                         className
                     )}
                 />

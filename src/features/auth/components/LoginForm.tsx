@@ -60,11 +60,11 @@ export default function LoginForm() {
     };
 
     return (
-        <div className="rounded-2xl border border-line bg-surface p-7 shadow-card sm:p-8">
-            <div className="mb-7">
-                <h1 className="text-2xl font-semibold tracking-tight text-ink">Welcome back</h1>
-                <p className="mt-1.5 text-sm text-ink-muted">
-                    Sign in to pick up where you left off.
+        <div className="rounded-xl border border-line-strong bg-surface p-6 shadow-sm sm:p-8">
+            <div className="mb-7 border-b border-line pb-5">
+                <h1 className="font-display font-bold tracking-tight text-2xl text-ink">Sign in</h1>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                    Pick up where you left off in your lab projects.
                 </p>
             </div>
 
@@ -115,7 +115,7 @@ export default function LoginForm() {
 
                     <Link
                         href="/auth/forgot-password"
-                        className="text-[13px] font-medium text-brand transition-opacity hover:opacity-80"
+                        className="text-[13px] font-medium text-brand underline transition-opacity hover:opacity-80"
                     >
                         Forgot password?
                     </Link>
@@ -145,7 +145,7 @@ export default function LoginForm() {
                 Not a member yet?{" "}
                 <Link
                     href="/auth/register"
-                    className="font-semibold text-brand transition-opacity hover:opacity-80"
+                    className="font-semibold text-brand underline transition-opacity hover:opacity-80"
                 >
                     Create an account
                 </Link>

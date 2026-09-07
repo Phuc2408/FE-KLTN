@@ -52,18 +52,14 @@ export const DashboardHeader = ({
 
     return (
         <header className="flex flex-col gap-5 py-5">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex h-11 items-center justify-between gap-4">
                 <div className="lg:hidden">
                     <Logo size="sm" />
                 </div>
 
                 <div className="hidden lg:block">
-                    <h1 className="text-[22px] font-semibold tracking-tight text-ink">
-                        All projects
-                    </h1>
-                    <p className="mt-0.5 text-[13px] text-ink-muted">
-                        Everything you have created or been added to.
-                    </p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab · LaTeX Studio</p>
+                    <h1 className="font-display font-bold tracking-tight mt-1 text-[22px] text-ink">All projects</h1>
                 </div>
 
                 <div className="relative" ref={menuRef}>
@@ -72,7 +68,7 @@ export const DashboardHeader = ({
                         onClick={() => setIsOpen((open) => !open)}
                         aria-haspopup="menu"
                         aria-expanded={isOpen}
-                        className="flex cursor-pointer items-center gap-2 rounded-full p-1 pr-2 transition-colors hover:bg-surface-muted"
+                        className="flex cursor-pointer items-center gap-2 rounded-full p-1 pr-2 transition-colors hover:bg-canvas-accent"
                     >
                         <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-soft-ink">
                             {getInitials(user?.first_name, user?.last_name)}
@@ -85,7 +81,7 @@ export const DashboardHeader = ({
                     {isOpen && (
                         <div
                             role="menu"
-                            className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-60 animate-fade-in overflow-hidden rounded-xl border border-line bg-surface-raised shadow-pop"
+                            className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-60 animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface-raised shadow-pop"
                         >
                             <div className="border-b border-line px-4 py-3">
                                 <p className="truncate text-sm font-semibold text-ink">
@@ -100,7 +96,7 @@ export const DashboardHeader = ({
                                 <button
                                     type="button"
                                     role="menuitem"
-                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                 >
                                     <UserIcon className="size-4" aria-hidden />
                                     Your profile
@@ -108,7 +104,7 @@ export const DashboardHeader = ({
                                 <button
                                     type="button"
                                     role="menuitem"
-                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                 >
                                     <Settings className="size-4" aria-hidden />
                                     Settings
@@ -120,7 +116,7 @@ export const DashboardHeader = ({
                                     type="button"
                                     role="menuitem"
                                     onClick={onSignOut}
-                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
+                                    className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
                                 >
                                     <LogOut className="size-4" aria-hidden />
                                     Sign out
@@ -142,7 +138,7 @@ export const DashboardHeader = ({
                     onChange={(event) => onQueryChange(event.target.value)}
                     placeholder="Search in all projects…"
                     aria-label="Search projects"
-                    className="h-11 w-full rounded-xl border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink shadow-soft transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-4 focus:ring-[var(--brand-ring)]"
+                    className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
                 />
             </div>
         </header>

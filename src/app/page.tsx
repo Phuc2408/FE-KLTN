@@ -1,316 +1,329 @@
 import Link from "next/link";
 import {
-  ArrowRight,
-  Cloud,
-  FileText,
-  Github,
-  Play,
-  Sparkles,
-  Users,
-  Zap,
+    ArrowRight,
+    BookMarked,
+    Bot,
+    ClipboardCheck,
+    Cloud,
+    FileSearch,
+    FileText,
+    ListTree,
+    Play,
+    Zap,
 } from "lucide-react";
-import { Logo } from "@/components/Logo";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
 
 const FEATURES = [
-  {
-    icon: Zap,
-    title: "Compile in seconds",
-    body: "Hit build and the PDF refreshes beside your source. No local TeX Live, no missing packages, no 4 GB install.",
-  },
-  {
-    icon: FileText,
-    title: "Structure at a glance",
-    body: "Sections and subsections are parsed as you type into a live outline, so long documents stay navigable.",
-  },
-  {
-    icon: Cloud,
-    title: "Everything autosaves",
-    body: "Your source is written back to the server as you type. Close the tab mid-sentence and pick it up anywhere.",
-  },
-  {
-    icon: Users,
-    title: "Built for thesis work",
-    body: "Figures, assets and multi-file projects are first-class, so a full dissertation stays organised end to end.",
-  },
-];
+    {
+        icon: Zap,
+        title: "Server-side compilation",
+        body: "Press build and the PDF refreshes beside your source. No local TeX Live, no missing packages, no four-gigabyte install.",
+    },
+    {
+        icon: ListTree,
+        title: "Live document outline",
+        body: "Sections and subsections are parsed as you type, so a hundred-page thesis stays navigable from the first draft to the defence.",
+    },
+    {
+        icon: Cloud,
+        title: "Continuous autosave",
+        body: "Source is written back to the server as you type. Close the tab mid-sentence and pick the paragraph up on another machine.",
+    },
+    {
+        icon: FileText,
+        title: "Multi-file projects",
+        body: "Chapters, figures and bibliography files are first class, so a full dissertation stays organised end to end.",
+    },
+] as const;
+
+const ASSISTANT_MODULES = [
+    {
+        icon: ClipboardCheck,
+        title: "Three paper reviewers",
+        body: "A structured review of novelty, method and presentation before the manuscript reaches a real committee.",
+    },
+    {
+        icon: Bot,
+        title: "AI-generated text",
+        body: "Flags passages that read as machine-written, with the span highlighted in the source.",
+    },
+    {
+        icon: FileSearch,
+        title: "Plagiarism and guidelines",
+        body: "Similarity checks alongside the faculty formatting rules, reported section by section.",
+    },
+    {
+        icon: BookMarked,
+        title: "Reference checking",
+        body: "Citations are matched against the bibliography, so nothing is cited without an entry or listed without a mention.",
+    },
+] as const;
+
+const WORKFLOW = [
+    {
+        step: "01",
+        title: "Create a project",
+        body: "Start from a blank article or bring an existing .tex file together with its figures and bibliography.",
+    },
+    {
+        step: "02",
+        title: "Write and analyse",
+        body: "Edit with a live outline, drop in images, and run the research assistant over the draft whenever you want a second opinion.",
+    },
+    {
+        step: "03",
+        title: "Compile and submit",
+        body: "Build on the server and download the finished PDF, ready for the supervisor or the conference portal.",
+    },
+] as const;
 
 const SAMPLE_TEX = [
-  { text: "\\documentclass{article}", tone: "keyword" },
-  { text: "\\usepackage{graphicx}", tone: "keyword" },
-  { text: "", tone: "plain" },
-  { text: "\\title{On Compiling TeX in the Browser}", tone: "brand" },
-  { text: "\\author{Your Name}", tone: "brand" },
-  { text: "", tone: "plain" },
-  { text: "\\begin{document}", tone: "keyword" },
-  { text: "\\maketitle", tone: "brand" },
-  { text: "", tone: "plain" },
-  { text: "\\section{Introduction}", tone: "brand" },
-  { text: "Typesetting should not require a", tone: "plain" },
-  { text: "local toolchain.", tone: "plain" },
-  { text: "", tone: "plain" },
-  { text: "\\end{document}", tone: "keyword" },
+    { text: "\\documentclass{article}", tone: "keyword" },
+    { text: "\\usepackage{graphicx}", tone: "keyword" },
+    { text: "", tone: "plain" },
+    { text: "\\title{On Compiling TeX in the Browser}", tone: "brand" },
+    { text: "\\author{FTISU Research Lab}", tone: "brand" },
+    { text: "", tone: "plain" },
+    { text: "\\begin{document}", tone: "keyword" },
+    { text: "\\maketitle", tone: "brand" },
+    { text: "", tone: "plain" },
+    { text: "\\section{Introduction}", tone: "brand" },
+    { text: "Typesetting should not require a", tone: "plain" },
+    { text: "local toolchain.", tone: "plain" },
+    { text: "", tone: "plain" },
+    { text: "\\end{document}", tone: "keyword" },
 ] as const;
 
 const TONE_CLASS = {
-  keyword: "text-brand",
-  brand: "text-ink",
-  plain: "text-ink-muted",
+    keyword: "text-brand",
+    brand: "text-ink",
+    plain: "text-ink-muted",
 } as const;
 
 export default function Home() {
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-[var(--z-sticky)] border-b border-line bg-canvas/80 backdrop-blur-md">
-        <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
-          <Logo />
+    return (
+        <div className="flex min-h-dvh flex-col">
+            <SiteHeader current="Overview" />
 
-          <div className="hidden items-center gap-8 text-sm text-ink-muted md:flex">
-            <a href="#features" className="transition-colors hover:text-ink">
-              Features
-            </a>
-            <a href="#workflow" className="transition-colors hover:text-ink">
-              How it works
-            </a>
-          </div>
+            <main id="main-content" tabIndex={-1} className="flex-grow outline-none">
+                {/* Hero — the lab page-opening band: tinted surface, a two-column
+                    grid inside the shared container, heading in primary. */}
+                <section className="border-b border-line bg-canvas-accent py-14 md:py-20">
+                    <div className="mx-auto w-full max-w-7xl px-6 md:px-12 grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab · Writing tools</p>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/auth/login"
-              className="hidden rounded-lg px-3.5 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink sm:block"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/auth/register"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-medium text-brand-ink shadow-soft transition-all hover:bg-brand-hover active:scale-[0.985]"
-            >
-              Get started
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </div>
-        </nav>
-      </header>
+                            <h1 className="font-display font-bold tracking-tight mt-3 text-4xl text-brand md:text-5xl">
+                                LaTeX Studio
+                            </h1>
 
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div
-            className="bg-grid pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,black,transparent)]"
-            aria-hidden
-          />
+                            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-muted">
+                                A browser-based editor for the papers, reports and theses written at
+                                the lab. Write on the left, compile on the server, read the finished
+                                document on the right — nothing to install.
+                            </p>
 
-          <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-16 sm:px-8 sm:pb-24 sm:pt-24">
-            <div className="mx-auto max-w-3xl text-center">
-              <span className="inline-flex animate-fade-in items-center gap-2 rounded-full border border-brand-line bg-brand-soft px-3 py-1 text-xs font-medium text-brand-soft-ink">
-                <Sparkles className="size-3.5" aria-hidden />
-                LaTeX without the local install
-              </span>
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                <Link
+                                    href="/auth/register"
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-brand-ink transition-opacity hover:opacity-90"
+                                >
+                                    Start writing
+                                    <ArrowRight className="size-4" aria-hidden />
+                                </Link>
+                                <Link
+                                    href="/auth/login"
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
+                                >
+                                    Sign in to your projects
+                                </Link>
+                            </div>
+                        </div>
 
-              <h1 className="mt-6 animate-fade-up text-4xl font-semibold leading-[1.1] tracking-tight text-ink sm:text-6xl">
-                Write LaTeX.
-                <br />
-                <span className="bg-gradient-to-r from-brand to-brand-hover bg-clip-text text-transparent">
-                  See the PDF instantly.
-                </span>
-              </h1>
+                        {/* Product shot */}
+                        <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
+                            <div className="flex items-center gap-3 border-b border-line bg-canvas-accent px-4 py-3">
+                                <span className="flex gap-1.5" aria-hidden>
+                                    <span className="size-2.5 rounded-full bg-line-strong" />
+                                    <span className="size-2.5 rounded-full bg-line-strong" />
+                                    <span className="size-2.5 rounded-full bg-line-strong" />
+                                </span>
+                                <span className="mx-auto flex items-center gap-2 rounded border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted">
+                                    <FileText className="size-3 text-brand" aria-hidden />
+                                    main.tex
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 rounded bg-brand px-2.5 py-1 text-[11px] font-medium text-brand-ink">
+                                    <Play className="size-3" fill="currentColor" aria-hidden />
+                                    Compile
+                                </span>
+                            </div>
 
-              <p className="mx-auto mt-6 max-w-xl animate-fade-up text-base leading-relaxed text-ink-muted sm:text-lg">
-                A browser-based editor for papers, reports and theses. Type on the left,
-                compile on the server, read the finished document on the right.
-              </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2">
+                                <div className="border-b border-line p-5 font-mono text-[12px] leading-6 sm:border-b-0 sm:border-r">
+                                    {SAMPLE_TEX.map((line, index) => (
+                                        <div key={index} className="flex gap-3">
+                                            <span className="w-4 shrink-0 select-none text-right text-ink-subtle/60">
+                                                {index + 1}
+                                            </span>
+                                            <span className={TONE_CLASS[line.tone]}>
+                                                {line.text || " "}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
 
-              <div className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-3 sm:flex-row">
-                <Link
-                  href="/auth/register"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-7 text-sm font-semibold text-brand-ink shadow-card transition-all hover:bg-brand-hover active:scale-[0.985] sm:w-auto"
-                >
-                  Start writing free
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-                <Link
-                  href="/auth/login"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-7 text-sm font-semibold text-ink transition-all hover:border-ink-subtle hover:bg-surface-muted sm:w-auto"
-                >
-                  I already have an account
-                </Link>
-              </div>
-            </div>
-
-            {/* Product shot */}
-            <div className="mx-auto mt-16 max-w-5xl animate-fade-up">
-              <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
-                {/* Window chrome */}
-                <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-4 py-3">
-                  <div className="flex gap-1.5" aria-hidden>
-                    <span className="size-3 rounded-full bg-[#ff5f57]" />
-                    <span className="size-3 rounded-full bg-[#febc2e]" />
-                    <span className="size-3 rounded-full bg-[#28c840]" />
-                  </div>
-                  <span className="mx-auto flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1 text-xs text-ink-muted">
-                    <FileText className="size-3 text-brand" aria-hidden />
-                    main.tex
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-brand px-2.5 py-1 text-[11px] font-medium text-brand-ink">
-                    <Play className="size-3" fill="currentColor" aria-hidden />
-                    Compile
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2">
-                  {/* Source pane */}
-                  <div className="border-b border-line p-5 font-mono text-[12.5px] leading-6 md:border-b-0 md:border-r">
-                    {SAMPLE_TEX.map((line, index) => (
-                      <div key={index} className="flex gap-4">
-                        <span className="w-5 shrink-0 select-none text-right text-ink-subtle/60">
-                          {index + 1}
-                        </span>
-                        <span className={TONE_CLASS[line.tone]}>
-                          {line.text || " "}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Rendered pane */}
-                  <div className="bg-viewer p-5">
-                    <div className="mx-auto flex h-full max-w-[280px] flex-col items-center rounded-sm bg-white px-7 py-8 text-center shadow-lg">
-                      <p className="font-serif text-[15px] font-semibold leading-snug text-black">
-                        On Compiling TeX in the Browser
-                      </p>
-                      <p className="mt-2 font-serif text-[10px] text-neutral-600">
-                        Your Name
-                      </p>
-                      <p className="mt-6 self-start font-serif text-[11px] font-bold text-black">
-                        1 Introduction
-                      </p>
-                      <div className="mt-2 w-full space-y-1.5" aria-hidden>
-                        <span className="block h-1.5 w-full rounded-full bg-neutral-200" />
-                        <span className="block h-1.5 w-[92%] rounded-full bg-neutral-200" />
-                        <span className="block h-1.5 w-[97%] rounded-full bg-neutral-200" />
-                        <span className="block h-1.5 w-[64%] rounded-full bg-neutral-200" />
-                      </div>
-                      <div className="mt-4 w-full space-y-1.5" aria-hidden>
-                        <span className="block h-1.5 w-full rounded-full bg-neutral-200" />
-                        <span className="block h-1.5 w-[78%] rounded-full bg-neutral-200" />
-                      </div>
+                                <div className="bg-viewer p-5">
+                                    <div className="mx-auto flex h-full max-w-[260px] flex-col items-center bg-white px-7 py-8 text-center shadow-sm">
+                                        <p className="font-serif text-[15px] font-semibold leading-snug text-black">
+                                            On Compiling TeX in the Browser
+                                        </p>
+                                        <p className="mt-2 font-serif text-[10px] text-neutral-600">
+                                            FTISU Research Lab
+                                        </p>
+                                        <p className="mt-6 self-start font-serif text-[11px] font-bold text-black">
+                                            1 Introduction
+                                        </p>
+                                        <div className="mt-2 w-full space-y-1.5" aria-hidden>
+                                            <span className="block h-1.5 w-full bg-neutral-200" />
+                                            <span className="block h-1.5 w-[92%] bg-neutral-200" />
+                                            <span className="block h-1.5 w-[97%] bg-neutral-200" />
+                                            <span className="block h-1.5 w-[64%] bg-neutral-200" />
+                                        </div>
+                                        <div className="mt-4 w-full space-y-1.5" aria-hidden>
+                                            <span className="block h-1.5 w-full bg-neutral-200" />
+                                            <span className="block h-1.5 w-[78%] bg-neutral-200" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+                </section>
 
-        {/* Features */}
-        <section id="features" className="border-t border-line bg-canvas-accent py-20 sm:py-24">
-          <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-            <div className="max-w-2xl">
-              <h2 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                Everything a long document needs
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-ink-muted">
-                Purpose-built for the kind of writing that runs to a hundred pages and
-                three hundred references.
-              </p>
-            </div>
+                {/* The editor */}
+                <section id="features" className="py-16 md:py-20">
+                    <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
+                        <div className="mb-10 max-w-3xl border-b border-line-strong pb-6">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">The editor</p>
+                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">
+                                Everything a long document needs
+                            </h2>
+                            <p className="mt-3 text-lg leading-relaxed text-ink-muted">
+                                Purpose-built for the kind of writing that runs to a hundred pages
+                                and three hundred references.
+                            </p>
+                        </div>
 
-            <div className="mt-12 grid gap-5 sm:grid-cols-2">
-              {FEATURES.map(({ icon: Icon, title, body }) => (
-                <div
-                  key={title}
-                  className="group rounded-2xl border border-line bg-surface p-6 shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-line hover:shadow-card"
-                >
-                  <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-ink transition-transform duration-200 group-hover:scale-105">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
-                  <h3 className="mt-4 text-base font-semibold text-ink">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                            {FEATURES.map(({ icon: Icon, title, body }) => (
+                                <article
+                                    key={title}
+                                    className="rounded-xl border border-line-strong bg-surface p-6 shadow-sm transition-shadow hover:shadow-md"
+                                >
+                                    <span className="inline-flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-ink">
+                                        <Icon className="size-5" aria-hidden />
+                                    </span>
+                                    <h3 className="mt-4 text-lg font-semibold text-ink">{title}</h3>
+                                    <p className="mt-2 leading-relaxed text-ink-muted">{body}</p>
+                                </article>
+                            ))}
+                        </div>
+                    </div>
+                </section>
 
-        {/* Workflow */}
-        <section id="workflow" className="py-20 sm:py-24">
-          <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-            <div className="grid gap-10 md:grid-cols-3">
-              {[
-                {
-                  step: "01",
-                  title: "Create a project",
-                  body: "Start from a blank article or bring an existing .tex file and its figures.",
-                },
-                {
-                  step: "02",
-                  title: "Write and upload",
-                  body: "Edit the source with a live outline. Drop in images and they are wired into the preamble for you.",
-                },
-                {
-                  step: "03",
-                  title: "Compile and export",
-                  body: "Build on the server and download the finished PDF whenever you are ready.",
-                },
-              ].map(({ step, title, body }) => (
-                <div key={step} className="relative">
-                  <span className="font-mono text-sm font-semibold text-brand">{step}</span>
-                  <h3 className="mt-3 text-lg font-semibold text-ink">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+                {/* Research assistant */}
+                <section id="assistant" className="border-y border-line bg-canvas-accent py-16 md:py-20">
+                    <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
+                        <div className="mb-10 max-w-3xl">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Research assistant</p>
+                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">
+                                A review pass before the committee gets one
+                            </h2>
+                            <p className="mt-3 text-lg leading-relaxed text-ink-muted">
+                                The assistant reads the compiled draft and reports back per section,
+                                the way a supervisor would.
+                            </p>
+                        </div>
 
-        {/* CTA */}
-        <section className="px-5 pb-20 sm:px-8 sm:pb-24">
-          <div className="relative mx-auto w-full max-w-6xl overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-hover px-8 py-16 text-center shadow-pop">
-            <div
-              className="bg-grid pointer-events-none absolute inset-0 opacity-[0.15]"
-              aria-hidden
-            />
-            <div className="relative">
-              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Your next paper starts here
-              </h2>
-              <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/80">
-                Create an account and open your first document in under a minute.
-              </p>
-              <Link
-                href="/auth/register"
-                className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-7 text-sm font-semibold text-brand shadow-card transition-transform hover:scale-[1.02] active:scale-[0.99]"
-              >
-                Create free account
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </div>
-          </div>
-        </section>
-      </main>
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                            {ASSISTANT_MODULES.map(({ icon: Icon, title, body }) => (
+                                <article
+                                    key={title}
+                                    className="flex flex-col rounded-xl border border-line-strong bg-surface p-6 shadow-sm transition-shadow hover:shadow-md"
+                                >
+                                    <Icon className="size-6 text-brand" aria-hidden />
+                                    <h3 className="mt-4 text-base font-semibold text-ink">
+                                        {title}
+                                    </h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                                        {body}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                    </div>
+                </section>
 
-      <footer className="border-t border-line bg-surface">
-        {/* Three equal-weight columns (1fr auto 1fr) so the middle line sits on
-            the true centre. `justify-between` would instead split the leftover
-            space evenly, pushing the text off-centre because the logo and the
-            icon have very different widths. */}
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-5 py-8 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-8">
-          <Logo size="sm" className="sm:justify-self-start" />
+                {/* Workflow */}
+                <section id="workflow" className="py-16 md:py-20">
+                    <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
+                        <div className="mb-10 max-w-3xl">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">How it works</p>
+                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">
+                                From an empty file to a submitted PDF
+                            </h2>
+                        </div>
 
-          <p className="text-center text-xs text-ink-subtle sm:justify-self-center">
-            © {new Date().getFullYear()} LaTeX Studio · Graduation thesis project
-          </p>
+                        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+                            {WORKFLOW.map(({ step, title, body }) => (
+                                <div key={step} className="border-t-2 border-brand pt-5">
+                                    <span className="font-mono text-sm font-semibold text-brand">
+                                        {step}
+                                    </span>
+                                    <h3 className="mt-2 text-lg font-semibold text-ink">{title}</h3>
+                                    <p className="mt-2 leading-relaxed text-ink-muted">{body}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
 
-          <a
-            href="https://github.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-ink-subtle transition-colors hover:text-ink sm:justify-self-end"
-            aria-label="GitHub"
-          >
-            <Github className="size-4" aria-hidden />
-          </a>
+                {/* Closing band — flat, full-bleed and in primary, the way the lab
+                    site opens its contact page. */}
+                <section className="relative overflow-hidden bg-brand py-16 md:py-20">
+                    <div
+                        className="pointer-events-none absolute inset-0 opacity-30"
+                        style={{
+                            backgroundImage:
+                                "radial-gradient(circle at 80% 20%, #4f54b4 0%, transparent 45%)",
+                        }}
+                        aria-hidden
+                    />
+
+                    <div className="mx-auto w-full max-w-7xl px-6 md:px-12 relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                        <div className="max-w-2xl">
+                            <h2 className="font-display font-bold tracking-tight text-3xl text-white md:text-4xl">
+                                Your next paper starts here
+                            </h2>
+                            <p className="mt-3 text-lg leading-relaxed text-white/80">
+                                Create an account with your lab address and open the first document
+                                in under a minute.
+                            </p>
+                        </div>
+
+                        <Link
+                            href="/auth/register"
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-brand transition-opacity hover:opacity-90"
+                        >
+                            Create an account
+                            <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                    </div>
+                </section>
+            </main>
+
+            <SiteFooter />
         </div>
-      </footer>
-    </div>
-  );
+    );
 }

@@ -1,47 +1,67 @@
+import Image from "next/image";
 import { cn } from "@/lib/cn";
 
+/** The lab wordmark exactly as ftisu.vn serves it, so the two sites open with
+ *  the same mark in the same corner. Kept at its native 453×176 ratio. */
+const LOGO_SRC = "/ftisu-logo.jpg";
+
 const SIZES = {
-    sm: { box: "h-7 w-7 rounded-lg text-[13px]", title: "text-sm", sub: "text-[9px]" },
-    md: { box: "h-9 w-9 rounded-xl text-base", title: "text-[15px]", sub: "text-[10px]" },
-    lg: { box: "h-11 w-11 rounded-2xl text-lg", title: "text-lg", sub: "text-[11px]" },
+    sm: { img: "h-6", name: "text-[12px]", sub: "text-[9px]" },
+    md: { img: "h-8", name: "text-[13px]", sub: "text-[10px]" },
+    lg: { img: "h-10", name: "text-sm", sub: "text-[11px]" },
 } as const;
 
 interface LogoProps {
     size?: keyof typeof SIZES;
-    /** Hides the wordmark, leaving just the glyph. */
+    /** Hides the product lockup, leaving just the lab mark. */
     markOnly?: boolean;
     subtitle?: string;
     className?: string;
 }
 
+/**
+ * FTISU lab mark + the product name it belongs to. The divider-and-label
+ * pattern is the usual way an institution signs a sub-product: the visitor
+ * reads the lab first and the tool second, which is the relationship this app
+ * has with ftisu.vn.
+ */
 export const Logo = ({ size = "md", markOnly = false, subtitle, className }: LogoProps) => {
     const scale = SIZES[size];
 
     return (
         <span className={cn("flex items-center gap-2.5", className)}>
-            <span
-                className={cn(
-                    "grid shrink-0 place-items-center bg-gradient-to-br from-brand to-brand-hover font-serif font-bold text-brand-ink shadow-soft",
-                    scale.box
-                )}
-                aria-hidden
-            >
-                T
-            </span>
+            <Image
+                src={LOGO_SRC}
+                alt="FTISU Research Lab"
+                width={453}
+                height={176}
+                /* The header lockup is above the fold on every page; the smaller
+                   in-app variants are not, so they load normally. */
+                priority={size === "lg"}
+                className={cn("w-auto", scale.img)}
+            />
 
-            {markOnly && <span className="sr-only">LaTeX Studio</span>}
-
-            {!markOnly && (
-                <span className="flex flex-col leading-none">
-                    <span className={cn("font-semibold tracking-tight text-ink", scale.title)}>
-                        LaTeX Studio
-                    </span>
-                    {subtitle && (
-                        <span className={cn("mt-1 font-medium uppercase tracking-[0.14em] text-ink-subtle", scale.sub)}>
-                            {subtitle}
+            {markOnly ? (
+                <span className="sr-only">LaTeX Studio</span>
+            ) : (
+                <>
+                    <span className="h-6 w-px shrink-0 bg-chrome-line" aria-hidden />
+                    <span className="flex flex-col leading-none">
+                        <span className={cn("font-semibold tracking-tight text-ink", scale.name)}>
+                            LaTeX Studio
                         </span>
-                    )}
-                </span>
+                        {subtitle && (
+                            <span
+                                className={cn(
+                                    "mt-1 font-semibold uppercase tracking-[0.08em] text-chrome-ink-subtle",
+                                    scale.sub
+                                )}
+                            >
+                                {subtitle}
+                            </span>
+                        )}
+                    </span>
+                </>
             )}
         </span>
     );

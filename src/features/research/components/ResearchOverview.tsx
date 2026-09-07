@@ -108,7 +108,7 @@ export default function ResearchOverview({
                     type="button"
                     onClick={onRunAll}
                     disabled={isRunningAll}
-                    className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 text-[12.5px] font-semibold text-brand-ink shadow-soft transition-all hover:bg-brand-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded bg-brand px-4 text-[12.5px] font-semibold text-brand-ink transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {isRunningAll ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
                     {isRunningAll ? 'Đang chạy pipeline…' : 'Phân tích toàn bộ paper'}
