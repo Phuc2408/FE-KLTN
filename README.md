@@ -85,6 +85,66 @@ The collaboration backend must:
 Do not recreate a Yjs document from plain text on every connection: doing so
 creates unrelated CRDT history and can duplicate content when clients merge.
 
+## Project sharing and invitations
+
+Sharing is enabled automatically in browser mock mode. Enable it against a real
+gateway only after the endpoints below are available:
+
+```env
+NEXT_PUBLIC_SHARING_ENABLED=true
+```
+
+The browser still talks only to the gateway. It never writes memberships to
+MongoDB or grants a Yjs permission itself. The gateway must derive the signed-in
+user from the access token and enforce these roles on every project, file,
+compile and collaboration-token request:
+
+- `owner`: manage members/invitations, edit and compile.
+- `editor`: edit and compile, but cannot manage access.
+- `viewer`: read-only; cannot mutate files or compile.
+
+Recommended persistence:
+
+```text
+project_members:     projectId, userId, role, joinedAt
+project_invitations: projectId, email, role, tokenHash, status,
+                     invitedBy, expiresAt, createdAt
+```
+
+Required REST contract:
+
+```http
+GET    /api/projects/:projectId/members
+GET    /api/projects/:projectId/invitations
+POST   /api/projects/:projectId/invitations
+DELETE /api/projects/:projectId/invitations/:invitationId
+PATCH  /api/projects/:projectId/members/:memberId
+DELETE /api/projects/:projectId/members/:memberId
+
+GET    /api/invitations/:token
+POST   /api/invitations/:token/accept
+POST   /api/invitations/:token/decline
+```
+
+`POST /projects/:projectId/invitations` accepts
+`{ "email": "member@example.com", "role": "editor | viewer" }`. Store only a
+hash of the random invitation token, expire it after a short period (the mock
+uses seven days), and send the raw token only in the invitation URL. Accepting
+must compare the authenticated user's normalized email with the invitation and
+atomically mark it accepted plus upsert the membership. A consumed, revoked or
+expired token must not be reusable.
+
+Project list/detail responses should also include the current user's `role` (or
+`currentUserRole`) so the client can present read-only controls. This is only a
+UX hint; the backend remains the authorization boundary. The collaboration
+token endpoint must read the same membership and issue `readonly` scope for a
+viewer.
+
+To exercise the complete flow in mock mode: invite a second email, copy its
+link, sign out, sign in with that exact email (any non-empty password works in
+mock mode), then open the invitation link and accept it. The project appears in
+`Shared with you`.
+
 ## Dashboard collections
 
 The dashboard supports active, shared, archived and trashed views. Project
@@ -94,7 +154,8 @@ summaries may include these optional fields:
 {
   "status": "active | archived | trashed",
   "access": "owner | shared",
-  "ownerName": "Nguyen Van A"
+  "ownerName": "Nguyen Van A",
+  "role": "owner | editor | viewer"
 }
 ```
 
@@ -106,6 +167,31 @@ PATCH /api/projects/:projectId/status
 
 { "status": "active | archived | trashed" }
 ```
+
+## Admin account management
+
+`/admin` is protected by the authenticated profile's `role === "admin"`. The
+mock account is `admin@ftisu.vn` and accepts any non-empty password. Mock mode
+includes account search/filtering, ban/unban, password-reset requests, session
+revocation and an audit log.
+
+The production gateway must expose these endpoints using the normal access
+token and enforce the admin role server-side:
+
+```http
+GET   /api/admin/stats
+GET   /api/admin/users
+PATCH /api/admin/users/:userId/status
+POST  /api/admin/users/:userId/password-reset
+POST  /api/admin/users/:userId/revoke-sessions
+GET   /api/admin/audit-logs
+```
+
+Ban accepts `{ "status": "banned", "reason": "...", "bannedUntil": "<optional ISO>" }`;
+unban accepts `{ "status": "active" }`. Banning should revoke existing refresh
+tokens immediately. Password reset must send a short-lived, one-time link; an
+admin must never receive or view a user's password. Every mutation should write
+an immutable audit entry containing actor, target, action, timestamp and detail.
 
 ## Learn More
 

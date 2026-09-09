@@ -268,6 +268,15 @@
   }
 }
 
+@keyframes route-enter {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes shimmer {
   0%,
   100% {
@@ -391,6 +400,12 @@
 }
 
 @layer utilities {
+  /* A restrained route transition: quick enough that navigation still feels
+     immediate, and opacity-only so fixed editor/dashboard chrome stays fixed. */
+  .route-transition {
+    animation: route-enter 0.22s ease-out both;
+  }
+
   /* Rule 45: keyboard users can jump past the nav straight to the content. */
   .skip-link {
     position: absolute;

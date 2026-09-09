@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LogOut, Plus, Search, Settings, User as UserIcon } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Plus, Search, Settings, ShieldCheck, User as UserIcon } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { IUser } from "@/types/base.type";
 import { getInitials } from "@/lib/format";
@@ -61,7 +62,14 @@ export const DashboardHeader = ({
         <header className="flex flex-col gap-5 py-5">
             <div className="flex h-11 items-center justify-between gap-4">
                 <div className="lg:hidden">
-                    <Logo size="sm" />
+                    <Link
+                        href="/"
+                        aria-label="Về trang chủ LaTeX Studio"
+                        title="Về trang chủ"
+                        className="block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line"
+                    >
+                        <Logo size="sm" />
+                    </Link>
                 </div>
 
                 <div className="hidden lg:block">
@@ -113,6 +121,16 @@ export const DashboardHeader = ({
                                 </div>
 
                                 <div className="p-1.5">
+                                    {user?.role === "admin" && (
+                                        <Link
+                                            href="/admin"
+                                            role="menuitem"
+                                            className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
+                                        >
+                                            <ShieldCheck className="size-4" aria-hidden />
+                                            Admin console
+                                        </Link>
+                                    )}
                                     <button
                                         type="button"
                                         role="menuitem"

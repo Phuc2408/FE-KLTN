@@ -1,4 +1,6 @@
 import { buildMockPdf, renderLatexToPdfLines } from "./pdf";
+import { DEFAULT_MOCK_USER } from "./identity";
+import type { IUser } from "@/types/base.type";
 
 /**
  * In-memory database backing mock mode, mirroring the Mongo shapes used by
@@ -36,14 +38,45 @@ export interface MockProject {
     status?: "active" | "archived" | "trashed";
     access?: "owner" | "shared";
     ownerName?: string;
+    ownerId?: string;
+    ownerEmail?: string;
+}
+
+type MockProjectRole = "owner" | "editor" | "viewer";
+
+interface MockMember {
+    id: string;
+    projectId: string;
+    userId: string;
+    name: string;
+    email: string;
+    role: Exclude<MockProjectRole, "owner">;
+    joinedAt: string;
+}
+
+interface MockInvitation {
+    id: string;
+    projectId: string;
+    email: string;
+    role: Exclude<MockProjectRole, "owner">;
+    status: "pending" | "accepted" | "declined" | "expired" | "revoked";
+    invitedByName: string;
+    token: string;
+    createdAt: string;
+    expiresAt: string;
 }
 
 interface MockDb {
     projects: MockProject[];
     nodes: MockNode[];
+    members: MockMember[];
+    invitations: MockInvitation[];
 }
 
 const STORAGE_KEY = "kltn-mock-db-v2";
+
+const fullName = (user: Pick<IUser, "first_name" | "last_name">) =>
+    [user.first_name, user.last_name].filter(Boolean).join(" ") || "Mock user";
 
 const oid = () => {
     const hex = "0123456789abcdef";
@@ -145,6 +178,9 @@ const buildSeed = (): MockDb => {
                 createdAt: iso(9 * 24 * 3600 * 1000),
                 updatedAt: iso(18 * 60 * 1000),
                 mainNodeId: mainA,
+                ownerId: DEFAULT_MOCK_USER.id,
+                ownerEmail: DEFAULT_MOCK_USER.email,
+                ownerName: fullName(DEFAULT_MOCK_USER),
             },
             {
                 id: projectBId,
@@ -154,9 +190,14 @@ const buildSeed = (): MockDb => {
                 rootNodeId: rootB,
                 createdAt: iso(20 * 24 * 3600 * 1000),
                 updatedAt: iso(3 * 24 * 3600 * 1000),
+                ownerId: DEFAULT_MOCK_USER.id,
+                ownerEmail: DEFAULT_MOCK_USER.email,
+                ownerName: fullName(DEFAULT_MOCK_USER),
             },
         ],
         nodes,
+        members: [],
+        invitations: [],
     };
 };
 
@@ -185,8 +226,15 @@ const load = (): MockDb => {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw) as MockDb;
+            parsed.members ??= [];
+            parsed.invitations ??= [];
             // Object URLs from a previous session are dead.
-            parsed.projects.forEach((project) => { project.pdfUrl = ""; });
+            parsed.projects.forEach((project) => {
+                project.pdfUrl = "";
+                project.ownerId ??= DEFAULT_MOCK_USER.id;
+                project.ownerEmail ??= DEFAULT_MOCK_USER.email;
+                project.ownerName ??= fullName(DEFAULT_MOCK_USER);
+            });
             parsed.nodes.forEach((node) => { node.pdfUrl = ""; });
             db = parsed;
             return db;
@@ -234,31 +282,83 @@ const descendantsOf = (nodeId: string): string[] => {
     return collected;
 };
 
+const requireOwnedProject = (projectId: string, user: IUser) => {
+    const project = load().projects.find((item) => item.id === projectId);
+    if (!project) {
+        throw new Error("Project not found");
+    }
+    if (project.ownerId !== user.id) {
+        throw new Error("Only the project owner can manage sharing");
+    }
+    return project;
+};
+
+const refreshInvitationStatus = (invitation: MockInvitation) => {
+    if (invitation.status === "pending" && new Date(invitation.expiresAt).getTime() <= Date.now()) {
+        invitation.status = "expired";
+    }
+    return invitation;
+};
+
+const invitationDto = (invitation: MockInvitation) => ({
+    id: invitation.id,
+    email: invitation.email,
+    role: invitation.role,
+    status: refreshInvitationStatus(invitation).status,
+    invitedByName: invitation.invitedByName,
+    createdAt: invitation.createdAt,
+    expiresAt: invitation.expiresAt,
+    inviteUrl: `/invitations/${invitation.token}`,
+});
+
 export const mockStore = {
     reset() {
         db = buildSeed();
         persist();
     },
 
-    listProjects() {
-        return load()
-            .projects.map(({ id, title, lastModified, pdfUrl, status, access, ownerName }) => ({
-                id,
-                title,
-                lastModified,
-                pdfUrl,
-                status: status ?? "active",
-                access: access ?? "owner",
-                ownerName,
-            }))
+    listProjects(user: IUser = DEFAULT_MOCK_USER) {
+        const state = load();
+        return state.projects
+            .flatMap((project) => {
+                const isOwner = project.ownerId === user.id;
+                const membership = state.members.find(
+                    (member) => member.projectId === project.id && member.userId === user.id
+                );
+
+                if (!isOwner && !membership) {
+                    return [];
+                }
+
+                return [{
+                    id: project.id,
+                    title: project.title,
+                    lastModified: project.lastModified,
+                    pdfUrl: project.pdfUrl,
+                    status: project.status ?? "active",
+                    access: isOwner ? "owner" as const : "shared" as const,
+                    ownerName: isOwner ? undefined : project.ownerName,
+                    role: isOwner ? "owner" as const : membership?.role,
+                }];
+            })
             .sort((a, b) => b.lastModified.localeCompare(a.lastModified));
     },
 
-    getProject(projectId: string) {
-        return load().projects.find((project) => project.id === projectId) ?? null;
+    getProject(projectId: string, user: IUser = DEFAULT_MOCK_USER) {
+        const state = load();
+        const project = state.projects.find((item) => item.id === projectId);
+        if (!project) {
+            return null;
+        }
+
+        const membership = state.members.find(
+            (member) => member.projectId === projectId && member.userId === user.id
+        );
+        const currentUserRole = project.ownerId === user.id ? "owner" : membership?.role;
+        return currentUserRole ? { ...project, currentUserRole } : null;
     },
 
-    createProject(name: string) {
+    createProject(name: string, user: IUser = DEFAULT_MOCK_USER) {
         const state = load();
         const projectId = oid();
         const rootNodeId = oid();
@@ -286,6 +386,9 @@ export const mockStore = {
             createdAt: stamp,
             updatedAt: stamp,
             mainNodeId,
+            ownerId: user.id,
+            ownerEmail: user.email,
+            ownerName: fullName(user),
         });
 
         persist();
@@ -310,7 +413,7 @@ export const mockStore = {
         return {};
     },
 
-    cloneProject(projectId: string) {
+    cloneProject(projectId: string, user: IUser = DEFAULT_MOCK_USER) {
         const state = load();
         const source = state.projects.find((item) => item.id === projectId);
         if (!source) {
@@ -344,6 +447,9 @@ export const mockStore = {
             createdAt: stamp,
             updatedAt: stamp,
             mainNodeId: source.mainNodeId ? idMap.get(source.mainNodeId) : undefined,
+            ownerId: user.id,
+            ownerEmail: user.email,
+            ownerName: fullName(user),
         });
 
         persist();
@@ -354,6 +460,8 @@ export const mockStore = {
         const state = load();
         state.projects = state.projects.filter((project) => project.id !== projectId);
         state.nodes = state.nodes.filter((node) => node.projectId !== projectId);
+        state.members = state.members.filter((member) => member.projectId !== projectId);
+        state.invitations = state.invitations.filter((invitation) => invitation.projectId !== projectId);
         persist();
         return {};
     },
@@ -379,6 +487,204 @@ export const mockStore = {
         touchProject(projectId);
         persist();
         return {};
+    },
+
+    getProjectMembers(projectId: string, user: IUser = DEFAULT_MOCK_USER) {
+        const project = load().projects.find((item) => item.id === projectId);
+        if (!project) {
+            throw new Error("Project not found");
+        }
+
+        const state = load();
+        const membership = state.members.find(
+            (member) => member.projectId === projectId && member.userId === user.id
+        );
+        const currentUserRole: MockProjectRole | undefined =
+            project.ownerId === user.id ? "owner" : membership?.role;
+        if (!currentUserRole) {
+            throw new Error("You do not have access to this project");
+        }
+
+        return {
+            currentUserRole,
+            members: [
+                {
+                    id: `owner-${project.id}`,
+                    userId: project.ownerId || DEFAULT_MOCK_USER.id,
+                    name: project.ownerName || fullName(DEFAULT_MOCK_USER),
+                    email: project.ownerEmail || DEFAULT_MOCK_USER.email,
+                    role: "owner" as const,
+                    joinedAt: project.createdAt,
+                },
+                ...state.members
+                    .filter((member) => member.projectId === projectId)
+                    .map(({ id, userId, name, email, role, joinedAt }) => ({
+                        id,
+                        userId,
+                        name,
+                        email,
+                        role,
+                        joinedAt,
+                    })),
+            ],
+        };
+    },
+
+    getProjectInvitations(projectId: string, user: IUser = DEFAULT_MOCK_USER) {
+        requireOwnedProject(projectId, user);
+        return {
+            invitations: load().invitations
+                .filter((invitation) => invitation.projectId === projectId)
+                .map(invitationDto)
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        };
+    },
+
+    createInvitation(
+        projectId: string,
+        rawEmail: string,
+        role: Exclude<MockProjectRole, "owner">,
+        user: IUser = DEFAULT_MOCK_USER
+    ) {
+        const state = load();
+        const project = requireOwnedProject(projectId, user);
+        const email = rawEmail.trim().toLowerCase();
+        if (!/^\S+@\S+\.\S+$/.test(email)) {
+            throw new Error("Email không hợp lệ");
+        }
+        if (email === (project.ownerEmail || "").toLowerCase()) {
+            throw new Error("Bạn đã là chủ sở hữu project này");
+        }
+        if (role !== "editor" && role !== "viewer") {
+            throw new Error("Role không hợp lệ");
+        }
+        if (state.members.some((member) => member.projectId === projectId && member.email === email)) {
+            throw new Error("Người này đã ở trong project");
+        }
+        if (state.invitations.some((invitation) =>
+            invitation.projectId === projectId &&
+            invitation.email === email &&
+            refreshInvitationStatus(invitation).status === "pending"
+        )) {
+            throw new Error("Đã có lời mời đang chờ cho email này");
+        }
+
+        const createdAt = new Date().toISOString();
+        const invitation: MockInvitation = {
+            id: oid(),
+            projectId,
+            email,
+            role,
+            status: "pending",
+            invitedByName: fullName(user),
+            token: `${oid()}${oid()}`,
+            createdAt,
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        };
+        state.invitations.push(invitation);
+        persist();
+        return invitationDto(invitation);
+    },
+
+    revokeInvitation(projectId: string, invitationId: string, user: IUser = DEFAULT_MOCK_USER) {
+        requireOwnedProject(projectId, user);
+        const invitation = load().invitations.find(
+            (item) => item.id === invitationId && item.projectId === projectId
+        );
+        if (!invitation) {
+            throw new Error("Invitation not found");
+        }
+        invitation.status = "revoked";
+        persist();
+        return {};
+    },
+
+    updateMemberRole(
+        projectId: string,
+        memberId: string,
+        role: Exclude<MockProjectRole, "owner">,
+        user: IUser = DEFAULT_MOCK_USER
+    ) {
+        requireOwnedProject(projectId, user);
+        const member = load().members.find(
+            (item) => item.id === memberId && item.projectId === projectId
+        );
+        if (!member) {
+            throw new Error("Member not found");
+        }
+        member.role = role;
+        persist();
+        return {};
+    },
+
+    removeMember(projectId: string, memberId: string, user: IUser = DEFAULT_MOCK_USER) {
+        const state = load();
+        requireOwnedProject(projectId, user);
+        const before = state.members.length;
+        state.members = state.members.filter(
+            (member) => !(member.id === memberId && member.projectId === projectId)
+        );
+        if (state.members.length === before) {
+            throw new Error("Member not found");
+        }
+        persist();
+        return {};
+    },
+
+    getInvitation(token: string) {
+        const invitation = load().invitations.find((item) => item.token === token);
+        if (!invitation) {
+            throw new Error("Invitation not found");
+        }
+        const project = load().projects.find((item) => item.id === invitation.projectId);
+        if (!project) {
+            throw new Error("Project not found");
+        }
+        refreshInvitationStatus(invitation);
+        persist();
+        return {
+            projectId: project.id,
+            projectTitle: project.title,
+            inviterName: invitation.invitedByName,
+            email: invitation.email,
+            role: invitation.role,
+            status: invitation.status,
+            expiresAt: invitation.expiresAt,
+        };
+    },
+
+    respondToInvitation(
+        token: string,
+        action: "accepted" | "declined",
+        user: IUser = DEFAULT_MOCK_USER
+    ) {
+        const state = load();
+        const invitation = state.invitations.find((item) => item.token === token);
+        if (!invitation) {
+            throw new Error("Invitation not found");
+        }
+        refreshInvitationStatus(invitation);
+        if (invitation.status !== "pending") {
+            throw new Error(`Invitation is ${invitation.status}`);
+        }
+        if (invitation.email !== user.email.trim().toLowerCase()) {
+            throw new Error(`Lời mời này dành cho ${invitation.email}. Hãy đăng nhập đúng tài khoản.`);
+        }
+
+        invitation.status = action;
+        if (action === "accepted") {
+            state.members.push({
+                id: oid(),
+                projectId: invitation.projectId,
+                userId: user.id,
+                name: fullName(user),
+                email: user.email,
+                role: invitation.role,
+                joinedAt: new Date().toISOString(),
+            });
+        }
+        persist();
+        return { projectId: invitation.projectId, status: action };
     },
 
     getTree(projectId: string) {

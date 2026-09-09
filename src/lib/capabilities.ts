@@ -12,3 +12,7 @@ import { isMockEnabled } from "./mock/config";
 export const SUPPORTS_PROPOSED_ENDPOINTS = isMockEnabled();
 
 export const MOCK_MODE = isMockEnabled();
+
+/** Enable after the gateway ships the member/invitation endpoints in README. */
+export const SHARING_ENABLED =
+    isMockEnabled() || process.env.NEXT_PUBLIC_SHARING_ENABLED === "true";

@@ -13,6 +13,7 @@ import {
     Loader2,
     Pencil,
     Play,
+    Share2,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
@@ -31,6 +32,8 @@ interface HeaderProps {
     canCompile?: boolean;
     canRenameProject?: boolean;
     onRenameProject?: (title: string) => Promise<void>;
+    canOpenSharing?: boolean;
+    onOpenSharing?: () => void;
 }
 
 function Header({
@@ -46,6 +49,8 @@ function Header({
     canCompile = true,
     canRenameProject = false,
     onRenameProject,
+    canOpenSharing = false,
+    onOpenSharing,
 }: HeaderProps) {
     const [isRenamingProject, setIsRenamingProject] = useState(false);
     const [projectTitleDraft, setProjectTitleDraft] = useState(projectName);
@@ -218,6 +223,18 @@ function Header({
                             </span>
                         )}
                     </div>
+                )}
+
+                {canOpenSharing && onOpenSharing && (
+                    <button
+                        type="button"
+                        onClick={onOpenSharing}
+                        title="Chia sẻ và quản lý quyền truy cập"
+                        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
+                    >
+                        <Share2 className="size-4" aria-hidden />
+                        <span className="hidden xl:inline">Chia sẻ</span>
+                    </button>
                 )}
 
                 <button

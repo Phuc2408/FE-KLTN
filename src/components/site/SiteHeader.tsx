@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { LayoutDashboard, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/cn";
 
@@ -39,6 +39,24 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const pathname = usePathname();
     const [section, setSection] = useState<string | null>(null);
+    const [hasSession, setHasSession] = useState<boolean | null>(null);
+
+    useEffect(() => {
+        const syncSession = () => {
+            setHasSession(Boolean(
+                window.localStorage.getItem("access_token") ||
+                window.sessionStorage.getItem("access_token")
+            ));
+        };
+
+        syncSession();
+        window.addEventListener("storage", syncSession);
+        window.addEventListener("focus", syncSession);
+        return () => {
+            window.removeEventListener("storage", syncSession);
+            window.removeEventListener("focus", syncSession);
+        };
+    }, []);
 
     // The underline has to follow where the reader actually is: the hash links
     // scroll within one page, so a fixed `current` would leave it stuck on
@@ -128,18 +146,32 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <Link
-                        href="/auth/login"
-                        className="hidden text-sm font-medium text-chrome-ink transition-colors hover:text-brand sm:inline-flex"
-                    >
-                        Sign in
-                    </Link>
-                    <Link
-                        href="/auth/register"
-                        className="hidden rounded bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90 sm:inline-flex"
-                    >
-                        Get started
-                    </Link>
+                    {hasSession === true ? (
+                        <Link
+                            href="/dashboard"
+                            className="hidden items-center gap-2 rounded bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90 sm:inline-flex"
+                        >
+                            <LayoutDashboard className="size-4" aria-hidden />
+                            Dashboard
+                        </Link>
+                    ) : hasSession === false ? (
+                        <>
+                            <Link
+                                href="/auth/login"
+                                className="hidden text-sm font-medium text-chrome-ink transition-colors hover:text-brand sm:inline-flex"
+                            >
+                                Sign in
+                            </Link>
+                            <Link
+                                href="/auth/register"
+                                className="hidden rounded bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90 sm:inline-flex"
+                            >
+                                Get started
+                            </Link>
+                        </>
+                    ) : (
+                        <span className="hidden h-9 w-[178px] sm:block" aria-hidden />
+                    )}
 
                     <button
                         type="button"
@@ -177,18 +209,33 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                         ))}
 
                         <div className="mt-3 flex gap-3 border-t border-chrome-line pt-4 sm:hidden">
-                            <Link
-                                href="/auth/login"
-                                className="flex-1 rounded border border-line-strong px-4 py-2.5 text-center font-medium text-ink transition-colors hover:border-brand"
-                            >
-                                Sign in
-                            </Link>
-                            <Link
-                                href="/auth/register"
-                                className="flex-1 rounded bg-brand px-4 py-2.5 text-center font-medium text-brand-ink transition-opacity hover:opacity-90"
-                            >
-                                Get started
-                            </Link>
+                            {hasSession ? (
+                                <Link
+                                    href="/dashboard"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="inline-flex flex-1 items-center justify-center gap-2 rounded bg-brand px-4 py-2.5 text-center font-medium text-brand-ink transition-opacity hover:opacity-90"
+                                >
+                                    <LayoutDashboard className="size-4" aria-hidden />
+                                    Dashboard
+                                </Link>
+                            ) : hasSession === false ? (
+                                <>
+                                    <Link
+                                        href="/auth/login"
+                                        onClick={() => setMenuOpen(false)}
+                                        className="flex-1 rounded border border-line-strong px-4 py-2.5 text-center font-medium text-ink transition-colors hover:border-brand"
+                                    >
+                                        Sign in
+                                    </Link>
+                                    <Link
+                                        href="/auth/register"
+                                        onClick={() => setMenuOpen(false)}
+                                        className="flex-1 rounded bg-brand px-4 py-2.5 text-center font-medium text-brand-ink transition-opacity hover:opacity-90"
+                                    >
+                                        Get started
+                                    </Link>
+                                </>
+                            ) : null}
                         </div>
                     </div>
                 </div>

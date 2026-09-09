@@ -1,3 +1,5 @@
+import type { ProjectRole } from '@/features/sharing/types/sharing.type';
+
 export type ProjectView = 'all' | 'shared' | 'archived' | 'trashed';
 export type ProjectStatus = 'active' | 'archived' | 'trashed';
 
@@ -10,6 +12,7 @@ export interface IProject {
     status?: ProjectStatus;
     access?: 'owner' | 'shared';
     ownerName?: string;
+    role?: ProjectRole;
 }
 
 export interface ICreateProjectRes {

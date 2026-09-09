@@ -5,9 +5,11 @@ import { DashboardHeader } from "@/features/projects/components/DashboardHeader"
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { Sidebar } from "@/features/projects/components/Sidebar";
 import { useDashboard } from "@/features/projects/hooks/useDashboard";
-import { SUPPORTS_PROPOSED_ENDPOINTS, MOCK_MODE } from "@/lib/capabilities";
+import { SHARING_ENABLED, SUPPORTS_PROPOSED_ENDPOINTS, MOCK_MODE } from "@/lib/capabilities";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { ShareProjectDialog } from "@/features/sharing";
 import type { ProjectView } from "@/features/projects/types/project.type";
+import type { IProject } from "@/features/projects/types/project.type";
 
 const VIEW_COPY: Record<ProjectView, { title: string; empty: string; description: string }> = {
     all: {
@@ -50,6 +52,7 @@ export default function DashboardPage() {
     const { user } = useAuthStore();
     const [query, setQuery] = useState("");
     const [activeView, setActiveView] = useState<ProjectView>('all');
+    const [sharingProject, setSharingProject] = useState<IProject | null>(null);
 
     const visibleProjects = useMemo(() => {
         const term = query.trim().toLowerCase();
@@ -110,6 +113,7 @@ export default function DashboardPage() {
                     )}
 
                     <ProjectTable
+                        key={activeView}
                         projects={visibleProjects}
                         loading={loading}
                         canManage={SUPPORTS_PROPOSED_ENDPOINTS}
@@ -119,6 +123,7 @@ export default function DashboardPage() {
                         onArchive={handleArchiveProject}
                         onTrash={handleTrashProject}
                         onRestore={handleRestoreProject}
+                        onShare={SHARING_ENABLED ? setSharingProject : undefined}
                         onCreateProject={handleCreateProject}
                         isFiltered={query.trim().length > 0}
                         view={activeView}
@@ -134,6 +139,14 @@ export default function DashboardPage() {
                     )}
                 </div>
             </main>
+            {sharingProject && (
+                <ShareProjectDialog
+                    open
+                    projectId={sharingProject.id}
+                    projectTitle={sharingProject.title}
+                    onClose={() => setSharingProject(null)}
+                />
+            )}
         </div>
     );
 }

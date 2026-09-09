@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Archive, FolderOpen, Plus, Trash2, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
@@ -25,7 +26,14 @@ export const Sidebar = ({
     <aside className="fixed left-0 top-0 z-[var(--z-sidebar)] hidden h-dvh w-64 flex-col border-r border-chrome-line bg-chrome lg:flex">
         {/* Same lockup and 80px chrome band the lab site opens with. */}
         <div className="flex h-20 items-center border-b border-chrome-line px-5">
-            <Logo subtitle="Projects" />
+            <Link
+                href="/"
+                aria-label="Về trang chủ LaTeX Studio"
+                title="Về trang chủ"
+                className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line"
+            >
+                <Logo subtitle="Projects" />
+            </Link>
         </div>
 
         <div className="px-4 py-6">

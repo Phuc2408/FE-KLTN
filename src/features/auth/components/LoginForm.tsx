@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { GoogleLogo } from "@/components/icons";
 import { authService } from "../services/auth.service";
+import { clientApi } from "@/lib/api-instance";
+import type { IUserProfileRes } from "@/types/user.type";
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
@@ -50,8 +52,24 @@ export default function LoginForm() {
 
             setStatus({ text: "Signed in successfully. Redirecting…", type: "success" });
 
+            const requestedPath = new URLSearchParams(window.location.search).get("next");
+            let destination = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+                ? requestedPath
+                : "/dashboard";
+
+            if (!requestedPath) {
+                try {
+                    const profile = await clientApi.get<void, IUserProfileRes>("/users/profile");
+                    if (profile.data?.role === "admin") {
+                        destination = "/admin";
+                    }
+                } catch {
+                    // The session is valid even if the optional role lookup fails.
+                }
+            }
+
             setTimeout(() => {
-                window.location.href = "/dashboard";
+                window.location.href = destination;
             }, 800);
         } catch (err: unknown) {
             setStatus({ text: getErrorMessage(err), type: "error" });

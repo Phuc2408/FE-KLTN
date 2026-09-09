@@ -2,6 +2,8 @@ import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "ax
 import { mockDelay } from "./config";
 import { mockStore } from "./store";
 import { detectAiText } from "./ai";
+import { getMockUser, setMockUserFromEmail } from "./identity";
+import { mockAdminStore } from "./admin-store";
 
 /**
  * An axios adapter that answers requests from the in-memory mock store.
@@ -70,6 +72,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
         const response =
             (await handleAuth(context)) ??
             (await handleProjects(context)) ??
+            (await handleInvitations(context)) ??
+            (await handleAdmin(context)) ??
             (await handleAi(context));
 
         if (response) {
@@ -90,14 +94,6 @@ export const mockAdapter: AxiosAdapter = async (config) => {
 
 // ---------------------------------------------------------------- auth
 
-const MOCK_USER = {
-    id: "000000000000000000000001",
-    first_name: "Phúc",
-    last_name: "Phạm",
-    email: "phamphuc240804@gmail.com",
-    role: "user" as const,
-};
-
 async function handleAuth({ method, path, body, config }: MockContext) {
     if (method === "post" && path === "auth/login") {
         const email = String(body.email ?? "");
@@ -107,25 +103,34 @@ async function handleAuth({ method, path, body, config }: MockContext) {
             return fail(401, "Email hoặc mật khẩu không đúng.");
         }
 
+        const user = setMockUserFromEmail(email);
+        const account = mockAdminStore.ensureAccount(user, true);
+        if (account.status === "banned") {
+            return fail(403, account.banReason
+                ? `Tài khoản đã bị khóa: ${account.banReason}`
+                : "Tài khoản đã bị khóa.");
+        }
         return ok(config, {
             success: true,
             message: "Đăng nhập thành công.",
             accessToken: `mock-access-${Date.now()}`,
             refreshToken: `mock-refresh-${Date.now()}`,
-            userId: MOCK_USER.id,
+            userId: user.id,
         });
     }
 
     if (method === "post" && path === "auth/register") {
+        const user = setMockUserFromEmail(String(body.email ?? "mock@example.com"));
+        mockAdminStore.ensureAccount(user);
         return ok(config, {
             success: true,
             message: "Đăng ký tài khoản thành công!",
-            userId: MOCK_USER.id,
+            userId: user.id,
         });
     }
 
     if (method === "get" && path === "users/profile") {
-        return ok(config, { success: true, message: "OK", data: MOCK_USER });
+        return ok(config, { success: true, message: "OK", data: getMockUser() });
     }
 
     return null;
@@ -135,6 +140,7 @@ async function handleAuth({ method, path, body, config }: MockContext) {
 
 async function handleProjects(context: MockContext) {
     const { method, segments, body, config } = context;
+    const user = getMockUser();
 
     if (segments[0] !== "projects") {
         return null;
@@ -144,12 +150,12 @@ async function handleProjects(context: MockContext) {
 
     // POST /projects
     if (method === "post" && rest.length === 0) {
-        return ok(config, mockStore.createProject(String(body.name ?? "Untitled Document")));
+        return ok(config, mockStore.createProject(String(body.name ?? "Untitled Document"), user));
     }
 
     // GET /projects
     if (method === "get" && rest.length === 0) {
-        return ok(config, { projects: mockStore.listProjects() });
+        return ok(config, { projects: mockStore.listProjects(user) });
     }
 
     // POST /projects/nodes
@@ -228,9 +234,56 @@ async function handleProjects(context: MockContext) {
         return ok(config, mockStore.setProjectStatus(rest[0], status));
     }
 
+    // GET|POST /projects/:projectId/invitations
+    if (rest[1] === "invitations" && rest.length === 2) {
+        if (method === "get") {
+            return ok(config, mockStore.getProjectInvitations(rest[0], user));
+        }
+        if (method === "post") {
+            return ok(
+                config,
+                mockStore.createInvitation(
+                    rest[0],
+                    String(body.email ?? ""),
+                    String(body.role ?? "editor") as "editor" | "viewer",
+                    user
+                ),
+                201
+            );
+        }
+    }
+
+    // DELETE /projects/:projectId/invitations/:invitationId
+    if (method === "delete" && rest[1] === "invitations" && rest[2]) {
+        return ok(config, mockStore.revokeInvitation(rest[0], rest[2], user));
+    }
+
+    // GET /projects/:projectId/members
+    if (method === "get" && rest[1] === "members" && rest.length === 2) {
+        return ok(config, mockStore.getProjectMembers(rest[0], user));
+    }
+
+    // PATCH|DELETE /projects/:projectId/members/:memberId
+    if (rest[1] === "members" && rest[2]) {
+        if (method === "patch") {
+            return ok(
+                config,
+                mockStore.updateMemberRole(
+                    rest[0],
+                    rest[2],
+                    String(body.role ?? "viewer") as "editor" | "viewer",
+                    user
+                )
+            );
+        }
+        if (method === "delete") {
+            return ok(config, mockStore.removeMember(rest[0], rest[2], user));
+        }
+    }
+
     // POST /projects/:projectId/clone
     if (method === "post" && rest[1] === "clone") {
-        return ok(config, mockStore.cloneProject(rest[0]));
+        return ok(config, mockStore.cloneProject(rest[0], user));
     }
 
     // DELETE /projects/:projectId/project
@@ -241,7 +294,7 @@ async function handleProjects(context: MockContext) {
 
     // GET /projects/:projectId
     if (method === "get" && rest.length === 1) {
-        const project = mockStore.getProject(rest[0]);
+        const project = mockStore.getProject(rest[0], user);
         if (!project) {
             return fail(404, "Project not found");
         }
@@ -253,12 +306,78 @@ async function handleProjects(context: MockContext) {
             createdAt: project.createdAt,
             updatedAt: project.updatedAt,
             mainNodeId: project.mainNodeId ?? "",
+            currentUserRole: project.currentUserRole,
+            ownerName: project.ownerName,
         });
     }
 
     // DELETE /projects/:nodeId  (node-scoped, matching the current gateway)
     if (method === "delete" && rest.length === 1) {
         return ok(config, mockStore.deleteNode(rest[0]));
+    }
+
+    return null;
+}
+
+// ------------------------------------------------------------------ admin
+
+async function handleAdmin({ method, segments, body, config }: MockContext) {
+    if (segments[0] !== "admin") {
+        return null;
+    }
+
+    const actor = getMockUser();
+    if (actor.role !== "admin") {
+        return fail(403, "Bạn không có quyền truy cập khu vực quản trị.");
+    }
+
+    const rest = segments.slice(1);
+    if (method === "get" && rest[0] === "stats" && rest.length === 1) {
+        return ok(config, mockAdminStore.getStats());
+    }
+    if (method === "get" && rest[0] === "users" && rest.length === 1) {
+        return ok(config, mockAdminStore.listUsers());
+    }
+    if (method === "get" && rest[0] === "audit-logs" && rest.length === 1) {
+        return ok(config, mockAdminStore.listAuditLogs());
+    }
+    if (method === "patch" && rest[0] === "users" && rest[1] && rest[2] === "status") {
+        return ok(config, mockAdminStore.setStatus(
+            rest[1],
+            String(body.status ?? "active") as "active" | "banned",
+            actor,
+            {
+                reason: body.reason ? String(body.reason) : undefined,
+                bannedUntil: body.bannedUntil ? String(body.bannedUntil) : undefined,
+            }
+        ));
+    }
+    if (method === "post" && rest[0] === "users" && rest[1] && rest[2] === "password-reset") {
+        return ok(config, mockAdminStore.requestPasswordReset(rest[1], actor));
+    }
+    if (method === "post" && rest[0] === "users" && rest[1] && rest[2] === "revoke-sessions") {
+        return ok(config, mockAdminStore.revokeSessions(rest[1], actor));
+    }
+
+    return null;
+}
+
+// ----------------------------------------------------------- invitations
+
+async function handleInvitations({ method, segments, config }: MockContext) {
+    if (segments[0] !== "invitations" || !segments[1]) {
+        return null;
+    }
+
+    const token = segments[1];
+    if (method === "get" && segments.length === 2) {
+        return ok(config, mockStore.getInvitation(token));
+    }
+    if (method === "post" && segments[2] === "accept") {
+        return ok(config, mockStore.respondToInvitation(token, "accepted", getMockUser()));
+    }
+    if (method === "post" && segments[2] === "decline") {
+        return ok(config, mockStore.respondToInvitation(token, "declined", getMockUser()));
     }
 
     return null;

@@ -12,6 +12,7 @@ import {
     RotateCcw,
     Search,
     Trash2,
+    UserRoundPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatRelativeTime } from "@/lib/format";
@@ -27,6 +28,7 @@ interface ProjectTableProps {
     onArchive: (id: string) => void;
     onTrash: (id: string) => void;
     onRestore: (id: string) => void;
+    onShare?: (project: IProject) => void;
     onCreateProject?: () => void;
     /** True when the empty list is the result of a search, not an empty account. */
     isFiltered?: boolean;
@@ -46,6 +48,7 @@ export const ProjectTable = ({
     onArchive,
     onTrash,
     onRestore,
+    onShare,
     onCreateProject,
     isFiltered = false,
     emptyTitle = "Chưa có dự án nào",
@@ -59,7 +62,7 @@ export const ProjectTable = ({
     const openProject = (id: string) => router.push(`/editor/${id}`);
 
     return (
-        <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
+        <div className="animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
             {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways. */}
             <div className="scrollbar-slim w-full overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
@@ -157,6 +160,14 @@ export const ProjectTable = ({
                                           >
                                               <ArrowUpRight className="size-[18px]" aria-hidden />
                                           </button>
+                                          )}
+
+                                          {isOwner && view === 'all' && onShare && (
+                                              <ActionButton
+                                                  label={`Chia sẻ ${project.title}`}
+                                                  icon={UserRoundPlus}
+                                                  onClick={() => onShare(project)}
+                                              />
                                           )}
 
                                           {canManageProject && view === 'all' && (

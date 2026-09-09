@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { editorService } from '../services/editor.service';
 import { ProjectNode, FileContentResponse } from '../types/editor.type';
+import type { ProjectRole } from '@/features/sharing';
 
 export function useProject(projectId: string) {
     const [projectName, setProjectName] = useState('');
     const [fileTree, setFileTree] = useState<ProjectNode[]>([]);
     const [mainFile, setMainFile] = useState<FileContentResponse | null>(null);
     const [mainNodeId, setMainNodeId] = useState<string | null>(null);
+    const [currentUserRole, setCurrentUserRole] = useState<ProjectRole>('owner');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -26,6 +28,7 @@ export function useProject(projectId: string) {
             ]);
 
             setProjectName(project.title);
+            setCurrentUserRole(project.currentUserRole ?? 'owner');
             setFileTree(tree.nodes);
 
             // Ưu tiên main entry đã chọn, sau đó mới tới main.tex rồi file đầu tiên.
@@ -67,6 +70,7 @@ export function useProject(projectId: string) {
         fileTree,
         mainFile,
         mainNodeId,
+        currentUserRole,
         loading,
         error,
         refreshProject: loadProject,

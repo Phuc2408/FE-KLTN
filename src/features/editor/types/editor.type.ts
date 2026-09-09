@@ -1,3 +1,5 @@
+import type { ProjectRole } from '@/features/sharing/types/sharing.type';
+
 export type OutlineItem = {
     id: number;
     type: 'section' | 'subsection' | 'subsubsection';
@@ -15,6 +17,8 @@ export interface ProjectDetailResponse {
     updatedAt: string;
     /** Chosen compile entry point. Proposed field — empty against the current gateway. */
     mainNodeId?: string;
+    currentUserRole?: ProjectRole;
+    ownerName?: string;
 }
 
 export interface CreateNodeResponse {
