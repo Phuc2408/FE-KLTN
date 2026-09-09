@@ -5,8 +5,8 @@ import Link from "next/link";
    of underlined links on the right, over a slate ground. */
 const LINKS = [
     { label: "Overview", href: "/" },
-    { label: "Editor", href: "/#features" },
-    { label: "Research tools", href: "/#assistant" },
+    { label: "Editor", href: "/#editor" },
+    { label: "Research tools", href: "/#research-tools" },
     { label: "Sign in", href: "/auth/login" },
     { label: "Create an account", href: "/auth/register" },
 ] as const;

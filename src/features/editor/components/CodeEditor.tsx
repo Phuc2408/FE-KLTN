@@ -351,7 +351,7 @@ export default function CodeEditor({
                         </select>
                     </label>
 
-                    <span className="font-mono text-[11px] text-ink-subtle">
+                    <span className="hidden whitespace-nowrap font-mono text-[11px] text-ink-subtle xl:inline">
                         {lineCount} dòng · {wordCount} từ
                     </span>
                 </div>

@@ -3,6 +3,7 @@ import RegisterForm from "@/features/auth/components/RegisterForm";
 
 export const metadata: Metadata = {
     title: "Create an account",
+    alternates: { canonical: "/auth/register" },
 };
 
 export default function RegisterPage() {

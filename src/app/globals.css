@@ -169,7 +169,10 @@
     "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-public-sans), var(--font-inter), ui-sans-serif,
     system-ui, "Segoe UI", Arial, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", "Cascadia Code",
+  /* Geist Mono is loaded by the editor route only (app/editor/layout.tsx); the
+     var() fallback keeps the declaration valid on every other page, which
+     otherwise would have shipped a 23 KB face for one code sample. */
+  --font-mono: var(--font-geist-mono, ui-monospace), "SF Mono", "Cascadia Code",
     Consolas, monospace;
 
   --color-canvas: var(--canvas);
@@ -306,6 +309,14 @@
      inside its own container. `overflow-x: hidden` on body is deliberately NOT
      used: it turns the body into a scroll container and breaks the sticky
      headers on the landing and dashboard pages. */
+
+  /* The site header is sticky and 80px tall, so an anchor target would land
+     underneath it and read as the wrong section. */
+  :target,
+  section[id],
+  [id]:has(> h2) {
+    scroll-margin-top: 6rem;
+  }
 
   ::selection {
     background-color: var(--brand-soft);

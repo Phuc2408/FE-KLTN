@@ -47,6 +47,7 @@ export default function DashboardPage() {
                         query={query}
                         onQueryChange={setQuery}
                         onSignOut={handleSignOut}
+                        onCreateProject={handleCreateProject}
                     />
                 </div>
 

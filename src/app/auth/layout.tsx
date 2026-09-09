@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                         </p>
                     </div>
 
-                    <div className="w-full">{children}</div>
+                    <div className="mx-auto w-full max-w-[440px] lg:mx-0 lg:max-w-none">{children}</div>
                 </div>
             </main>
 

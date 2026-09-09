@@ -90,7 +90,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const selectedFileRef = useRef(selectedFile);
     const selectedNodeIdRef = useRef(selectedNodeId);
     const selectedTextRef = useRef(selectedText);
+    const compileRef = useRef(compiler.handleCompile);
 
+    compileRef.current = compiler.handleCompile;
     codeRef.current = code;
     fileTreeRef.current = fileTree;
     mainFileRef.current = mainFile;
@@ -201,14 +203,23 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         };
     }, []);
 
-    const handleCompileLatest = async () => {
-        if (selectedFile && editedCode !== null && editedCode !== selectedFile.content) {
+    /**
+     * Reads the document and the compile action through refs, so the callback
+     * keeps one identity for the life of the editor. It is handed to the
+     * header, and a new function on every keystroke would re-render the header
+     * on every keystroke with it.
+     */
+    const handleCompileLatest = useCallback(async () => {
+        const currentFile = selectedFileRef.current;
+        const currentCode = codeRef.current;
+
+        if (currentFile && currentCode !== currentFile.content) {
             try {
-                await editorService.updateFileContent(selectedFile.nodeId, editedCode);
+                await editorService.updateFileContent(currentFile.nodeId, currentCode);
 
                 for (let attempt = 0; attempt < 5; attempt += 1) {
-                    const latestFile = await editorService.getFileContent(selectedFile.nodeId);
-                    if (latestFile.content === editedCode) {
+                    const latestFile = await editorService.getFileContent(currentFile.nodeId);
+                    if (latestFile.content === currentCode) {
                         break;
                     }
 
@@ -220,8 +231,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
 
         setPreviewTab('pdf');
-        await compiler.handleCompile();
-    };
+        await compileRef.current();
+    }, []);
 
     const handleUploadAsset = useCallback(async (file: File) => {
         if (!projectId) {
@@ -542,7 +553,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     aria-label="Đổi chiều rộng khung xem trước — mũi tên để chỉnh, Enter hoặc nháy đúp để đặt lại"
                     tabIndex={0}
                     title="Kéo để chỉnh · nháy đúp để đặt lại"
-                    className={`group z-[var(--z-resizer)] flex w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line transition-colors focus-visible:outline-none
+                    className={`group z-[var(--z-resizer)] hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line transition-colors focus-visible:outline-none lg:flex
                         ${layout.isResizingX ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
                 >
                     <span

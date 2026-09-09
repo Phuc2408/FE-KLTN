@@ -65,7 +65,12 @@ function PreviewPane({
         aiResult?.sentences.filter((sentence) => sentence.level === 'high').length ?? 0;
 
     return (
-        <aside className="relative flex shrink-0 flex-col bg-viewer" style={{ width }}>
+        // Below lg the three panes would each collapse to a sliver, so the
+        // preview steps aside; the PDF stays reachable from the header.
+        <aside
+            className="relative hidden shrink-0 flex-col bg-viewer lg:flex"
+            style={{ width }}
+        >
             <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line bg-surface px-2">
                 <TabButton
                     active={activeTab === 'pdf'}

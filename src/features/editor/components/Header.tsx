@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, ChevronLeft, Download, FileText, Play } from 'lucide-react';
 import { Logo } from '@/components/Logo';
@@ -14,7 +15,7 @@ interface HeaderProps {
     compileStatus?: 'idle' | 'compiling' | 'success' | 'error';
 }
 
-export default function Header({
+function Header({
     projectName,
     filename,
     isCompiling,
@@ -121,3 +122,6 @@ export default function Header({
         </header>
     );
 }
+
+/** Nothing here changes while the user types, so skip those renders. */
+export default memo(Header);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import {
     ArrowRight,
     BookMarked,
@@ -13,6 +14,37 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
+
+/* Structured data: tells a crawler what this page is and who publishes it,
+   which is what earns the richer result for a named tool like this. */
+const JSON_LD = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "LaTeX Studio",
+    applicationCategory: "BusinessApplication",
+    applicationSubCategory: "LaTeX editor",
+    operatingSystem: "Web browser",
+    url: SITE_URL,
+    description: SITE_DESCRIPTION,
+    inLanguage: "en",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "VND" },
+    publisher: {
+        "@type": "ResearchOrganization",
+        name: "FTISU Research Lab",
+        parentOrganization: {
+            "@type": "CollegeOrUniversity",
+            name: "University of Information Technology",
+        },
+    },
+    featureList: [
+        "Server-side LaTeX compilation",
+        "Live document outline",
+        "Continuous autosave",
+        "Multi-file projects",
+        "Draft review, plagiarism and reference checks",
+    ],
+};
 
 const FEATURES = [
     {
@@ -104,13 +136,20 @@ const TONE_CLASS = {
 export default function Home() {
     return (
         <div className="flex min-h-dvh flex-col">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+            />
+
             <SiteHeader current="Overview" />
 
             <main id="main-content" tabIndex={-1} className="flex-grow outline-none">
                 {/* Hero — the lab page-opening band: tinted surface, a two-column
                     grid inside the shared container, heading in primary. */}
                 <section className="border-b border-line bg-canvas-accent py-14 md:py-20">
-                    <div className="mx-auto w-full max-w-7xl px-6 md:px-12 grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center">
+                    {/* Side by side only from xl: below that the mock's two panes fall
+                        under ~290px and the LaTeX tokens start breaking mid-word. */}
+                    <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-6 md:px-12 xl:grid-cols-2 xl:items-center">
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab · Writing tools</p>
 
@@ -127,14 +166,14 @@ export default function Home() {
                             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                                 <Link
                                     href="/auth/register"
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-brand-ink transition-opacity hover:opacity-90"
+                                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-brand-ink transition-opacity hover:opacity-90"
                                 >
                                     Start writing
                                     <ArrowRight className="size-4" aria-hidden />
                                 </Link>
                                 <Link
                                     href="/auth/login"
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
+                                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
                                 >
                                     Sign in to your projects
                                 </Link>
@@ -160,21 +199,21 @@ export default function Home() {
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2">
-                                <div className="border-b border-line p-5 font-mono text-[12px] leading-6 sm:border-b-0 sm:border-r">
+                                <div className="min-w-0 border-b border-line p-5 font-mono text-[12px] leading-6 sm:border-b-0 sm:border-r">
                                     {SAMPLE_TEX.map((line, index) => (
-                                        <div key={index} className="flex gap-3">
+                                        <div key={index} className="flex min-w-0 gap-3">
                                             <span className="w-4 shrink-0 select-none text-right text-ink-subtle/60">
                                                 {index + 1}
                                             </span>
-                                            <span className={TONE_CLASS[line.tone]}>
+                                            <span className={cn("min-w-0 break-words", TONE_CLASS[line.tone])}>
                                                 {line.text || " "}
                                             </span>
                                         </div>
                                     ))}
                                 </div>
 
-                                <div className="bg-viewer p-5">
-                                    <div className="mx-auto flex h-full max-w-[260px] flex-col items-center bg-white px-7 py-8 text-center shadow-sm">
+                                <div className="min-w-0 bg-viewer p-5">
+                                    <div className="mx-auto flex h-full w-full max-w-[260px] flex-col items-center bg-white px-6 py-8 text-center shadow-sm">
                                         <p className="font-serif text-[15px] font-semibold leading-snug text-black">
                                             On Compiling TeX in the Browser
                                         </p>
@@ -202,7 +241,7 @@ export default function Home() {
                 </section>
 
                 {/* The editor */}
-                <section id="features" className="py-16 md:py-20">
+                <section id="editor" className="py-16 md:py-20">
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
                         <div className="mb-10 max-w-3xl border-b border-line-strong pb-6">
                             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">The editor</p>
@@ -233,7 +272,7 @@ export default function Home() {
                 </section>
 
                 {/* Research assistant */}
-                <section id="assistant" className="border-y border-line bg-canvas-accent py-16 md:py-20">
+                <section id="research-tools" className="border-y border-line bg-canvas-accent py-16 md:py-20">
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
                         <div className="mb-10 max-w-3xl">
                             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Research assistant</p>
@@ -246,7 +285,7 @@ export default function Home() {
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
                             {ASSISTANT_MODULES.map(({ icon: Icon, title, body }) => (
                                 <article
                                     key={title}
@@ -266,7 +305,7 @@ export default function Home() {
                 </section>
 
                 {/* Workflow */}
-                <section id="workflow" className="py-16 md:py-20">
+                <section id="how-it-works" className="py-16 md:py-20">
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
                         <div className="mb-10 max-w-3xl">
                             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">How it works</p>

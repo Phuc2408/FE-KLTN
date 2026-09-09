@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter, Public_Sans } from "next/font/google";
+import { Inter, Public_Sans } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // ftisu.vn's type pairing: Inter for body/UI, Public Sans for headings. The
@@ -16,20 +17,50 @@ const publicSans = Public_Sans({
   display: "swap",
 });
 
-// Kept for the LaTeX editor — ftisu.vn has no branded monospace face.
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
+  // Without a metadataBase every Open Graph and canonical URL is emitted as a
+  // relative path, which crawlers and link unfurlers discard.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "LaTeX Studio · FTISU Research Lab",
     template: "%s · LaTeX Studio · FTISU",
   },
-  description:
-    "Write, compile and preview LaTeX documents in the browser — the writing tool of the FTISU Research Lab at the University of Information Technology.",
+  description: SITE_DESCRIPTION,
+  applicationName: "LaTeX Studio",
+  authors: [{ name: "FTISU Research Lab" }],
+  creator: "FTISU Research Lab",
+  publisher: "FTISU Research Lab — University of Information Technology",
+  keywords: [
+    "LaTeX",
+    "LaTeX editor",
+    "online LaTeX editor",
+    "browser LaTeX",
+    "thesis writing",
+    "academic writing",
+    "FTISU",
+    "FTISU Research Lab",
+    "University of Information Technology",
+    "UIT",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: "LaTeX Studio · FTISU Research Lab",
+    description: SITE_DESCRIPTION,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LaTeX Studio · FTISU Research Lab",
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
 };
 
 export const viewport: Viewport = {
@@ -49,7 +80,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} ${publicSans.variable} ${geistMono.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
+        className={`${inter.variable} ${publicSans.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
       >
         <a href="#main-content" className="skip-link">
           Skip to main content

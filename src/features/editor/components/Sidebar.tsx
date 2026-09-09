@@ -165,7 +165,7 @@ function Sidebar({
     };
 
     return (
-        <aside className="flex h-full w-64 shrink-0 flex-col border-r border-line bg-canvas-accent">
+        <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-line bg-canvas-accent md:flex">
             {/* FILE TREE */}
             <div style={{ height: fileTreeHeight }} className="flex min-h-[120px] flex-col">
                 <div className="shrink-0 border-b border-line px-3 py-2.5">

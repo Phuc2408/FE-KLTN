@@ -8,7 +8,8 @@ const LOGO_SRC = "/ftisu-logo.jpg";
 const SIZES = {
     sm: { img: "h-6", name: "text-[12px]", sub: "text-[9px]" },
     md: { img: "h-8", name: "text-[13px]", sub: "text-[10px]" },
-    lg: { img: "h-10", name: "text-sm", sub: "text-[11px]" },
+    // The header lockup steps down on phones, where the row is tightest.
+    lg: { img: "h-8 sm:h-10", name: "text-[13px] sm:text-sm", sub: "text-[11px]" },
 } as const;
 
 interface LogoProps {
