@@ -1,5 +1,5 @@
 import { clientApi } from "@/lib/api-instance";
-import { ICreateProjectRes, IProjectListRes, ISingleProjectRes } from "../types/project.type";
+import { ICreateProjectRes, IProjectListRes, ISingleProjectRes, ProjectStatus } from "../types/project.type";
 
 export const projectService = {
     getAll: () => {
@@ -50,6 +50,14 @@ export const projectService = {
         return clientApi.patch<{ nodeId: string }, Record<string, never>>(
             `/projects/${projectId}/main-entry`,
             { nodeId }
+        );
+    },
+
+    /** PATCH /projects/:projectId/status — archive, trash or restore a project. */
+    setStatus: (projectId: string, status: ProjectStatus) => {
+        return clientApi.patch<{ status: ProjectStatus }, Record<string, never>>(
+            `/projects/${projectId}/status`,
+            { status }
         );
     },
 };

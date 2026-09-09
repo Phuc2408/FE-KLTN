@@ -1,8 +1,15 @@
+export type ProjectView = 'all' | 'shared' | 'archived' | 'trashed';
+export type ProjectStatus = 'active' | 'archived' | 'trashed';
+
 export interface IProject {
     id: string;
     title: string;
     pdfUrl?: string;
     lastModified: string;
+    /** Optional until the gateway ships dashboard collection filters. */
+    status?: ProjectStatus;
+    access?: 'owner' | 'shared';
+    ownerName?: string;
 }
 
 export interface ICreateProjectRes {

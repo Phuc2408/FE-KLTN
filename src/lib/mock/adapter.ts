@@ -222,6 +222,12 @@ async function handleProjects(context: MockContext) {
         return ok(config, mockStore.setMainNode(rest[0], String(body.nodeId ?? "")));
     }
 
+    // PATCH /projects/:projectId/status
+    if (method === "patch" && rest[1] === "status") {
+        const status = String(body.status ?? "active") as "active" | "archived" | "trashed";
+        return ok(config, mockStore.setProjectStatus(rest[0], status));
+    }
+
     // POST /projects/:projectId/clone
     if (method === "post" && rest[1] === "clone") {
         return ok(config, mockStore.cloneProject(rest[0]));

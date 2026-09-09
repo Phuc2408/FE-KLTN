@@ -85,6 +85,28 @@ The collaboration backend must:
 Do not recreate a Yjs document from plain text on every connection: doing so
 creates unrelated CRDT history and can duplicate content when clients merge.
 
+## Dashboard collections
+
+The dashboard supports active, shared, archived and trashed views. Project
+summaries may include these optional fields:
+
+```json
+{
+  "status": "active | archived | trashed",
+  "access": "owner | shared",
+  "ownerName": "Nguyen Van A"
+}
+```
+
+Archive, trash and restore use the following proposed endpoint (implemented by
+the browser mock adapter):
+
+```http
+PATCH /api/projects/:projectId/status
+
+{ "status": "active | archived | trashed" }
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

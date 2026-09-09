@@ -13,6 +13,8 @@ interface DashboardHeaderProps {
     onSignOut: () => void;
     /** Below lg the sidebar is hidden, so the header carries this action. */
     onCreateProject: () => void;
+    title?: string;
+    searchPlaceholder?: string;
 }
 
 export const DashboardHeader = ({
@@ -21,6 +23,8 @@ export const DashboardHeader = ({
     onQueryChange,
     onSignOut,
     onCreateProject,
+    title = "All projects",
+    searchPlaceholder = "Search in all projects…",
 }: DashboardHeaderProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -62,7 +66,7 @@ export const DashboardHeader = ({
 
                 <div className="hidden lg:block">
                     <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab · LaTeX Studio</p>
-                    <h1 className="font-display font-bold tracking-tight mt-1 text-[22px] text-ink">All projects</h1>
+                    <h1 className="font-display font-bold tracking-tight mt-1 text-[22px] text-ink">{title}</h1>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -153,7 +157,7 @@ export const DashboardHeader = ({
                     type="search"
                     value={query}
                     onChange={(event) => onQueryChange(event.target.value)}
-                    placeholder="Search in all projects…"
+                    placeholder={searchPlaceholder}
                     aria-label="Search projects"
                     className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
                 />

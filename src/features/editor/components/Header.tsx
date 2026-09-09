@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
     AlertCircle,
@@ -11,6 +11,7 @@ import {
     Download,
     FileText,
     Loader2,
+    Pencil,
     Play,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
@@ -28,6 +29,8 @@ interface HeaderProps {
     collaborationPeers?: CollaborationPeer[];
     collaborationError?: string | null;
     canCompile?: boolean;
+    canRenameProject?: boolean;
+    onRenameProject?: (title: string) => Promise<void>;
 }
 
 function Header({
@@ -41,7 +44,55 @@ function Header({
     collaborationPeers = [],
     collaborationError = null,
     canCompile = true,
+    canRenameProject = false,
+    onRenameProject,
 }: HeaderProps) {
+    const [isRenamingProject, setIsRenamingProject] = useState(false);
+    const [projectTitleDraft, setProjectTitleDraft] = useState(projectName);
+    const [isSavingProjectTitle, setIsSavingProjectTitle] = useState(false);
+    const [renameError, setRenameError] = useState<string | null>(null);
+    const projectTitleInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!isRenamingProject) {
+            setProjectTitleDraft(projectName);
+        }
+    }, [isRenamingProject, projectName]);
+
+    useEffect(() => {
+        if (isRenamingProject) {
+            projectTitleInputRef.current?.focus();
+            projectTitleInputRef.current?.select();
+        }
+    }, [isRenamingProject]);
+
+    const commitProjectTitle = async () => {
+        const nextTitle = projectTitleDraft.trim();
+        if (!nextTitle) {
+            setRenameError('Tên project không được để trống.');
+            projectTitleInputRef.current?.focus();
+            return;
+        }
+
+        if (nextTitle === projectName || !onRenameProject) {
+            setIsRenamingProject(false);
+            setRenameError(null);
+            return;
+        }
+
+        setIsSavingProjectTitle(true);
+        setRenameError(null);
+        try {
+            await onRenameProject(nextTitle);
+            setIsRenamingProject(false);
+        } catch (error) {
+            setRenameError(error instanceof Error ? error.message : 'Không đổi được tên project.');
+            projectTitleInputRef.current?.focus();
+        } finally {
+            setIsSavingProjectTitle(false);
+        }
+    };
+
     // Below md only the two outer groups are visible, so flex + space-between is
     // right. From md up the file chip appears and needs to sit on the true centre,
     // which takes three equal-weight columns. `minmax(0,1fr)` rather than `1fr` so
@@ -63,9 +114,52 @@ function Header({
                 <Logo size="sm" markOnly className="shrink-0" />
 
                 <div className="ml-1 hidden min-w-0 flex-col leading-tight sm:flex">
-                    <span className="truncate text-[13px] font-semibold text-ink">
-                        {projectName || 'Untitled project'}
-                    </span>
+                    {isRenamingProject ? (
+                        <input
+                            ref={projectTitleInputRef}
+                            value={projectTitleDraft}
+                            disabled={isSavingProjectTitle}
+                            aria-label="Tên project"
+                            aria-invalid={Boolean(renameError)}
+                            title={renameError || 'Enter để lưu · Escape để huỷ'}
+                            maxLength={120}
+                            onChange={(event) => setProjectTitleDraft(event.target.value)}
+                            onBlur={() => void commitProjectTitle()}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                }
+                                if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    setProjectTitleDraft(projectName);
+                                    setRenameError(null);
+                                    setIsRenamingProject(false);
+                                }
+                            }}
+                            className="h-6 min-w-24 max-w-48 rounded border border-brand bg-surface px-1.5 text-[13px] font-semibold text-ink outline-none ring-2 ring-[var(--brand-ring)] disabled:cursor-wait"
+                        />
+                    ) : (
+                        <button
+                            type="button"
+                            disabled={!canRenameProject || !onRenameProject}
+                            onClick={() => {
+                                setProjectTitleDraft(projectName);
+                                setRenameError(null);
+                                setIsRenamingProject(true);
+                            }}
+                            title={canRenameProject ? 'Đổi tên project' : undefined}
+                            className="group/title flex min-w-0 items-center gap-1 text-left text-[13px] font-semibold text-ink disabled:cursor-default"
+                        >
+                            <span className="truncate">{projectName || 'Untitled project'}</span>
+                            {canRenameProject && (
+                                <Pencil
+                                    className="size-3 shrink-0 opacity-0 transition-opacity group-hover/title:opacity-60 group-focus-visible/title:opacity-60"
+                                    aria-hidden
+                                />
+                            )}
+                        </button>
+                    )}
                     <span className="text-[11px] text-ink-subtle">FTISU · LaTeX Studio</span>
                 </div>
             </div>

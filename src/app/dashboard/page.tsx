@@ -7,6 +7,30 @@ import { Sidebar } from "@/features/projects/components/Sidebar";
 import { useDashboard } from "@/features/projects/hooks/useDashboard";
 import { SUPPORTS_PROPOSED_ENDPOINTS, MOCK_MODE } from "@/lib/capabilities";
 import { useAuthStore } from "@/stores/useAuthStore";
+import type { ProjectView } from "@/features/projects/types/project.type";
+
+const VIEW_COPY: Record<ProjectView, { title: string; empty: string; description: string }> = {
+    all: {
+        title: "All projects",
+        empty: "Chưa có dự án nào",
+        description: "Tạo tài liệu đầu tiên và nó sẽ xuất hiện ở đây.",
+    },
+    shared: {
+        title: "Shared with you",
+        empty: "Chưa có project được chia sẻ",
+        description: "Những project người khác chia sẻ với bạn sẽ xuất hiện ở đây.",
+    },
+    archived: {
+        title: "Archived projects",
+        empty: "Chưa có project lưu trữ",
+        description: "Các project đã lưu trữ sẽ xuất hiện ở đây.",
+    },
+    trashed: {
+        title: "Trashed projects",
+        empty: "Thùng rác đang trống",
+        description: "Các project đã chuyển vào thùng rác sẽ xuất hiện ở đây.",
+    },
+};
 
 export default function DashboardPage() {
     const {
@@ -17,24 +41,42 @@ export default function DashboardPage() {
         handleDeleteProject,
         handleRenameProject,
         handleCloneProject,
+        handleArchiveProject,
+        handleTrashProject,
+        handleRestoreProject,
         handleSignOut,
     } = useDashboard();
 
     const { user } = useAuthStore();
     const [query, setQuery] = useState("");
+    const [activeView, setActiveView] = useState<ProjectView>('all');
 
     const visibleProjects = useMemo(() => {
         const term = query.trim().toLowerCase();
-        if (!term) {
-            return projects;
-        }
+        const inActiveView = projects.filter((project) => {
+            const status = project.status ?? 'active';
+            if (activeView === 'all') return status === 'active';
+            if (activeView === 'shared') return status === 'active' && project.access === 'shared';
+            return status === activeView;
+        });
 
-        return projects.filter((project) => project.title?.toLowerCase().includes(term));
-    }, [projects, query]);
+        return term
+            ? inActiveView.filter((project) => project.title?.toLowerCase().includes(term))
+            : inActiveView;
+    }, [activeView, projects, query]);
+
+    const currentView = VIEW_COPY[activeView];
 
     return (
         <div className="flex min-h-dvh bg-canvas">
-            <Sidebar onCreateProject={handleCreateProject} />
+            <Sidebar
+                activeView={activeView}
+                onViewChange={(view) => {
+                    setActiveView(view);
+                    setQuery("");
+                }}
+                onCreateProject={handleCreateProject}
+            />
 
             <main
                 id="main-content"
@@ -48,6 +90,8 @@ export default function DashboardPage() {
                         onQueryChange={setQuery}
                         onSignOut={handleSignOut}
                         onCreateProject={handleCreateProject}
+                        title={currentView.title}
+                        searchPlaceholder={`Search in ${currentView.title.toLowerCase()}…`}
                     />
                 </div>
 
@@ -72,13 +116,20 @@ export default function DashboardPage() {
                         onDelete={handleDeleteProject}
                         onRename={handleRenameProject}
                         onClone={handleCloneProject}
+                        onArchive={handleArchiveProject}
+                        onTrash={handleTrashProject}
+                        onRestore={handleRestoreProject}
                         onCreateProject={handleCreateProject}
                         isFiltered={query.trim().length > 0}
+                        view={activeView}
+                        emptyTitle={currentView.empty}
+                        emptyDescription={currentView.description}
+                        showCreateAction={activeView === 'all'}
                     />
 
-                    {!loading && projects.length > 0 && (
+                    {!loading && visibleProjects.length > 0 && (
                         <p className="mt-5 text-center text-xs font-medium text-ink-subtle">
-                            Hiển thị {visibleProjects.length} / {projects.length} dự án
+                            Hiển thị {visibleProjects.length} dự án
                         </p>
                     )}
                 </div>

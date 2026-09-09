@@ -33,6 +33,9 @@ export interface MockProject {
     updatedAt: string;
     /** Client-side only: which file `Compile` builds. Not in the BE contract yet. */
     mainNodeId?: string;
+    status?: "active" | "archived" | "trashed";
+    access?: "owner" | "shared";
+    ownerName?: string;
 }
 
 interface MockDb {
@@ -239,7 +242,15 @@ export const mockStore = {
 
     listProjects() {
         return load()
-            .projects.map(({ id, title, lastModified, pdfUrl }) => ({ id, title, lastModified, pdfUrl }))
+            .projects.map(({ id, title, lastModified, pdfUrl, status, access, ownerName }) => ({
+                id,
+                title,
+                lastModified,
+                pdfUrl,
+                status: status ?? "active",
+                access: access ?? "owner",
+                ownerName,
+            }))
             .sort((a, b) => b.lastModified.localeCompare(a.lastModified));
     },
 
@@ -354,6 +365,18 @@ export const mockStore = {
         }
 
         project.mainNodeId = nodeId;
+        persist();
+        return {};
+    },
+
+    setProjectStatus(projectId: string, status: "active" | "archived" | "trashed") {
+        const project = load().projects.find((item) => item.id === projectId);
+        if (!project) {
+            throw new Error("Project not found");
+        }
+
+        project.status = status;
+        touchProject(projectId);
         persist();
         return {};
     },

@@ -406,6 +406,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
     }, [projectId, refreshProject]);
 
+    const handleRenameProject = useCallback(async (title: string) => {
+        await projectService.rename(projectId, title);
+        await refreshProject();
+    }, [projectId, refreshProject]);
+
     const handleSelectNode = useCallback((node: ProjectNode) => {
         setSelectedNodeId(node.id);
     }, []);
@@ -531,6 +536,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     collaboration.status === 'synced' ||
                     collaboration.status === 'syncing'
                 }
+                canRenameProject={SUPPORTS_PROPOSED_ENDPOINTS}
+                onRenameProject={handleRenameProject}
             />
 
             <div id="main-content" tabIndex={-1} className="relative flex flex-1 overflow-hidden outline-none">

@@ -7,7 +7,7 @@ import { SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { IUserProfileRes } from '@/types/user.type';
 import { projectService } from '../services/project.service';
-import { IProject } from '../types/project.type';
+import { IProject, ProjectStatus } from '../types/project.type';
 
 export const useDashboard = () => {
     const [projects, setProjects] = useState<IProject[]>([]);
@@ -121,6 +121,24 @@ export const useDashboard = () => {
         }
     };
 
+    const handleSetProjectStatus = async (id: string, status: ProjectStatus) => {
+        if (!SUPPORTS_PROPOSED_ENDPOINTS) {
+            return;
+        }
+
+        const snapshot = projects;
+        setProjects((current) => current.map((project) =>
+            project.id === id ? { ...project, status } : project
+        ));
+
+        try {
+            await projectService.setStatus(id, status);
+        } catch (err) {
+            console.error(err);
+            setProjects(snapshot);
+        }
+    };
+
     const handleSignOut = () => {
         setLogout();
         router.push("/auth/login");
@@ -135,6 +153,9 @@ export const useDashboard = () => {
         handleDeleteProject,
         handleRenameProject,
         handleCloneProject,
+        handleArchiveProject: (id: string) => handleSetProjectStatus(id, 'archived'),
+        handleTrashProject: (id: string) => handleSetProjectStatus(id, 'trashed'),
+        handleRestoreProject: (id: string) => handleSetProjectStatus(id, 'active'),
         handleSignOut,
     };
 };

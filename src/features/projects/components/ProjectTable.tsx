@@ -4,18 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
     ArrowUpRight,
+    Archive,
     Copy,
     FileText,
     FolderOpen,
-    MoreHorizontal,
     Pencil,
+    RotateCcw,
     Search,
     Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { formatRelativeTime } from "@/lib/format";
-import { IProject } from "../types/project.type";
+import { IProject, ProjectView } from "../types/project.type";
 
 interface ProjectTableProps {
     projects: IProject[];
@@ -24,9 +24,16 @@ interface ProjectTableProps {
     onDelete: (id: string) => void;
     onRename: (id: string, title: string) => void;
     onClone: (id: string) => void;
+    onArchive: (id: string) => void;
+    onTrash: (id: string) => void;
+    onRestore: (id: string) => void;
     onCreateProject?: () => void;
     /** True when the empty list is the result of a search, not an empty account. */
     isFiltered?: boolean;
+    emptyTitle?: string;
+    emptyDescription?: string;
+    showCreateAction?: boolean;
+    view: ProjectView;
 }
 
 export const ProjectTable = ({
@@ -36,8 +43,15 @@ export const ProjectTable = ({
     onDelete,
     onRename,
     onClone,
+    onArchive,
+    onTrash,
+    onRestore,
     onCreateProject,
     isFiltered = false,
+    emptyTitle = "Chưa có dự án nào",
+    emptyDescription = "Tạo tài liệu đầu tiên và nó sẽ xuất hiện ở đây.",
+    showCreateAction = true,
+    view,
 }: ProjectTableProps) => {
     const router = useRouter();
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -79,11 +93,16 @@ export const ProjectTable = ({
                                   <td className="px-6 py-4" />
                               </tr>
                           ))
-                        : projects.map((project) => (
+                        : projects.map((project) => {
+                              const isOwner = project.access !== 'shared';
+                              const canManageProject = canManage && isOwner;
+                              const canOpen = view !== 'trashed';
+
+                              return (
                               <tr
                                   key={project.id}
-                                  onClick={() => renamingId !== project.id && openProject(project.id)}
-                                  className="group cursor-pointer transition-colors hover:bg-canvas-accent"
+                                  onClick={() => canOpen && renamingId !== project.id && openProject(project.id)}
+                                  className={`group transition-colors hover:bg-canvas-accent ${canOpen ? 'cursor-pointer' : ''}`}
                               >
                                   <td className="px-6 py-4">
                                       <div className="flex items-center gap-3">
@@ -116,7 +135,7 @@ export const ProjectTable = ({
                                   </td>
 
                                   <td className="hidden px-6 py-4 text-sm text-ink-muted sm:table-cell">
-                                      Bạn
+                                      {project.ownerName || (project.access === 'shared' ? 'Người khác' : 'Bạn')}
                                   </td>
 
                                   <td className="hidden px-6 py-4 text-sm text-ink-muted md:table-cell">
@@ -125,6 +144,7 @@ export const ProjectTable = ({
 
                                   <td className="px-6 py-4">
                                       <div className="flex items-center justify-end gap-1">
+                                          {canOpen && (
                                           <button
                                               type="button"
                                               onClick={(event) => {
@@ -133,23 +153,74 @@ export const ProjectTable = ({
                                               }}
                                               aria-label={`Mở ${project.title}`}
                                               title="Mở trong trình soạn thảo"
-                                              className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle opacity-0 transition-all hover:bg-surface hover:text-brand focus:opacity-100 group-hover:opacity-100"
+                                              className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
                                           >
                                               <ArrowUpRight className="size-[18px]" aria-hidden />
                                           </button>
+                                          )}
 
-                                          {canManage && (
-                                              <RowMenu
-                                                  title={project.title}
-                                                  onRename={() => setRenamingId(project.id)}
-                                                  onClone={() => onClone(project.id)}
-                                                  onDelete={() => onDelete(project.id)}
-                                              />
+                                          {canManageProject && view === 'all' && (
+                                              <>
+                                                  <ActionButton
+                                                      label={`Đổi tên ${project.title}`}
+                                                      icon={Pencil}
+                                                      onClick={() => setRenamingId(project.id)}
+                                                  />
+                                                  <ActionButton
+                                                      label={`Nhân bản ${project.title}`}
+                                                      icon={Copy}
+                                                      onClick={() => onClone(project.id)}
+                                                  />
+                                                  <ActionButton
+                                                      label={`Lưu trữ ${project.title}`}
+                                                      icon={Archive}
+                                                      onClick={() => onArchive(project.id)}
+                                                  />
+                                                  <ActionButton
+                                                      label={`Chuyển ${project.title} vào thùng rác`}
+                                                      icon={Trash2}
+                                                      tone="danger"
+                                                      onClick={() => onTrash(project.id)}
+                                                  />
+                                              </>
+                                          )}
+
+                                          {canManageProject && view === 'archived' && (
+                                              <>
+                                                  <ActionButton
+                                                      label={`Khôi phục ${project.title}`}
+                                                      icon={RotateCcw}
+                                                      onClick={() => onRestore(project.id)}
+                                                  />
+                                                  <ActionButton
+                                                      label={`Chuyển ${project.title} vào thùng rác`}
+                                                      icon={Trash2}
+                                                      tone="danger"
+                                                      onClick={() => onTrash(project.id)}
+                                                  />
+                                              </>
+                                          )}
+
+                                          {canManageProject && view === 'trashed' && (
+                                              <>
+                                                  <ActionButton
+                                                      label={`Khôi phục ${project.title}`}
+                                                      icon={RotateCcw}
+                                                      onClick={() => onRestore(project.id)}
+                                                  />
+                                                  <ActionButton
+                                                      label={`Xoá vĩnh viễn ${project.title}`}
+                                                      icon={Trash2}
+                                                      tone="danger"
+                                                      onClick={() => onDelete(project.id)}
+                                                  />
+                                              </>
                                           )}
                                       </div>
                                   </td>
                               </tr>
-                          ))}
+                              );
+                          })}
                 </tbody>
             </table>
             </div>
@@ -165,15 +236,15 @@ export const ProjectTable = ({
                     </span>
 
                     <p className="mt-4 text-sm font-semibold text-ink">
-                        {isFiltered ? "Không có dự án nào khớp" : "Chưa có dự án nào"}
+                        {isFiltered ? "Không có dự án nào khớp" : emptyTitle}
                     </p>
                     <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-ink-muted">
                         {isFiltered
                             ? "Thử từ khoá khác, hoặc xoá ô tìm kiếm để xem tất cả."
-                            : "Tạo tài liệu đầu tiên và nó sẽ xuất hiện ở đây."}
+                            : emptyDescription}
                     </p>
 
-                    {!isFiltered && onCreateProject && (
+                    {!isFiltered && showCreateAction && onCreateProject && (
                         <Button onClick={onCreateProject} className="mt-5">
                             Tạo dự án
                         </Button>
@@ -184,114 +255,32 @@ export const ProjectTable = ({
     );
 };
 
-function RowMenu({
-    title,
-    onRename,
-    onClone,
-    onDelete,
-}: {
-    title: string;
-    onRename: () => void;
-    onClone: () => void;
-    onDelete: () => void;
-}) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        const handlePointerDown = (event: MouseEvent) => {
-            if (!ref.current?.contains(event.target as Node)) {
-                setOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handlePointerDown);
-        return () => document.removeEventListener("mousedown", handlePointerDown);
-    }, [open]);
-
-    return (
-        <div className="relative" ref={ref} onClick={(event) => event.stopPropagation()}>
-            <button
-                type="button"
-                onClick={() => setOpen((value) => !value)}
-                aria-label={`Tuỳ chọn cho ${title}`}
-                aria-expanded={open}
-                className={cn(
-                    "grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-all hover:bg-surface hover:text-brand",
-                    open ? "opacity-100" : "opacity-0 focus:opacity-100 group-hover:opacity-100"
-                )}
-            >
-                <MoreHorizontal className="size-[18px]" aria-hidden />
-            </button>
-
-            {open && (
-                <div
-                    role="menu"
-                    className="absolute right-0 top-full z-[var(--z-dropdown)] mt-1 w-44 animate-fade-in overflow-hidden rounded-lg border border-line-strong bg-surface-raised py-1 shadow-pop"
-                >
-                    <MenuItem
-                        icon={Pencil}
-                        onClick={() => {
-                            setOpen(false);
-                            onRename();
-                        }}
-                    >
-                        Đổi tên
-                    </MenuItem>
-                    <MenuItem
-                        icon={Copy}
-                        onClick={() => {
-                            setOpen(false);
-                            onClone();
-                        }}
-                    >
-                        Nhân bản
-                    </MenuItem>
-                    <MenuItem
-                        icon={Trash2}
-                        tone="danger"
-                        onClick={() => {
-                            setOpen(false);
-                            onDelete();
-                        }}
-                    >
-                        Xoá
-                    </MenuItem>
-                </div>
-            )}
-        </div>
-    );
-}
-
-function MenuItem({
+function ActionButton({
     icon: Icon,
-    children,
+    label,
     onClick,
     tone = "default",
 }: {
     icon: typeof Pencil;
-    children: React.ReactNode;
+    label: string;
     onClick: () => void;
     tone?: "default" | "danger";
 }) {
     return (
         <button
             type="button"
-            role="menuitem"
-            onClick={onClick}
-            className={cn(
-                "flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-[13px] font-medium transition-colors",
-                tone === "danger"
-                    ? "text-danger-ink hover:bg-danger-soft"
-                    : "text-ink-muted hover:bg-canvas-accent hover:text-brand"
-            )}
+            aria-label={label}
+            title={label}
+            onClick={(event) => {
+                event.stopPropagation();
+                onClick();
+            }}
+            className={tone === "danger"
+                ? "grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"
+                : "grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
+            }
         >
-            <Icon className="size-4" aria-hidden />
-            {children}
+            <Icon className="size-[17px]" aria-hidden />
         </button>
     );
 }
