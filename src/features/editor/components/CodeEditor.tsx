@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import {
     EditorView,
     keymap,
@@ -24,8 +24,10 @@ import {
 import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { highlightSelectionMatches, searchKeymap, search } from '@codemirror/search';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
+import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Bold, Code, Heading1, Heading2, ImageIcon, Italic, List, Sigma, Type } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import type { CodeMirrorCollaborationBinding } from '@/features/collaboration';
 import { latexCompletions, latexLanguage } from '../codemirror/latex';
 import { editorTheme, latexHighlighting } from '../codemirror/theme';
 import { LatexLogEntry } from '../utils/parseLatexLog';
@@ -76,6 +78,10 @@ interface CodeEditorProps {
     onSelectionChange?: (selected: string) => void;
     /** Compile errors, rendered inline as squiggles plus gutter markers. */
     diagnostics?: LatexLogEntry[];
+    /** When present, Y.Text is the document source of truth instead of `code`. */
+    collaboration?: CodeMirrorCollaborationBinding | null;
+    /** Covers both viewer permissions and the initial synchronization window. */
+    readOnly?: boolean;
 }
 
 export default function CodeEditor({
@@ -86,10 +92,13 @@ export default function CodeEditor({
     gotoLine = null,
     onSelectionChange,
     diagnostics = [],
+    collaboration = null,
+    readOnly = false,
 }: CodeEditorProps) {
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const editableCompartmentRef = useRef(new Compartment());
 
     // Kept in refs so the editor is built once and never torn down on re-render.
     const onChangeRef = useRef(onChange);
@@ -124,10 +133,19 @@ export default function CodeEditor({
             return;
         }
 
+        const collaborationExtensions = collaboration
+            ? [
+                yCollab(collaboration.text, collaboration.awareness, {
+                    undoManager: collaboration.undoManager,
+                }),
+                keymap.of(yUndoManagerKeymap),
+            ]
+            : [history()];
+
         const view = new EditorView({
             parent: hostRef.current,
             state: EditorState.create({
-                doc: code,
+                doc: collaboration ? collaboration.text.toString() : code,
                 extensions: [
                     lineNumbers(),
                     foldGutter(),
@@ -139,7 +157,7 @@ export default function CodeEditor({
                     drawSelection(),
                     rectangularSelection(),
                     crosshairCursor(),
-                    history(),
+                    ...collaborationExtensions,
                     search(),
                     indentOnInput(),
                     indentUnit.of('  '),
@@ -150,17 +168,21 @@ export default function CodeEditor({
                     latexHighlighting,
                     editorTheme,
                     EditorView.lineWrapping,
+                    editableCompartmentRef.current.of([
+                        EditorState.readOnly.of(readOnly),
+                        EditorView.editable.of(!readOnly),
+                    ]),
                     keymap.of([
                         ...closeBracketsKeymap,
                         ...defaultKeymap,
-                        ...historyKeymap,
+                        ...(collaboration ? [] : historyKeymap),
                         ...foldKeymap,
                         ...completionKeymap,
                         ...searchKeymap,
                         indentWithTab,
                     ]),
                     EditorView.updateListener.of((update) => {
-                        if (update.docChanged) {
+                        if (update.docChanged && !collaboration) {
                             onChangeRef.current(update.state.doc.toString());
                         }
 
@@ -179,16 +201,18 @@ export default function CodeEditor({
         return () => {
             view.destroy();
             viewRef.current = null;
+            setIsReady(false);
         };
-        // Built once; `code` is synced by the effect below.
+        // The view is rebuilt only when switching between REST and a Yjs room.
+        // `code` remains synchronized by the effect below in REST mode.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [collaboration?.awareness, collaboration?.text, collaboration?.undoManager]);
 
     // ------------------------------------------------- sync incoming `code`
 
     useEffect(() => {
         const view = viewRef.current;
-        if (!view) {
+        if (!view || collaboration) {
             return;
         }
 
@@ -202,7 +226,23 @@ export default function CodeEditor({
         view.dispatch({
             changes: { from: 0, to: current.length, insert: code },
         });
-    }, [code]);
+    }, [code, collaboration]);
+
+    // ----------------------------------------------- permissions / sync gate
+
+    useEffect(() => {
+        const view = viewRef.current;
+        if (!view) {
+            return;
+        }
+
+        view.dispatch({
+            effects: editableCompartmentRef.current.reconfigure([
+                EditorState.readOnly.of(readOnly),
+                EditorView.editable.of(!readOnly),
+            ]),
+        });
+    }, [readOnly]);
 
     // ------------------------------------------------------------ jump line
 
@@ -255,7 +295,7 @@ export default function CodeEditor({
 
     const wrapSelection = useCallback((before: string, after: string) => {
         const view = viewRef.current;
-        if (!view) {
+        if (!view || view.state.readOnly) {
             return;
         }
 
@@ -286,31 +326,32 @@ export default function CodeEditor({
         <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
             {/* Toolbar */}
             <div className="flex h-11 shrink-0 select-none items-center gap-0.5 border-b border-line bg-surface px-2">
-                <ToolbarButton label="In đậm" onClick={() => wrapSelection('\\textbf{', '}')}>
+                <ToolbarButton disabled={readOnly} label="In đậm" onClick={() => wrapSelection('\\textbf{', '}')}>
                     <Bold className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton label="In nghiêng" onClick={() => wrapSelection('\\textit{', '}')}>
+                <ToolbarButton disabled={readOnly} label="In nghiêng" onClick={() => wrapSelection('\\textit{', '}')}>
                     <Italic className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton label="Mã lệnh" onClick={() => wrapSelection('\\texttt{', '}')}>
+                <ToolbarButton disabled={readOnly} label="Mã lệnh" onClick={() => wrapSelection('\\texttt{', '}')}>
                     <Code className="size-4" aria-hidden />
                 </ToolbarButton>
 
                 <Divider />
 
-                <ToolbarButton label="Section" onClick={() => wrapSelection('\\section{', '}')}>
+                <ToolbarButton disabled={readOnly} label="Section" onClick={() => wrapSelection('\\section{', '}')}>
                     <Heading1 className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton label="Subsection" onClick={() => wrapSelection('\\subsection{', '}')}>
+                <ToolbarButton disabled={readOnly} label="Subsection" onClick={() => wrapSelection('\\subsection{', '}')}>
                     <Heading2 className="size-4" aria-hidden />
                 </ToolbarButton>
                 <ToolbarButton
                     label="Danh sách"
+                    disabled={readOnly}
                     onClick={() => wrapSelection('\\begin{itemize}\n  \\item ', '\n\\end{itemize}')}
                 >
                     <List className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton label="Công thức" onClick={() => wrapSelection('$', '$')}>
+                <ToolbarButton disabled={readOnly} label="Công thức" onClick={() => wrapSelection('$', '$')}>
                     <Sigma className="size-4" aria-hidden />
                 </ToolbarButton>
 
@@ -319,7 +360,7 @@ export default function CodeEditor({
                         <Divider />
                         <ToolbarButton
                             label="Chèn ảnh"
-                            disabled={isUploadingAsset}
+                            disabled={isUploadingAsset || readOnly}
                             onClick={() => fileInputRef.current?.click()}
                         >
                             <ImageIcon className="size-4" aria-hidden />

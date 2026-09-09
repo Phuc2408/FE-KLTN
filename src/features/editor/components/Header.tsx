@@ -2,9 +2,20 @@
 
 import { memo } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, ChevronLeft, Download, FileText, Play } from 'lucide-react';
+import {
+    AlertCircle,
+    CheckCircle2,
+    ChevronLeft,
+    Cloud,
+    CloudOff,
+    Download,
+    FileText,
+    Loader2,
+    Play,
+} from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
+import type { CollaborationPeer, CollaborationStatus } from '@/features/collaboration';
 
 interface HeaderProps {
     projectName: string;
@@ -13,6 +24,10 @@ interface HeaderProps {
     onCompile: () => void | Promise<void>;
     pdfUrl: string | null;
     compileStatus?: 'idle' | 'compiling' | 'success' | 'error';
+    collaborationStatus?: CollaborationStatus;
+    collaborationPeers?: CollaborationPeer[];
+    collaborationError?: string | null;
+    canCompile?: boolean;
 }
 
 function Header({
@@ -22,6 +37,10 @@ function Header({
     onCompile,
     pdfUrl,
     compileStatus = 'idle',
+    collaborationStatus = 'disabled',
+    collaborationPeers = [],
+    collaborationError = null,
+    canCompile = true,
 }: HeaderProps) {
     // Below md only the two outer groups are visible, so flex + space-between is
     // right. From md up the file chip appears and needs to sit on the true centre,
@@ -73,18 +92,51 @@ function Header({
                         Lỗi biên dịch
                     </span>
                 )}
+
+                {collaborationStatus !== 'disabled' && (
+                    <CollaborationStatusBadge
+                        status={collaborationStatus}
+                        error={collaborationError}
+                    />
+                )}
             </div>
 
             {/* Right: actions */}
             <div className="flex shrink-0 items-center gap-2 md:justify-self-end">
+                {collaborationPeers.length > 0 && (
+                    <div
+                        className="hidden items-center -space-x-1.5 sm:flex"
+                        aria-label={`${collaborationPeers.length} người đang mở tài liệu`}
+                    >
+                        {collaborationPeers.slice(0, 4).map((peer) => (
+                            <span
+                                key={peer.clientId}
+                                title={`${peer.name}${peer.isCurrentUser ? ' (bạn)' : ''}`}
+                                className="grid size-7 place-items-center rounded-full border-2 border-chrome text-[10px] font-bold text-white"
+                                style={{ backgroundColor: peer.color }}
+                            >
+                                {getInitials(peer.name)}
+                            </span>
+                        ))}
+                        {collaborationPeers.length > 4 && (
+                            <span className="grid size-7 place-items-center rounded-full border-2 border-chrome bg-canvas-accent text-[10px] font-bold text-ink-muted">
+                                +{collaborationPeers.length - 4}
+                            </span>
+                        )}
+                    </div>
+                )}
+
                 <button
                     type="button"
                     onClick={onCompile}
-                    disabled={isCompiling}
+                    disabled={isCompiling || !canCompile}
+                    title={!canCompile ? 'Chờ tài liệu realtime đồng bộ trước khi biên dịch' : undefined}
                     aria-busy={isCompiling || undefined}
                     className={cn(
                         'inline-flex h-9 min-w-[112px] cursor-pointer items-center justify-center gap-2 rounded px-4 text-[13px] font-semibold text-brand-ink transition-all duration-200',
-                        isCompiling ? 'cursor-wait bg-brand/70' : 'bg-brand hover:opacity-90'
+                        isCompiling || !canCompile
+                            ? 'cursor-wait bg-brand/70'
+                            : 'bg-brand hover:opacity-90'
                     )}
                 >
                     {isCompiling ? (
@@ -125,3 +177,45 @@ function Header({
 
 /** Nothing here changes while the user types, so skip those renders. */
 export default memo(Header);
+
+const getInitials = (name: string) => name
+    .trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || '?';
+
+function CollaborationStatusBadge({
+    status,
+    error,
+}: {
+    status: CollaborationStatus;
+    error: string | null;
+}) {
+    const connecting = status === 'connecting' || status === 'connected';
+    const failed = status === 'offline' || status === 'unauthorized' || status === 'error';
+    const label = {
+        connecting: 'Đang kết nối',
+        connected: 'Đang kết nối',
+        syncing: 'Đang đồng bộ',
+        synced: 'Đã đồng bộ',
+        offline: 'Ngoại tuyến',
+        unauthorized: 'Không có quyền',
+        error: 'Lỗi đồng bộ',
+        disabled: '',
+    }[status];
+    const Icon = connecting ? Loader2 : failed ? CloudOff : Cloud;
+
+    return (
+        <span
+            title={error || label}
+            className={cn(
+                'hidden items-center gap-1.5 rounded px-2.5 py-1.5 text-[12px] font-medium xl:flex',
+                failed ? 'bg-danger-soft text-danger-ink' : 'bg-brand-soft text-brand-soft-ink'
+            )}
+        >
+            <Icon className={cn('size-3.5', connecting && 'animate-spin')} aria-hidden />
+            {label}
+        </span>
+    );
+}

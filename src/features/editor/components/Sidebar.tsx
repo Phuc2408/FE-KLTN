@@ -28,6 +28,7 @@ interface SidebarProps {
     onSelectOutline?: (item: OutlineItem) => void;
     mainNodeId: string | null;
     canSetMainEntry: boolean;
+    canManageNodes: boolean;
     onSetMainEntry: (node: ProjectNode) => void;
     onCreateNode: (name: string, type: 'file' | 'folder', parentId?: string) => Promise<void>;
     onRenameNode: (nodeId: string, newName: string) => Promise<void>;
@@ -52,6 +53,7 @@ function Sidebar({
     onSelectOutline,
     mainNodeId,
     canSetMainEntry,
+    canManageNodes,
     onSetMainEntry,
     onCreateNode,
     onRenameNode,
@@ -177,19 +179,21 @@ function Sidebar({
                         <div className="flex items-center gap-0.5">
                             <IconButton
                                 label="Tệp mới"
+                                disabled={!canManageNodes}
                                 onClick={() => setDraft({ type: 'file' })}
                             >
                                 <FilePlus className="size-3.5" aria-hidden />
                             </IconButton>
                             <IconButton
                                 label="Thư mục mới"
+                                disabled={!canManageNodes}
                                 onClick={() => setDraft({ type: 'folder' })}
                             >
                                 <FolderPlus className="size-3.5" aria-hidden />
                             </IconButton>
                             <IconButton
                                 label="Tải ảnh lên"
-                                disabled={isUploadingAsset}
+                                disabled={isUploadingAsset || !canManageNodes}
                                 onClick={() => fileInputRef.current?.click()}
                             >
                                 {isUploadingAsset ? (
@@ -245,6 +249,7 @@ function Sidebar({
                             expanded={effectiveExpanded}
                             renamingId={renamingId}
                             canSetMainEntry={canSetMainEntry}
+                            canManageNodes={canManageNodes}
                             onToggleExpand={toggleExpand}
                             onSelect={onSelectNode}
                             onStartRename={setRenamingId}

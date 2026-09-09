@@ -20,6 +20,71 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Real-time collaboration
+
+The editor has an optional Yjs collaboration path. Without configuration it
+keeps using the existing debounced REST auto-save. To enable collaboration,
+set this client-side URL:
+
+```env
+NEXT_PUBLIC_COLLAB_URL=wss://api.example.com/collaboration
+```
+
+Each opened file connects to a separate Hocuspocus document:
+
+```text
+project:{projectId}:file:{nodeId}
+```
+
+The browser never connects to MongoDB. It connects to a trusted Hocuspocus
+backend over WebSocket. That backend must authenticate every document and own
+all Yjs persistence.
+
+### Required backend contract
+
+The provider obtains a fresh short-lived token on initial connection and every
+reconnect:
+
+```http
+POST /api/projects/:projectId/collaboration-token
+Authorization: Bearer <accessToken>
+
+{
+  "token": "<short-lived collaboration token>",
+  "expiresAt": "<optional ISO date>",
+  "user": { "id": "<userId>", "name": "Nguyen Van A" }
+}
+```
+
+Before compile, the client waits for its outstanding WebSocket updates to be
+acknowledged and requests a project-wide materialization:
+
+```http
+POST /api/projects/:projectId/collaboration/flush
+Authorization: Bearer <accessToken>
+
+{ "revision": 42 }
+```
+
+The collaboration backend must:
+
+1. Parse `projectId` and `nodeId` from the document name and verify that the
+   node belongs to the project.
+2. Verify project membership in `onAuthenticate`; return `read-write` for an
+   owner/editor and `readonly` for a viewer.
+   Treat awareness names/colors as untrusted client input and sanitize them
+   before broadcasting.
+3. Load the stored Yjs binary document. Only when no Yjs state exists may it
+   seed `Y.Text("content")` once from the existing plain-text file.
+4. Persist the Yjs binary state and materialize `Y.Text("content")` to the
+   project service's plain-text file representation.
+5. Make the flush endpoint wait until all active project documents are
+   materialized before returning. The existing compile service can then read a
+   consistent project snapshot.
+
+Do not recreate a Yjs document from plain text on every connection: doing so
+creates unrelated CRDT history and can duplicate content when clients merge.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

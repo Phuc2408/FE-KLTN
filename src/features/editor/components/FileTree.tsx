@@ -24,6 +24,7 @@ interface FileTreeProps {
     expanded: Set<string>;
     renamingId: string | null;
     canSetMainEntry: boolean;
+    canManageNodes: boolean;
     onToggleExpand: (id: string) => void;
     onSelect: (node: ProjectNode) => void;
     onStartRename: (id: string) => void;
@@ -52,6 +53,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
         expanded,
         renamingId,
         canSetMainEntry,
+        canManageNodes,
         onToggleExpand,
         onSelect,
         onStartRename,
@@ -148,7 +150,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                     )}
                 </button>
 
-                {!isRenaming && (
+                {!isRenaming && canManageNodes && (
                     <div className="relative shrink-0" ref={menuRef}>
                         <button
                             type="button"

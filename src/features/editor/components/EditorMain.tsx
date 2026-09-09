@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { FileText } from 'lucide-react';
 import { MOCK_MODE, SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
 import { projectService } from '@/features/projects/services/project.service';
+import { useCollaboration } from '@/features/collaboration';
 import { useAiDetector } from '@/features/ai/hooks/useAiDetector';
 import { AiSentence } from '@/features/ai/types/ai.type';
 import { useEditorLayout } from '../hooks/useEditor';
@@ -49,6 +50,39 @@ const insertSnippetBeforeEndDocument = (latexContent: string, snippet: string) =
     return `${latexContent}${prefix}${snippet}\n`;
 };
 
+/** Applies only the changed middle range so concurrent Yjs edits remain mergeable. */
+const replaceSharedText = (text: import('yjs').Text, previous: string, next: string) => {
+    if (previous === next) {
+        return;
+    }
+
+    let prefixLength = 0;
+    const sharedLength = Math.min(previous.length, next.length);
+    while (prefixLength < sharedLength && previous[prefixLength] === next[prefixLength]) {
+        prefixLength += 1;
+    }
+
+    let suffixLength = 0;
+    while (
+        suffixLength < sharedLength - prefixLength &&
+        previous[previous.length - 1 - suffixLength] === next[next.length - 1 - suffixLength]
+    ) {
+        suffixLength += 1;
+    }
+
+    const deleteLength = previous.length - prefixLength - suffixLength;
+    const inserted = next.slice(prefixLength, next.length - suffixLength);
+
+    text.doc?.transact(() => {
+        if (deleteLength > 0) {
+            text.delete(prefixLength, deleteLength);
+        }
+        if (inserted) {
+            text.insert(prefixLength, inserted);
+        }
+    }, 'editor-command');
+};
+
 export default function EditorMain({ projectId }: EditorMainProps) {
     const { projectName, fileTree, mainFile, mainNodeId, loading, refreshProject } =
         useProject(projectId);
@@ -73,7 +107,13 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const compiler = useCompiler(projectId, mainNodeId, mainFile?.pdfUrl || null);
     const ai = useAiDetector(projectId);
     const selectedNode = fileTree.find((node) => node.id === selectedNodeId) || null;
-    const code = editedCode ?? selectedFile?.content ?? '';
+    const collaboration = useCollaboration(
+        projectId,
+        selectedNode?.type === 'file' ? selectedNode.id : null
+    );
+    const code = collaboration.enabled
+        ? collaboration.content
+        : editedCode ?? selectedFile?.content ?? '';
     const outlineData = useOutline(selectedNode?.type === 'file' ? code : '');
     const assetPreviewUrl = assetPreviewCandidates[assetPreviewIndex] || null;
 
@@ -91,8 +131,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const selectedNodeIdRef = useRef(selectedNodeId);
     const selectedTextRef = useRef(selectedText);
     const compileRef = useRef(compiler.handleCompile);
+    const collaborationRef = useRef(collaboration);
 
     compileRef.current = compiler.handleCompile;
+    collaborationRef.current = collaboration;
     codeRef.current = code;
     fileTreeRef.current = fileTree;
     mainFileRef.current = mainFile;
@@ -212,8 +254,16 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const handleCompileLatest = useCallback(async () => {
         const currentFile = selectedFileRef.current;
         const currentCode = codeRef.current;
+        const currentCollaboration = collaborationRef.current;
 
-        if (currentFile && currentCode !== currentFile.content) {
+        if (currentCollaboration.enabled) {
+            try {
+                await currentCollaboration.flush();
+            } catch (error) {
+                console.error('Collaboration flush before compile failed:', error);
+                return;
+            }
+        } else if (currentFile && currentCode !== currentFile.content) {
             try {
                 await editorService.updateFileContent(currentFile.nodeId, currentCode);
 
@@ -239,6 +289,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             return;
         }
 
+        const currentCollaboration = collaborationRef.current;
+        if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
+            return;
+        }
+
         const imagesFolderNode = fileTreeRef.current.find(
             (node) => node.type === 'folder' && node.name.toLowerCase() === 'images'
         );
@@ -261,16 +316,21 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 };
             });
 
-            const currentCode = codeRef.current || mainFileRef.current?.content || '';
+            const currentCode = currentCollaboration.enabled && currentCollaboration.binding
+                ? currentCollaboration.binding.text.toString()
+                : codeRef.current || mainFileRef.current?.content || '';
             const latexWithGraphicx = ensureGraphicxPackage(currentCode);
             const snippet = `\\includegraphics{${uploaded.path}}`;
             const finalLatex = insertSnippetBeforeEndDocument(latexWithGraphicx, snippet);
 
-            if (targetNodeId) {
+            if (currentCollaboration.enabled && currentCollaboration.binding) {
+                replaceSharedText(currentCollaboration.binding.text, currentCode, finalLatex);
+                await currentCollaboration.flush();
+            } else if (targetNodeId) {
                 await editorService.updateFileContent(targetNodeId, finalLatex);
+                setEditedCode(finalLatex);
             }
 
-            setEditedCode(finalLatex);
             await refreshProject();
             setSelectedNodeId(uploaded.nodeId);
         } catch (error) {
@@ -377,17 +437,28 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     }, [scan]);
 
     const handleApplyReplacement = useCallback((original: string, replacement: string) => {
-        const currentCode = codeRef.current;
+        const currentCollaboration = collaborationRef.current;
+        const currentCode = currentCollaboration.enabled && currentCollaboration.binding
+            ? currentCollaboration.binding.text.toString()
+            : codeRef.current;
         const index = currentCode.indexOf(original);
-        if (index === -1) {
+        if (index === -1 || (currentCollaboration.enabled && !currentCollaboration.canEdit)) {
             return false;
         }
 
-        setEditedCode(
-            currentCode.slice(0, index) +
-                replacement +
-                currentCode.slice(index + original.length)
-        );
+        if (currentCollaboration.enabled && currentCollaboration.binding) {
+            const text = currentCollaboration.binding.text;
+            text.doc?.transact(() => {
+                text.delete(index, original.length);
+                text.insert(index, replacement);
+            }, 'ai-replacement');
+        } else {
+            setEditedCode(
+                currentCode.slice(0, index) +
+                    replacement +
+                    currentCode.slice(index + original.length)
+            );
+        }
         return true;
     }, []);
 
@@ -403,7 +474,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     // ------------------------------------------------------------ autosave
 
     useEffect(() => {
-        if (!selectedFile || editedCode === null) {
+        if (collaboration.enabled || !selectedFile || editedCode === null) {
             return;
         }
 
@@ -420,7 +491,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }, 1000);
 
         return () => clearTimeout(timeoutId);
-    }, [editedCode, selectedFile]);
+    }, [collaboration.enabled, editedCode, selectedFile]);
 
     if (loading) {
         return (
@@ -452,6 +523,14 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 onCompile={handleCompileLatest}
                 pdfUrl={compiler.pdfUrl}
                 compileStatus={compiler.status}
+                collaborationStatus={collaboration.status}
+                collaborationPeers={collaboration.peers}
+                collaborationError={collaboration.error}
+                canCompile={
+                    !collaboration.enabled ||
+                    collaboration.status === 'synced' ||
+                    collaboration.status === 'syncing'
+                }
             />
 
             <div id="main-content" tabIndex={-1} className="relative flex flex-1 overflow-hidden outline-none">
@@ -468,6 +547,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onSelectOutline={handleSelectOutline}
                     mainNodeId={mainNodeId}
                     canSetMainEntry={SUPPORTS_PROPOSED_ENDPOINTS}
+                    canManageNodes={!collaboration.enabled || collaboration.canEdit}
                     onSetMainEntry={handleSetMainEntry}
                     onCreateNode={handleCreateNode}
                     onRenameNode={handleRenameNode}
@@ -503,6 +583,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 ) : selectedNode?.type === 'file' ? (
                     <div className="flex min-w-0 flex-1 flex-col">
                         <CodeEditor
+                            key={selectedNode.id}
                             code={code}
                             onChange={setEditedCode}
                             onUploadAsset={handleUploadAsset}
@@ -510,6 +591,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             gotoLine={gotoLine}
                             onSelectionChange={setSelectedText}
                             diagnostics={compiler.logEntries}
+                            collaboration={collaboration.binding}
+                            readOnly={collaboration.enabled && !collaboration.canEdit}
                         />
 
                         {showCompileLog && (
