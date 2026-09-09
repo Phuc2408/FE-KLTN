@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
+import { AuthGuard } from "@/features/auth/components/AuthGuard";
 
 /**
  * The monospace face is loaded here rather than in the root layout: it is only
@@ -20,5 +21,9 @@ export const metadata: Metadata = {
 export default function EditorLayout({ children }: { children: React.ReactNode }) {
     // `contents` so the wrapper carries the font variable without adding a box
     // to the editor's full-height flex layout.
-    return <div className={`${geistMono.variable} contents`}>{children}</div>;
+    return (
+        <AuthGuard>
+            <div className={`${geistMono.variable} contents`}>{children}</div>
+        </AuthGuard>
+    );
 }

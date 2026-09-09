@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import RegisterForm from "@/features/auth/components/RegisterForm";
+import { GuestGuard } from "@/features/auth/components/GuestGuard";
 
 export const metadata: Metadata = {
     title: "Create an account",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-    return <RegisterForm />;
+    return <GuestGuard><RegisterForm /></GuestGuard>;
 }

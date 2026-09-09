@@ -2,10 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LogOut, Plus, Search, Settings, ShieldCheck, User as UserIcon } from "lucide-react";
+import { Archive, FolderOpen, KeyRound, LogOut, Plus, Search, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { IUser } from "@/types/base.type";
 import { getInitials } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import type { ProjectView } from "../types/project.type";
+
+const MOBILE_VIEWS = [
+    { id: "all", label: "All", icon: FolderOpen },
+    { id: "shared", label: "Shared", icon: Users },
+    { id: "archived", label: "Archived", icon: Archive },
+    { id: "trashed", label: "Trash", icon: Trash2 },
+] satisfies Array<{ id: ProjectView; label: string; icon: typeof FolderOpen }>;
 
 interface DashboardHeaderProps {
     user: IUser | null;
@@ -16,6 +25,8 @@ interface DashboardHeaderProps {
     onCreateProject: () => void;
     title?: string;
     searchPlaceholder?: string;
+    activeView: ProjectView;
+    onViewChange: (view: ProjectView) => void;
 }
 
 export const DashboardHeader = ({
@@ -26,6 +37,8 @@ export const DashboardHeader = ({
     onCreateProject,
     title = "All projects",
     searchPlaceholder = "Search in all projects…",
+    activeView,
+    onViewChange,
 }: DashboardHeaderProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -131,22 +144,22 @@ export const DashboardHeader = ({
                                             Admin console
                                         </Link>
                                     )}
-                                    <button
-                                        type="button"
+                                    <Link
+                                        href="/profile"
                                         role="menuitem"
                                         className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                     >
                                         <UserIcon className="size-4" aria-hidden />
                                         Your profile
-                                    </button>
-                                    <button
-                                        type="button"
+                                    </Link>
+                                    <Link
+                                        href="/auth/forgot-password"
                                         role="menuitem"
                                         className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                     >
-                                        <Settings className="size-4" aria-hidden />
-                                        Settings
-                                    </button>
+                                        <KeyRound className="size-4" aria-hidden />
+                                        Change password
+                                    </Link>
                                 </div>
 
                                 <div className="border-t border-line p-1.5">
@@ -165,6 +178,27 @@ export const DashboardHeader = ({
                     </div>
                 </div>
             </div>
+
+            <nav aria-label="Project views" className="-mx-1 overflow-x-auto px-1 lg:hidden">
+                <div className="flex min-w-max gap-2">
+                    {MOBILE_VIEWS.map(({ id, label, icon: Icon }) => (
+                        <button
+                            key={id}
+                            type="button"
+                            onClick={() => onViewChange(id)}
+                            aria-current={activeView === id ? "page" : undefined}
+                            className={cn(
+                                "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
+                                activeView === id
+                                    ? "border-brand bg-brand text-brand-ink"
+                                    : "border-line-strong bg-surface text-ink-muted hover:border-brand hover:text-brand"
+                            )}
+                        >
+                            <Icon className="size-4" aria-hidden /> {label}
+                        </button>
+                    ))}
+                </div>
+            </nav>
 
             <div className="relative w-full max-w-2xl">
                 <Search

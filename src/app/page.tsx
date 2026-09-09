@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { cn } from "@/lib/cn";
 import {
-    ArrowRight,
     BookMarked,
     Bot,
     ClipboardCheck,
@@ -14,6 +12,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { AuthAwareCta } from "@/components/site/AuthAwareCta";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 
 /* Structured data: tells a crawler what this page is and who publishes it,
@@ -163,21 +162,7 @@ export default function Home() {
                                 document on the right — nothing to install.
                             </p>
 
-                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                                <Link
-                                    href="/auth/register"
-                                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-brand-ink transition-opacity hover:opacity-90"
-                                >
-                                    Start writing
-                                    <ArrowRight className="size-4" aria-hidden />
-                                </Link>
-                                <Link
-                                    href="/auth/login"
-                                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
-                                >
-                                    Sign in to your projects
-                                </Link>
-                            </div>
+                            <div className="mt-8"><AuthAwareCta /></div>
                         </div>
 
                         {/* Product shot */}
@@ -351,13 +336,7 @@ export default function Home() {
                             </p>
                         </div>
 
-                        <Link
-                            href="/auth/register"
-                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-brand transition-opacity hover:opacity-90"
-                        >
-                            Create an account
-                            <ArrowRight className="size-4" aria-hidden />
-                        </Link>
+                        <AuthAwareCta variant="closing" />
                     </div>
                 </section>
             </main>

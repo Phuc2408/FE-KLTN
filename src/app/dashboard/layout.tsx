@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthGuard } from "@/features/auth/components/AuthGuard";
 
 export const metadata: Metadata = {
     title: "Projects",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-    return children;
+    return <AuthGuard>{children}</AuthGuard>;
 }

@@ -136,6 +136,11 @@ const addAudit = (
 };
 
 export const mockAdminStore = {
+    reset() {
+        db = buildSeed();
+        persist();
+    },
+
     ensureAccount(user: IUser, recordLogin = false) {
         const state = load();
         let account = state.users.find(

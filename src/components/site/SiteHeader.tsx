@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/cn";
+import { hasSession as browserHasSession } from "@/lib/auth/session";
 
 /**
  * The lab's page chrome: an 80px white bar with the mark on the left, a row of
@@ -43,18 +44,17 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
 
     useEffect(() => {
         const syncSession = () => {
-            setHasSession(Boolean(
-                window.localStorage.getItem("access_token") ||
-                window.sessionStorage.getItem("access_token")
-            ));
+            setHasSession(browserHasSession());
         };
 
         syncSession();
         window.addEventListener("storage", syncSession);
         window.addEventListener("focus", syncSession);
+        window.addEventListener("auth-session-change", syncSession);
         return () => {
             window.removeEventListener("storage", syncSession);
             window.removeEventListener("focus", syncSession);
+            window.removeEventListener("auth-session-change", syncSession);
         };
     }, []);
 

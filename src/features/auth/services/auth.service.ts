@@ -1,5 +1,13 @@
 import { clientApi } from "@/lib/api-instance";
-import { ILoginRequest, ILoginResponse, IRegisterRequest, IRegisterResponse } from "../types/auth.type";
+import type {
+    IForgotPasswordRequest,
+    ILoginRequest,
+    ILoginResponse,
+    IMessageResponse,
+    IRegisterRequest,
+    IRegisterResponse,
+    IResetPasswordRequest,
+} from "../types/auth.type";
 
 export const authService = {
     login: (data: ILoginRequest) => {
@@ -8,5 +16,11 @@ export const authService = {
 
     register: (data: IRegisterRequest) => {
         return clientApi.post<IRegisterRequest, IRegisterResponse>("/auth/register", data);
-    }
+    },
+
+    forgotPassword: (data: IForgotPasswordRequest) =>
+        clientApi.post<IForgotPasswordRequest, IMessageResponse>("/auth/forgot-password", data),
+
+    resetPassword: (data: IResetPasswordRequest) =>
+        clientApi.post<IResetPasswordRequest, IMessageResponse>("/auth/reset-password", data),
 };

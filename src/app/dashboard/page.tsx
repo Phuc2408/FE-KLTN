@@ -94,6 +94,11 @@ export default function DashboardPage() {
                         onSignOut={handleSignOut}
                         onCreateProject={handleCreateProject}
                         title={currentView.title}
+                        activeView={activeView}
+                        onViewChange={(view) => {
+                            setActiveView(view);
+                            setQuery("");
+                        }}
                         searchPlaceholder={`Search in ${currentView.title.toLowerCase()}…`}
                     />
                 </div>

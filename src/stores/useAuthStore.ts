@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { IUser } from '@/types/base.type';
+import { clearSession } from '@/lib/auth/session';
 
 interface AuthState {
     user: IUser | null;
@@ -24,10 +25,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     setFetching: (status) => set({ isFetchingUser: status }),
 
     setLogout: () => {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        localStorage.removeItem("isRemember");
-        sessionStorage.clear();
+        clearSession();
         set({ user: null, isAuthenticated: false, isFetchingUser: false });
     },
 }));

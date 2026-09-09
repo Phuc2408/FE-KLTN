@@ -22,3 +22,23 @@ export interface IRegisterResponse {
     message: string;
     userId: string;
 }
+
+export interface IRefreshResponse {
+    accessToken: string;
+    refreshToken?: string;
+}
+
+export interface IMessageResponse {
+    success: boolean;
+    message: string;
+    resetUrl?: string;
+}
+
+export interface IForgotPasswordRequest {
+    email: string;
+}
+
+export interface IResetPasswordRequest {
+    token: string;
+    password: string;
+}

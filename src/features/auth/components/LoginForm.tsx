@@ -10,6 +10,7 @@ import { GoogleLogo } from "@/components/icons";
 import { authService } from "../services/auth.service";
 import { clientApi } from "@/lib/api-instance";
 import type { IUserProfileRes } from "@/types/user.type";
+import { safeInternalPath, storeSession } from "@/lib/auth/session";
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
@@ -45,17 +46,12 @@ export default function LoginForm() {
                 throw new Error(result.message || "Login failed");
             }
 
-            const storage = isRemember ? localStorage : sessionStorage;
-            storage.setItem("access_token", result.accessToken);
-            storage.setItem("refresh_token", result.refreshToken);
-            localStorage.setItem("isRemember", String(isRemember));
+            storeSession(result, isRemember);
 
             setStatus({ text: "Signed in successfully. Redirecting…", type: "success" });
 
             const requestedPath = new URLSearchParams(window.location.search).get("next");
-            let destination = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
-                ? requestedPath
-                : "/dashboard";
+            let destination = safeInternalPath(requestedPath);
 
             if (!requestedPath) {
                 try {
@@ -154,9 +150,9 @@ export default function LoginForm() {
                 <span className="h-px flex-1 bg-line" />
             </div>
 
-            <Button type="button" variant="secondary" size="lg" fullWidth>
+            <Button type="button" variant="secondary" size="lg" fullWidth disabled title="Google sign-in is not configured yet">
                 <GoogleLogo />
-                Google
+                Google (coming soon)
             </Button>
 
             <p className="mt-7 text-center text-sm text-ink-muted">

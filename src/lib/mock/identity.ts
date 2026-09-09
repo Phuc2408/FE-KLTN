@@ -66,3 +66,10 @@ export const setMockUserFromEmail = (rawEmail: string): IUser => {
 
     return user;
 };
+
+export const setMockUser = (user: IUser): IUser => {
+    if (typeof window !== "undefined") {
+        window.localStorage.setItem(MOCK_USER_KEY, JSON.stringify(user));
+    }
+    return user;
+};

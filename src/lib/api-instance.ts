@@ -1,31 +1,45 @@
+import axios from "axios";
 import { createApi } from "./http";
+import { clearSession, getAccessToken, getRefreshToken, loginUrlFor, storeSession } from "./auth/session";
+import { isMockEnabled } from "./mock/config";
+import { mockAdapter } from "./mock/adapter";
 
-// Instance dành cho client thông thường
+const clientBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
+const refreshClient = axios.create({
+    baseURL: clientBaseUrl,
+    timeout: 20000,
+    ...(isMockEnabled() ? { adapter: mockAdapter } : {}),
+});
+
+const refreshAccessToken = async () => {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) return null;
+
+    const response = await refreshClient.post<{ accessToken: string; refreshToken?: string }>(
+        "/auth/refresh",
+        { refreshToken }
+    );
+    storeSession(response.data);
+    return response.data.accessToken;
+};
+
 export const clientApi = createApi({
-    // Next.js dùng process.env
-    baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api",
-
-    getToken: () => {
-        // Ưu tiên lấy từ localStorage (Remember me) rồi mới đến sessionStorage
-        return localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
-    },
-
+    baseURL: clientBaseUrl,
+    getToken: getAccessToken,
+    refreshAccessToken,
     onUnauthorized: () => {
-        // Dọn dẹp Store và đẩy về Login
-        localStorage.clear();
-        sessionStorage.clear();
+        if (typeof window === "undefined") return;
 
-        // Nếu muốn gọi logout từ Zustand (tùy biến theo store của bạn)
-        // useAuthStore.getState().setLogout(); 
-
-        if (typeof window !== "undefined") {
-            window.location.href = "/auth/login";
+        clearSession();
+        const currentPath = `${window.location.pathname}${window.location.search}`;
+        if (!window.location.pathname.startsWith("/auth/")) {
+            window.location.href = loginUrlFor(currentPath);
         }
     },
 });
 
-// Bạn có thể dễ dàng tạo thêm Admin API nếu Microservices tách riêng cổng
 export const adminApi = createApi({
     baseURL: process.env.NEXT_PUBLIC_ADMIN_API_URL || "http://localhost:8000/admin",
-    getToken: () => localStorage.getItem("admin_access_token"),
+    getToken: getAccessToken,
+    refreshAccessToken,
 });

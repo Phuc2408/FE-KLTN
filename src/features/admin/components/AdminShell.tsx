@@ -7,6 +7,8 @@ import { ArrowLeft, LayoutDashboard, Loader2, LogOut, ShieldCheck } from "lucide
 import { Logo } from "@/components/Logo";
 import { clientApi } from "@/lib/api-instance";
 import { getInitials } from "@/lib/format";
+import { hasSession } from "@/lib/auth/session";
+import { canAccessAdmin } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { IUser } from "@/types/base.type";
 import type { IUserProfileRes } from "@/types/user.type";
@@ -21,11 +23,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         let active = true;
         const verify = async () => {
-            const hasToken = Boolean(
-                window.localStorage.getItem("access_token") ||
-                window.sessionStorage.getItem("access_token")
-            );
-            if (!hasToken) {
+            if (!hasSession()) {
                 router.replace(`/auth/login?next=${encodeURIComponent("/admin")}`);
                 return;
             }
@@ -35,7 +33,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 if (!active || !profile.data) return;
                 setUser(profile.data);
                 setLocalUser(profile.data);
-                setDenied(profile.data.role !== "admin");
+                setDenied(!canAccessAdmin(profile.data.role));
             } catch {
                 if (active) setDenied(true);
             } finally {

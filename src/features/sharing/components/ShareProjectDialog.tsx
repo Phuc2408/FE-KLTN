@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { MOCK_MODE } from "@/lib/capabilities";
 import { getInitials } from "@/lib/format";
+import { projectPermissions } from "@/lib/permissions";
 import { sharingService } from "../services/sharing.service";
 import type {
     ProjectInvitation,
@@ -104,7 +105,7 @@ export function ShareProjectDialog({
 
     if (!open) return null;
 
-    const canManage = currentUserRole === "owner";
+    const canManage = projectPermissions(currentUserRole).canManageSharing;
     const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
 
     const invite = async (event: React.FormEvent<HTMLFormElement>) => {

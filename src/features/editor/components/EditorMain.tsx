@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
 import { MOCK_MODE, SHARING_ENABLED, SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
+import { projectPermissions } from '@/lib/permissions';
 import { projectService } from '@/features/projects/services/project.service';
 import { ShareProjectDialog } from '@/features/sharing';
 import { useCollaboration } from '@/features/collaboration';
@@ -118,7 +119,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         : editedCode ?? selectedFile?.content ?? '';
     const outlineData = useOutline(selectedNode?.type === 'file' ? code : '');
     const assetPreviewUrl = assetPreviewCandidates[assetPreviewIndex] || null;
-    const canEditProject = currentUserRole !== 'viewer';
+    const permissions = projectPermissions(currentUserRole);
+    const canEditProject = permissions.canEdit;
     const handleOpenSharing = useCallback(() => setIsShareOpen(true), []);
     const handleCloseSharing = useCallback(() => setIsShareOpen(false), []);
 
@@ -555,7 +557,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                         collaboration.status === 'syncing'
                     )
                 }
-                canRenameProject={SUPPORTS_PROPOSED_ENDPOINTS && currentUserRole === 'owner'}
+                canRenameProject={SUPPORTS_PROPOSED_ENDPOINTS && permissions.canRenameOrDeleteProject}
                 onRenameProject={handleRenameProject}
                 canOpenSharing={SHARING_ENABLED}
                 onOpenSharing={handleOpenSharing}

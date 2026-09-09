@@ -85,6 +85,33 @@ The collaboration backend must:
 Do not recreate a Yjs document from plain text on every connection: doing so
 creates unrelated CRDT history and can duplicate content when clients merge.
 
+## Authentication and profile
+
+`/dashboard`, `/editor/*` and `/profile` are guarded in the client. A failed API
+request is retried once after a single shared refresh operation, so concurrent
+401 responses do not create a refresh storm. If refresh fails, only auth tokens
+are cleared and the user returns to sign-in with the original route in `next`.
+
+Required gateway contract:
+
+```http
+POST  /api/auth/refresh
+POST  /api/auth/forgot-password
+POST  /api/auth/reset-password
+GET   /api/users/profile
+PATCH /api/users/profile
+```
+
+Refresh accepts `{ "refreshToken": "..." }` and returns
+`{ "accessToken": "...", "refreshToken": "<optional rotated token>" }`.
+Forgot password accepts `{ "email": "..." }` and must always return the same
+generic response, whether or not the account exists. Reset accepts a one-time
+token plus the new password. Profile update currently accepts `firstName` and
+`lastName`; email stays read-only until a verified email-change flow exists.
+
+For production, prefer a Secure, HttpOnly, SameSite refresh-token cookie. The
+body-based token contract remains available for the current mock/gateway setup.
+
 ## Project sharing and invitations
 
 Sharing is enabled automatically in browser mock mode. Enable it against a real
@@ -192,6 +219,12 @@ unban accepts `{ "status": "active" }`. Banning should revoke existing refresh
 tokens immediately. Password reset must send a short-lived, one-time link; an
 admin must never receive or view a user's password. Every mutation should write
 an immutable audit entry containing actor, target, action, timestamp and detail.
+
+## Tests
+
+Run `npm test`. The Vitest suite covers session persistence, project lifecycle,
+invitation acceptance, owner/editor/viewer permissions, and admin ban/reset/
+session-revocation audit behavior.
 
 ## Learn More
 

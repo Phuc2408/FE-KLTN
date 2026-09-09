@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LoginForm from "@/features/auth/components/LoginForm";
+import { GuestGuard } from "@/features/auth/components/GuestGuard";
 
 export const metadata: Metadata = {
     title: "Sign in",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-    return <LoginForm />;
+    return <GuestGuard><LoginForm /></GuestGuard>;
 }

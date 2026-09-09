@@ -2,7 +2,7 @@ import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "ax
 import { mockDelay } from "./config";
 import { mockStore } from "./store";
 import { detectAiText } from "./ai";
-import { getMockUser, setMockUserFromEmail } from "./identity";
+import { getMockUser, setMockUser, setMockUserFromEmail } from "./identity";
 import { mockAdminStore } from "./admin-store";
 
 /**
@@ -95,6 +95,36 @@ export const mockAdapter: AxiosAdapter = async (config) => {
 // ---------------------------------------------------------------- auth
 
 async function handleAuth({ method, path, body, config }: MockContext) {
+    if (method === "post" && path === "auth/refresh") {
+        const refreshToken = String(body.refreshToken ?? "");
+        if (!refreshToken.startsWith("mock-refresh-")) {
+            return fail(401, "Refresh token is invalid or expired.");
+        }
+        return ok(config, {
+            accessToken: `mock-access-${Date.now()}`,
+            refreshToken: `mock-refresh-${Date.now()}`,
+        });
+    }
+
+    if (method === "post" && path === "auth/forgot-password") {
+        const email = String(body.email ?? "").trim().toLowerCase();
+        if (!email) return fail(400, "Email is required.");
+        return ok(config, {
+            success: true,
+            message: "If that account exists, a password reset link has been sent.",
+            resetUrl: `/auth/reset-password/mock-reset-token?email=${encodeURIComponent(email)}`,
+        });
+    }
+
+    if (method === "post" && path === "auth/reset-password") {
+        const token = String(body.token ?? "");
+        const password = String(body.password ?? "");
+        if (!token || password.length < 8) {
+            return fail(400, "The reset link is invalid or the password is too short.");
+        }
+        return ok(config, { success: true, message: "Password updated successfully." });
+    }
+
     if (method === "post" && path === "auth/login") {
         const email = String(body.email ?? "");
         const password = String(body.password ?? "");
@@ -131,6 +161,17 @@ async function handleAuth({ method, path, body, config }: MockContext) {
 
     if (method === "get" && path === "users/profile") {
         return ok(config, { success: true, message: "OK", data: getMockUser() });
+    }
+
+    if (method === "patch" && path === "users/profile") {
+        const current = getMockUser();
+        const updated = setMockUser({
+            ...current,
+            first_name: String(body.firstName ?? current.first_name).trim(),
+            last_name: String(body.lastName ?? current.last_name).trim(),
+        });
+        mockAdminStore.ensureAccount(updated);
+        return ok(config, { success: true, message: "Profile updated.", data: updated });
     }
 
     return null;
