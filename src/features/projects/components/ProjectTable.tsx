@@ -170,17 +170,20 @@ export const ProjectTable = ({
                                               />
                                           )}
 
+                                          {canManage && view === 'all' && (
+                                              <ActionButton
+                                                  label={`Nhân bản ${project.title}`}
+                                                  icon={Copy}
+                                                  onClick={() => onClone(project.id)}
+                                              />
+                                          )}
+
                                           {canManageProject && view === 'all' && (
                                               <>
                                                   <ActionButton
                                                       label={`Đổi tên ${project.title}`}
                                                       icon={Pencil}
                                                       onClick={() => setRenamingId(project.id)}
-                                                  />
-                                                  <ActionButton
-                                                      label={`Nhân bản ${project.title}`}
-                                                      icon={Copy}
-                                                      onClick={() => onClone(project.id)}
                                                   />
                                                   <ActionButton
                                                       label={`Lưu trữ ${project.title}`}

@@ -5,7 +5,7 @@ import { DashboardHeader } from "@/features/projects/components/DashboardHeader"
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { Sidebar } from "@/features/projects/components/Sidebar";
 import { useDashboard } from "@/features/projects/hooks/useDashboard";
-import { SHARING_ENABLED, SUPPORTS_PROPOSED_ENDPOINTS, MOCK_MODE } from "@/lib/capabilities";
+import { SHARING_ENABLED, SUPPORTS_PROJECT_ACTIONS, MOCK_MODE } from "@/lib/capabilities";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ShareProjectDialog } from "@/features/sharing";
 import type { ProjectView } from "@/features/projects/types/project.type";
@@ -35,6 +35,9 @@ const VIEW_COPY: Record<ProjectView, { title: string; empty: string; description
 };
 
 export default function DashboardPage() {
+    const [query, setQuery] = useState("");
+    const [activeView, setActiveView] = useState<ProjectView>('all');
+    const [sharingProject, setSharingProject] = useState<IProject | null>(null);
     const {
         projects,
         loading,
@@ -47,12 +50,9 @@ export default function DashboardPage() {
         handleTrashProject,
         handleRestoreProject,
         handleSignOut,
-    } = useDashboard();
+    } = useDashboard(activeView, query);
 
     const { user } = useAuthStore();
-    const [query, setQuery] = useState("");
-    const [activeView, setActiveView] = useState<ProjectView>('all');
-    const [sharingProject, setSharingProject] = useState<IProject | null>(null);
 
     const visibleProjects = useMemo(() => {
         const term = query.trim().toLowerCase();
@@ -121,7 +121,7 @@ export default function DashboardPage() {
                         key={activeView}
                         projects={visibleProjects}
                         loading={loading}
-                        canManage={SUPPORTS_PROPOSED_ENDPOINTS}
+                        canManage={SUPPORTS_PROJECT_ACTIONS}
                         onDelete={handleDeleteProject}
                         onRename={handleRenameProject}
                         onClone={handleCloneProject}

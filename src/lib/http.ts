@@ -7,6 +7,7 @@ interface ApiConfig {
     getToken?: () => string | null;
     refreshAccessToken?: () => Promise<string | null>;
     onUnauthorized?: () => void;
+    prepareRetry?: (request: RetryableRequest) => void;
 }
 
 type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
@@ -16,6 +17,7 @@ export function createApi({
     getToken,
     refreshAccessToken,
     onUnauthorized,
+    prepareRetry,
 }: ApiConfig): AxiosInstance {
     const api = axios.create({
         baseURL,
@@ -46,6 +48,7 @@ export function createApi({
                     const accessToken = await refreshPromise;
                     if (accessToken) {
                         originalRequest.headers.set("Authorization", `Bearer ${accessToken}`);
+                        prepareRetry?.(originalRequest);
                         return api.request(originalRequest);
                     }
                 } catch {

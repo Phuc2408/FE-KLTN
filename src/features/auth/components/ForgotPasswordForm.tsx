@@ -7,7 +7,6 @@ import { authService } from "../services/auth.service";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StatusMessage } from "@/components/ui/StatusMessage";
-import { MOCK_MODE } from "@/lib/capabilities";
 
 const errorMessage = (error: unknown) =>
     typeof error === "object" && error && "message" in error
@@ -46,9 +45,9 @@ export default function ForgotPasswordForm() {
                 <StatusMessage type={status.type} text={status.text} />
                 <Button type="submit" size="lg" fullWidth loading={loading}>Send reset link</Button>
             </form>
-            {MOCK_MODE && resetUrl && (
+            {resetUrl && (
                 <Link href={resetUrl} className="mt-4 block rounded-lg border border-warn-line bg-warn-soft p-3 text-center text-sm font-semibold text-warn-ink">
-                    Open mock reset link
+                    Open development reset link
                 </Link>
             )}
             <Link href="/auth/login" className="mt-6 flex items-center justify-center gap-2 text-sm font-medium text-brand">

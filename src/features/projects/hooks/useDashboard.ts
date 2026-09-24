@@ -1,37 +1,49 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api-instance';
-import { SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
+import { getRefreshToken } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { IUserProfileRes } from '@/types/user.type';
+import { authService } from '@/features/auth/services/auth.service';
 import { projectService } from '../services/project.service';
-import { IProject, ProjectStatus } from '../types/project.type';
+import { IProject, ProjectStatus, ProjectView } from '../types/project.type';
 
-export const useDashboard = () => {
+export const useDashboard = (view: ProjectView = 'all', search = '') => {
     const [projects, setProjects] = useState<IProject[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const requestIdRef = useRef(0);
 
     const router = useRouter();
     const { setLogout, setUser } = useAuthStore();
 
     const fetchProjects = useCallback(async () => {
+        const requestId = ++requestIdRef.current;
         try {
             setLoading(true);
             setError(null);
-            const res = await projectService.getAll();
-            setProjects(res.projects ?? []);
+            const res = await projectService.getAll(view, search);
+            if (requestId === requestIdRef.current) {
+                setProjects(res.projects ?? []);
+            }
         } catch (err) {
             console.error("Fetch error:", err);
-            setError("Không tải được danh sách dự án.");
+            if (requestId === requestIdRef.current) {
+                setError("Không tải được danh sách dự án.");
+            }
         } finally {
-            setLoading(false);
+            if (requestId === requestIdRef.current) {
+                setLoading(false);
+            }
         }
-    }, []);
+    }, [search, view]);
 
-    useEffect(() => { fetchProjects(); }, [fetchProjects]);
+    useEffect(() => {
+        const timeoutId = window.setTimeout(() => void fetchProjects(), 250);
+        return () => window.clearTimeout(timeoutId);
+    }, [fetchProjects]);
 
     // Hydrate the signed-in user so the header can show a real name/avatar.
     useEffect(() => {
@@ -64,16 +76,7 @@ export const useDashboard = () => {
         }
     };
 
-    /**
-     * Deleting a project needs `DELETE /projects/:projectId/project`, which the
-     * gateway does not implement yet — its `DELETE /projects/:nodeId` is
-     * node-scoped and would not remove the project record.
-     */
     const handleDeleteProject = async (id: string) => {
-        if (!SUPPORTS_PROPOSED_ENDPOINTS) {
-            return;
-        }
-
         const project = projects.find((item) => item.id === id);
         if (!window.confirm(`Xoá dự án "${project?.title ?? ''}"? Thao tác này không hoàn tác được.`)) {
             return;
@@ -91,7 +94,7 @@ export const useDashboard = () => {
     };
 
     const handleRenameProject = async (id: string, title: string) => {
-        if (!SUPPORTS_PROPOSED_ENDPOINTS || !title.trim()) {
+        if (!title.trim()) {
             return;
         }
 
@@ -109,10 +112,6 @@ export const useDashboard = () => {
     };
 
     const handleCloneProject = async (id: string) => {
-        if (!SUPPORTS_PROPOSED_ENDPOINTS) {
-            return;
-        }
-
         try {
             await projectService.clone(id);
             await fetchProjects();
@@ -122,10 +121,6 @@ export const useDashboard = () => {
     };
 
     const handleSetProjectStatus = async (id: string, status: ProjectStatus) => {
-        if (!SUPPORTS_PROPOSED_ENDPOINTS) {
-            return;
-        }
-
         const snapshot = projects;
         setProjects((current) => current.map((project) =>
             project.id === id ? { ...project, status } : project
@@ -139,9 +134,16 @@ export const useDashboard = () => {
         }
     };
 
-    const handleSignOut = () => {
-        setLogout();
-        router.push("/auth/login");
+    const handleSignOut = async () => {
+        const refreshToken = getRefreshToken();
+        try {
+            if (refreshToken) await authService.logout(refreshToken);
+        } catch (error) {
+            console.error('Logout request failed:', error);
+        } finally {
+            setLogout();
+            router.push("/auth/login");
+        }
     };
 
     return {

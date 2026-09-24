@@ -1,95 +1,128 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { editorService } from '../services/editor.service';
+import type { PdfPreviewResource } from '../types/editor.type';
 import { parseLatexLog } from '../utils/parseLatexLog';
 
-const addCacheBuster = (url: string) => {
-    // Blob/data URLs must be used verbatim or they stop resolving.
-    if (url.startsWith('blob:') || url.startsWith('data:')) {
-        return url;
-    }
+const POLL_INTERVAL_MS = 750;
+const MAX_POLL_ATTEMPTS = 60;
 
-    const separator = url.includes('?') ? '&' : '?';
-    return `${url}${separator}t=${Date.now()}`;
-};
-
-const getRawUrl = (url: string | null) => {
-    if (!url) {
-        return null;
-    }
-
-    return url.split('?t=')[0];
-};
+const errorMessage = (error: unknown) =>
+    typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message?: unknown }).message || 'Lỗi không xác định')
+        : String(error);
 
 export type CompileStatus = 'idle' | 'compiling' | 'success' | 'error';
 
-export function useCompiler(projectId: string, mainNodeId: string | null, initialPdfUrl: string | null) {
+export function useCompiler(
+    projectId: string,
+    mainNodeId: string | null,
+    initialPdfUrl: string | null
+) {
     const [pdfUrl, setPdfUrl] = useState<string | null>(null);
     const [isCompiling, setIsCompiling] = useState(false);
     const [status, setStatus] = useState<CompileStatus>('idle');
     const [rawLog, setRawLog] = useState('');
+    const ownedPdfUrlRef = useRef<string | null>(null);
+    const previewRequestRef = useRef(0);
+    const compileRequestRef = useRef(0);
+
+    const replacePdf = useCallback((resource: PdfPreviewResource | null) => {
+        if (ownedPdfUrlRef.current) {
+            URL.revokeObjectURL(ownedPdfUrlRef.current);
+        }
+
+        ownedPdfUrlRef.current = resource?.revoke ? resource.url : null;
+        setPdfUrl(resource?.url ?? null);
+    }, []);
 
     useEffect(() => {
-        setPdfUrl(initialPdfUrl ? addCacheBuster(initialPdfUrl) : null);
-    }, [initialPdfUrl]);
+        const requestId = ++previewRequestRef.current;
+
+        if (!initialPdfUrl) {
+            replacePdf(null);
+            return;
+        }
+
+        void editorService.getPdfPreviewResource(initialPdfUrl)
+            .then((resource) => {
+                if (previewRequestRef.current !== requestId) {
+                    if (resource.revoke) URL.revokeObjectURL(resource.url);
+                    return;
+                }
+                replacePdf(resource);
+            })
+            .catch((error) => {
+                console.error('Failed to load the latest compiled PDF:', error);
+            });
+    }, [initialPdfUrl, replacePdf]);
+
+    useEffect(() => () => {
+        previewRequestRef.current += 1;
+        compileRequestRef.current += 1;
+        if (ownedPdfUrlRef.current) {
+            URL.revokeObjectURL(ownedPdfUrlRef.current);
+        }
+    }, []);
 
     const logEntries = useMemo(() => parseLatexLog(rawLog), [rawLog]);
 
     const handleCompile = async () => {
-        if (!projectId || !mainNodeId) {
-            return;
-        }
+        if (!projectId || !mainNodeId) return;
 
         setIsCompiling(true);
         setStatus('compiling');
         setRawLog('');
-
-        const hadPdfBeforeCompile = Boolean(pdfUrl);
-        const previousRawPdfUrl = getRawUrl(pdfUrl);
-        let settled = false;
+        previewRequestRef.current += 1;
+        const requestId = ++compileRequestRef.current;
 
         try {
-            await editorService.compileProject(projectId);
+            const queued = await editorService.compileProject(projectId);
+            if (requestId !== compileRequestRef.current) return;
 
-            const pollIntervals = [500, 700, 900, 1200, 1200, 1500, 1500, 1500, 1800, 1800];
+            for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
+                if (attempt > 0) {
+                    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+                }
+                if (requestId !== compileRequestRef.current) return;
 
-            for (let index = 0; index < pollIntervals.length; index += 1) {
-                await new Promise((resolve) => setTimeout(resolve, pollIntervals[index]));
-                const file = await editorService.getFileContent(mainNodeId);
+                const job = await editorService.getCompileJob(projectId, queued.jobId);
+                if (requestId !== compileRequestRef.current) return;
 
-                if (file.lastError) {
-                    // The compile failed: surface the log instead of swallowing it.
-                    setRawLog(file.lastError);
+                if (job.status === 'failed' || job.status === 'cancelled') {
+                    setRawLog(job.log || job.errorCode || 'Biên dịch thất bại nhưng máy chủ không trả về log.');
                     setStatus('error');
-                    settled = true;
-                    break;
+                    return;
                 }
 
-                if (file.pdfUrl) {
-                    const isNewPdf = !hadPdfBeforeCompile || file.pdfUrl !== previousRawPdfUrl;
-
-                    if (isNewPdf || index >= 2) {
-                        setPdfUrl(addCacheBuster(file.pdfUrl));
-                        setStatus('success');
-                        settled = true;
-                        break;
+                if (job.status === 'succeeded') {
+                    const pdfPath = job.pdfUrl ||
+                        `/projects/${projectId}/compilations/${queued.jobId}/pdf`;
+                    const resource = await editorService.getPdfPreviewResource(pdfPath);
+                    if (requestId !== compileRequestRef.current) {
+                        if (resource.revoke) URL.revokeObjectURL(resource.url);
+                        return;
                     }
+                    replacePdf(resource);
+                    setStatus('success');
+                    return;
                 }
             }
 
-            if (!settled) {
-                setStatus('error');
-                setRawLog(
-                    'Quá thời gian chờ biên dịch.\nMáy chủ chưa trả về PDF sau nhiều lần thử. Hãy thử biên dịch lại.'
-                );
-            }
+            setStatus('error');
+            setRawLog(
+                'Quá thời gian chờ biên dịch.\nMáy chủ chưa hoàn tất tác vụ sau 45 giây. Hãy thử lại.'
+            );
         } catch (error) {
+            if (requestId !== compileRequestRef.current) return;
             console.error('Compile request failed:', error);
             setStatus('error');
             setRawLog(
-                `Không gửi được yêu cầu biên dịch.\n${error instanceof Error ? error.message : String(error)}`
+                `Không gửi được yêu cầu biên dịch.\n${errorMessage(error)}`
             );
         } finally {
-            setIsCompiling(false);
+            if (requestId === compileRequestRef.current) {
+                setIsCompiling(false);
+            }
         }
     };
 

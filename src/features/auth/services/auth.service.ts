@@ -23,4 +23,7 @@ export const authService = {
 
     resetPassword: (data: IResetPasswordRequest) =>
         clientApi.post<IResetPasswordRequest, IMessageResponse>("/auth/reset-password", data),
+
+    logout: (refreshToken: string) =>
+        clientApi.post<{ refreshToken: string }, void>("/auth/logout", { refreshToken }),
 };

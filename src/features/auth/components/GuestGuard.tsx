@@ -1,20 +1,27 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { hasSession } from "@/lib/auth/session";
 
+const subscribeToSession = (onChange: () => void) => {
+    window.addEventListener("auth-session-change", onChange);
+    window.addEventListener("storage", onChange);
+    return () => {
+        window.removeEventListener("auth-session-change", onChange);
+        window.removeEventListener("storage", onChange);
+    };
+};
+
 export function GuestGuard({ children }: { children: ReactNode }) {
     const router = useRouter();
-    const [ready, setReady] = useState(false);
+    const sessionExists = useSyncExternalStore(subscribeToSession, hasSession, () => true);
 
     useEffect(() => {
-        if (hasSession()) {
+        if (sessionExists) {
             router.replace("/dashboard");
-        } else {
-            setReady(true);
         }
-    }, [router]);
+    }, [router, sessionExists]);
 
-    return ready ? children : <div className="h-80" aria-hidden />;
+    return sessionExists ? <div className="h-80" aria-hidden /> : children;
 }

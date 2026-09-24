@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
-import { MOCK_MODE, SHARING_ENABLED, SUPPORTS_PROPOSED_ENDPOINTS } from '@/lib/capabilities';
+import { MOCK_MODE, SHARING_ENABLED, SUPPORTS_PROJECT_ACTIONS } from '@/lib/capabilities';
 import { projectPermissions } from '@/lib/permissions';
 import { projectService } from '@/features/projects/services/project.service';
 import { ShareProjectDialog } from '@/features/sharing';
@@ -181,7 +181,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const loadSelectedContent = async () => {
             if (selectedNode.type === 'file') {
                 try {
-                    const file = await editorService.getFileContent(selectedNode.id);
+                    const file = await editorService.getFileContent(projectId, selectedNode.id);
                     if (!isActive) {
                         return;
                     }
@@ -203,7 +203,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
                 if (!uploadedAssetPreviewMapRef.current[selectedNode.id]) {
                     try {
-                        const fetchedPreviewUrl = await editorService.getAssetBlobPreviewUrl(selectedNode.id);
+                        const fetchedPreviewUrl = await editorService.getAssetBlobPreviewUrl(
+                            projectId,
+                            selectedNode.id
+                        );
 
                         if (!isActive) {
                             URL.revokeObjectURL(fetchedPreviewUrl);
@@ -242,7 +245,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         return () => {
             isActive = false;
         };
-    }, [selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates]);
+    }, [projectId, selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates]);
 
     useEffect(() => {
         return () => {
@@ -276,10 +279,14 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             }
         } else if (currentFile && currentCode !== currentFile.content) {
             try {
-                await editorService.updateFileContent(currentFile.nodeId, currentCode);
+                await editorService.updateFileContent(
+                    projectId,
+                    currentFile.nodeId,
+                    currentCode
+                );
 
                 for (let attempt = 0; attempt < 5; attempt += 1) {
-                    const latestFile = await editorService.getFileContent(currentFile.nodeId);
+                    const latestFile = await editorService.getFileContent(projectId, currentFile.nodeId);
                     if (latestFile.content === currentCode) {
                         break;
                     }
@@ -293,7 +300,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
         setPreviewTab('pdf');
         await compileRef.current();
-    }, [canEditProject]);
+    }, [canEditProject, projectId]);
 
     const handleUploadAsset = useCallback(async (file: File) => {
         if (!projectId || !canEditProject) {
@@ -338,7 +345,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 replaceSharedText(currentCollaboration.binding.text, currentCode, finalLatex);
                 await currentCollaboration.flush();
             } else if (targetNodeId) {
-                await editorService.updateFileContent(targetNodeId, finalLatex);
+                await editorService.updateFileContent(projectId, targetNodeId, finalLatex);
                 setEditedCode(finalLatex);
             }
 
@@ -382,12 +389,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
         if (!canEditProject) return;
         try {
-            await editorService.renameNode(nodeId, newName);
+            await editorService.renameNode(projectId, nodeId, newName);
             await refreshProject();
         } catch (error) {
             console.error('Rename node failed:', error);
         }
-    }, [canEditProject, refreshProject]);
+    }, [canEditProject, projectId, refreshProject]);
 
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
@@ -397,7 +404,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
 
         try {
-            await editorService.deleteNode(node.id);
+            await editorService.deleteNode(projectId, node.id);
 
             if (node.id === selectedNodeIdRef.current) {
                 setSelectedNodeId(null);
@@ -409,7 +416,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         } catch (error) {
             console.error('Delete node failed:', error);
         }
-    }, [canEditProject, refreshProject]);
+    }, [canEditProject, projectId, refreshProject]);
 
     const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
@@ -508,14 +515,18 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
         const timeoutId = setTimeout(async () => {
             try {
-                await editorService.updateFileContent(selectedFile.nodeId, editedCode);
+                await editorService.updateFileContent(
+                    projectId,
+                    selectedFile.nodeId,
+                    editedCode
+                );
             } catch (error) {
                 console.error('Auto-save failed:', error);
             }
         }, 1000);
 
         return () => clearTimeout(timeoutId);
-    }, [collaboration.enabled, editedCode, selectedFile]);
+    }, [collaboration.enabled, editedCode, projectId, selectedFile]);
 
     if (loading) {
         return (
@@ -557,7 +568,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                         collaboration.status === 'syncing'
                     )
                 }
-                canRenameProject={SUPPORTS_PROPOSED_ENDPOINTS && permissions.canRenameOrDeleteProject}
+                canRenameProject={SUPPORTS_PROJECT_ACTIONS && permissions.canRenameOrDeleteProject}
                 onRenameProject={handleRenameProject}
                 canOpenSharing={SHARING_ENABLED}
                 onOpenSharing={handleOpenSharing}
@@ -576,7 +587,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onSelectNode={handleSelectNode}
                     onSelectOutline={handleSelectOutline}
                     mainNodeId={mainNodeId}
-                    canSetMainEntry={SUPPORTS_PROPOSED_ENDPOINTS && canEditProject}
+                    canSetMainEntry={SUPPORTS_PROJECT_ACTIONS && canEditProject}
                     canManageNodes={canEditProject && (!collaboration.enabled || collaboration.canEdit)}
                     onSetMainEntry={handleSetMainEntry}
                     onCreateNode={handleCreateNode}

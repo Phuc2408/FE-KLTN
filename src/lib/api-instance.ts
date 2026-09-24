@@ -27,6 +27,14 @@ export const clientApi = createApi({
     baseURL: clientBaseUrl,
     getToken: getAccessToken,
     refreshAccessToken,
+    prepareRetry: (request) => {
+        if (request.url !== "/auth/logout") return;
+
+        const refreshToken = getRefreshToken();
+        if (refreshToken) {
+            request.data = JSON.stringify({ refreshToken });
+        }
+    },
     onUnauthorized: () => {
         if (typeof window === "undefined") return;
 

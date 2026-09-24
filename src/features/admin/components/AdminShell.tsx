@@ -7,9 +7,10 @@ import { ArrowLeft, LayoutDashboard, Loader2, LogOut, ShieldCheck } from "lucide
 import { Logo } from "@/components/Logo";
 import { clientApi } from "@/lib/api-instance";
 import { getInitials } from "@/lib/format";
-import { hasSession } from "@/lib/auth/session";
+import { getRefreshToken, hasSession } from "@/lib/auth/session";
 import { canAccessAdmin } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { authService } from "@/features/auth/services/auth.service";
 import type { IUser } from "@/types/base.type";
 import type { IUserProfileRes } from "@/types/user.type";
 
@@ -75,9 +76,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
 
     const name = [user.first_name, user.last_name].filter(Boolean).join(" ");
-    const signOut = () => {
-        setLogout();
-        router.push("/auth/login");
+    const signOut = async () => {
+        const refreshToken = getRefreshToken();
+        try {
+            if (refreshToken) await authService.logout(refreshToken);
+        } catch (error) {
+            console.error("Logout request failed:", error);
+        } finally {
+            setLogout();
+            router.push("/auth/login");
+        }
     };
 
     return (
@@ -119,7 +127,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                         <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-soft-ink">
                             {getInitials(user.first_name, user.last_name)}
                         </span>
-                        <button type="button" onClick={signOut} title="Đăng xuất" aria-label="Đăng xuất" className="grid size-9 cursor-pointer place-items-center rounded text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink">
+                        <button type="button" onClick={() => void signOut()} title="Đăng xuất" aria-label="Đăng xuất" className="grid size-9 cursor-pointer place-items-center rounded text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink">
                             <LogOut className="size-[18px]" aria-hidden />
                         </button>
                     </div>

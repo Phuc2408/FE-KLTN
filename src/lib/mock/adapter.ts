@@ -106,6 +106,10 @@ async function handleAuth({ method, path, body, config }: MockContext) {
         });
     }
 
+    if (method === "post" && path === "auth/logout") {
+        return ok(config, undefined, 204);
+    }
+
     if (method === "post" && path === "auth/forgot-password") {
         const email = String(body.email ?? "").trim().toLowerCase();
         if (!email) return fail(400, "Email is required.");
@@ -194,17 +198,29 @@ async function handleProjects(context: MockContext) {
         return ok(config, mockStore.createProject(String(body.name ?? "Untitled Document"), user));
     }
 
-    // GET /projects
+    // GET /projects?view=...&search=...
     if (method === "get" && rest.length === 0) {
-        return ok(config, { projects: mockStore.listProjects(user) });
+        const params = (config.params ?? {}) as { view?: string; search?: string };
+        const term = String(params.search ?? "").trim().toLowerCase();
+        const view = String(params.view ?? "all");
+        const projects = mockStore.listProjects(user).filter((project) => {
+            const status = project.status ?? "active";
+            const matchesView = view === "shared"
+                ? status === "active" && project.access === "shared"
+                : view === "archived" || view === "trashed"
+                    ? status === view
+                    : status === "active";
+            return matchesView && (!term || project.title.toLowerCase().includes(term));
+        });
+        return ok(config, { projects });
     }
 
-    // POST /projects/nodes
-    if (method === "post" && rest[0] === "nodes") {
+    // POST /projects/:projectId/nodes
+    if (method === "post" && rest[0] && rest[1] === "nodes" && rest.length === 2) {
         return ok(
             config,
             mockStore.createNode(
-                String(body.projectId ?? ""),
+                rest[0],
                 String(body.name ?? "untitled.tex"),
                 String(body.type ?? "file"),
                 body.parentId ? String(body.parentId) : undefined
@@ -212,16 +228,15 @@ async function handleProjects(context: MockContext) {
         );
     }
 
-    // POST /projects/compile
-    if (method === "post" && rest[0] === "compile") {
-        return ok(config, mockStore.compile(String(body.projectId ?? "")));
+    // POST /projects/:projectId/compilations
+    if (method === "post" && rest[0] && rest[1] === "compilations" && rest.length === 2) {
+        return ok(config, mockStore.compile(rest[0]), 202);
     }
 
-    // POST /projects/assets  (multipart)
-    if (method === "post" && rest[0] === "assets") {
+    // POST /projects/:projectId/assets  (multipart)
+    if (method === "post" && rest[0] && rest[1] === "assets" && rest.length === 2) {
         const form = config.data as FormData;
         const file = form.get("file") as File | null;
-        const projectId = String(form.get("projectId") ?? "");
         const parentId = form.get("parentId") ? String(form.get("parentId")) : undefined;
 
         if (!file) {
@@ -229,27 +244,32 @@ async function handleProjects(context: MockContext) {
         }
 
         const dataUrl = await fileToDataUrl(file);
-        return ok(config, mockStore.uploadAsset(projectId, file.name, file.type, dataUrl, parentId));
+        return ok(config, mockStore.uploadAsset(rest[0], file.name, file.type, dataUrl, parentId));
     }
 
-    // GET /projects/assets/:nodeId
-    if (method === "get" && rest[0] === "assets" && rest[1]) {
-        const asset = mockStore.getAsset(rest[1]);
+    // GET /projects/:projectId/assets/:nodeId
+    if (method === "get" && rest[1] === "assets" && rest[2]) {
+        const asset = mockStore.getAsset(rest[2]);
         return ok(config, asset);
     }
 
-    // PATCH /projects/rename
-    if (method === "patch" && rest[0] === "rename") {
-        return ok(config, mockStore.renameNode(String(body.nodeId ?? ""), String(body.newName ?? "")));
+    // PATCH|DELETE /projects/:projectId/nodes/:nodeId
+    if (rest[1] === "nodes" && rest[2]) {
+        if (method === "patch") {
+            return ok(config, mockStore.renameNode(rest[2], String(body.newName ?? "")));
+        }
+        if (method === "delete") {
+            return ok(config, mockStore.deleteNode(rest[2]));
+        }
     }
 
-    // GET|PATCH /projects/file/:nodeId
-    if (rest[0] === "file" && rest[1]) {
+    // GET|PATCH /projects/:projectId/files/:nodeId
+    if (rest[1] === "files" && rest[2]) {
         if (method === "get") {
-            return ok(config, mockStore.getFileContent(rest[1]));
+            return ok(config, mockStore.getFileContent(rest[2]));
         }
         if (method === "patch") {
-            return ok(config, mockStore.updateFileContent(rest[1], String(body.content ?? "")));
+            return ok(config, mockStore.updateFileContent(rest[2], String(body.content ?? "")));
         }
     }
 
@@ -258,7 +278,6 @@ async function handleProjects(context: MockContext) {
         return ok(config, mockStore.getTree(rest[0]));
     }
 
-    // --- Proposed endpoints: not implemented by the gateway yet -------------
     // PATCH /projects/:projectId/title
     if (method === "patch" && rest[1] === "title") {
         return ok(config, mockStore.renameProject(rest[0], String(body.title ?? "")));
@@ -327,12 +346,6 @@ async function handleProjects(context: MockContext) {
         return ok(config, mockStore.cloneProject(rest[0], user));
     }
 
-    // DELETE /projects/:projectId/project
-    if (method === "delete" && rest[1] === "project") {
-        return ok(config, mockStore.deleteProject(rest[0]));
-    }
-    // -----------------------------------------------------------------------
-
     // GET /projects/:projectId
     if (method === "get" && rest.length === 1) {
         const project = mockStore.getProject(rest[0], user);
@@ -352,9 +365,9 @@ async function handleProjects(context: MockContext) {
         });
     }
 
-    // DELETE /projects/:nodeId  (node-scoped, matching the current gateway)
+    // DELETE /projects/:projectId
     if (method === "delete" && rest.length === 1) {
-        return ok(config, mockStore.deleteNode(rest[0]));
+        return ok(config, mockStore.deleteProject(rest[0]));
     }
 
     return null;

@@ -15,7 +15,7 @@ export interface ProjectDetailResponse {
     rootNodeId: string;
     createdAt: string;
     updatedAt: string;
-    /** Chosen compile entry point. Proposed field — empty against the current gateway. */
+    /** Chosen compile entry point. */
     mainNodeId?: string;
     currentUserRole?: ProjectRole;
     ownerName?: string;
@@ -48,13 +48,33 @@ export interface FileContentResponse {
     content: string;
     pdfUrl: string;
     lastError: string;
+    revision?: number;
 }
 
 // ===== Compile =====
 
 export interface CompileResponse {
     jobId: string;
-    status: 'Queued' | string;
+    status: 'Queued';
+}
+
+export type CompileJobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface CompileJobResponse {
+    jobId: string;
+    projectId: string;
+    sourceRevision?: number;
+    status: CompileJobStatus;
+    pdfUrl?: string;
+    log?: string;
+    errorCode?: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface PdfPreviewResource {
+    url: string;
+    revoke: boolean;
 }
 
 export interface UploadAssetResponse {

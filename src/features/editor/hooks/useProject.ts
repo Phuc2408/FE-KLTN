@@ -43,7 +43,7 @@ export function useProject(projectId: string) {
 
             if (mainNode) {
                 setMainNodeId(mainNode.id);
-                const file = await editorService.getFileContent(mainNode.id);
+                const file = await editorService.getFileContent(projectId, mainNode.id);
                 setMainFile(file);
             } else {
                 setMainNodeId(null);

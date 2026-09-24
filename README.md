@@ -96,14 +96,16 @@ Required gateway contract:
 
 ```http
 POST  /api/auth/refresh
+POST  /api/auth/logout
 POST  /api/auth/forgot-password
 POST  /api/auth/reset-password
 GET   /api/users/profile
 PATCH /api/users/profile
 ```
 
-Refresh accepts `{ "refreshToken": "..." }` and returns
-`{ "accessToken": "...", "refreshToken": "<optional rotated token>" }`.
+Refresh accepts `{ "refreshToken": "..." }` and returns a rotated access and
+refresh token pair. Logout sends the current refresh token so the backend can
+revoke the server-side session before the browser clears local credentials.
 Forgot password accepts `{ "email": "..." }` and must always return the same
 generic response, whether or not the account exists. Reset accepts a one-time
 token plus the new password. Profile update currently accepts `firstName` and
@@ -114,12 +116,8 @@ body-based token contract remains available for the current mock/gateway setup.
 
 ## Project sharing and invitations
 
-Sharing is enabled automatically in browser mock mode. Enable it against a real
-gateway only after the endpoints below are available:
-
-```env
-NEXT_PUBLIC_SHARING_ENABLED=true
-```
+Sharing is enabled in both mock and real-backend modes because the v1 member and
+invitation endpoints are implemented by the project service.
 
 The browser still talks only to the gateway. It never writes memberships to
 MongoDB or grants a Yjs permission itself. The gateway must derive the signed-in
