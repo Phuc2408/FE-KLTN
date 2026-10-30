@@ -2,11 +2,8 @@ export type ResearchModule =
     | 'overview'
     | 'review'
     | 'ai'
-    | 'plagiarism'
     | 'guideline'
-    | 'references'
-    | 'report'
-    | 'figures';
+    | 'references';
 
 export type AnalysisStatus = 'idle' | 'running' | 'complete' | 'error';
 export type FindingSeverity = 'info' | 'warning' | 'critical';

@@ -34,7 +34,6 @@ interface PreviewPaneProps {
     onJumpToLine: (line: number) => void;
     onApplySuggestion: (sentence: AiSentence) => void;
     onApplyReplacement: (original: string, replacement: string) => boolean;
-    onInsertFigure: (file: File) => Promise<void>;
 }
 
 /** Memoised so typing in the editor does not re-render the PDF/assistant panel. */
@@ -59,7 +58,6 @@ function PreviewPane({
     onJumpToLine,
     onApplySuggestion,
     onApplyReplacement,
-    onInsertFigure,
 }: PreviewPaneProps) {
     const highRiskCount =
         aiResult?.sentences.filter((sentence) => sentence.level === 'high').length ?? 0;
@@ -140,7 +138,6 @@ function PreviewPane({
                         onJumpToLine={onJumpToLine}
                         onApplyAiSuggestion={onApplySuggestion}
                         onApplyReplacement={onApplyReplacement}
-                        onInsertFigure={onInsertFigure}
                     />
                 </div>
             )}

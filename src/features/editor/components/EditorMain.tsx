@@ -707,7 +707,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onJumpToLine={handleJumpToLine}
                     onApplySuggestion={handleApplySuggestion}
                     onApplyReplacement={handleApplyReplacement}
-                    onInsertFigure={handleUploadAsset}
                 />
             </div>
             <ShareProjectDialog

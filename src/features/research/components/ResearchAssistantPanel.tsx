@@ -2,13 +2,10 @@
 
 import { useCallback, useState } from 'react';
 import {
-    BarChart3,
     BookCheck,
     ClipboardCheck,
     FileCheck2,
-    Fingerprint,
     LayoutDashboard,
-    Shapes,
     Sparkles,
     TriangleAlert,
 } from 'lucide-react';
@@ -16,12 +13,9 @@ import { cn } from '@/lib/cn';
 import AiDetectorPanel from '@/features/ai/components/AiDetectorPanel';
 import { AiDetectionResult, AiSentence } from '@/features/ai/types/ai.type';
 import { useResearchAssistant } from '../hooks/useResearchAssistant';
-import { FigureDraft, GuidelineInput, ResearchModule } from '../types/research.type';
-import FigurePanel from './FigurePanel';
+import { GuidelineInput, ResearchModule } from '../types/research.type';
 import GuidelinePanel from './GuidelinePanel';
-import PlagiarismPanel from './PlagiarismPanel';
 import ReferencePanel from './ReferencePanel';
-import ReportPanel from './ReportPanel';
 import ResearchOverview from './ResearchOverview';
 import ReviewPanel from './ReviewPanel';
 
@@ -29,11 +23,8 @@ const navigation: Array<{ id: ResearchModule; label: string; icon: typeof Layout
     { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
     { id: 'review', label: 'Review', icon: ClipboardCheck },
     { id: 'ai', label: 'AI', icon: Sparkles },
-    { id: 'plagiarism', label: 'Đạo văn', icon: Fingerprint },
     { id: 'guideline', label: 'Guideline', icon: FileCheck2 },
     { id: 'references', label: 'Reference', icon: BookCheck },
-    { id: 'report', label: 'Báo cáo', icon: BarChart3 },
-    { id: 'figures', label: 'Hình', icon: Shapes },
 ];
 
 const ignoreFailure = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
@@ -51,7 +42,6 @@ interface ResearchAssistantPanelProps {
     onJumpToLine: (line: number) => void;
     onApplyAiSuggestion: (sentence: AiSentence) => void;
     onApplyReplacement: (original: string, replacement: string) => boolean;
-    onInsertFigure: (file: File) => Promise<void>;
 }
 
 export default function ResearchAssistantPanel({
@@ -67,7 +57,6 @@ export default function ResearchAssistantPanel({
     onJumpToLine,
     onApplyAiSuggestion,
     onApplyReplacement,
-    onInsertFigure,
 }: ResearchAssistantPanelProps) {
     const [activeModule, setActiveModule] = useState<ResearchModule>('overview');
     const [guidelineInput, setGuidelineInput] = useState<GuidelineInput | null>(null);
@@ -83,7 +72,6 @@ export default function ResearchAssistantPanel({
         try {
             const tasks: Array<Promise<unknown>> = [
                 ignoreFailure(assistant.runReview()),
-                ignoreFailure(assistant.runPlagiarism()),
                 ignoreFailure(assistant.runReferences()),
                 ignoreFailure(Promise.resolve(onScanDocument())),
             ];
@@ -92,7 +80,7 @@ export default function ResearchAssistantPanel({
             }
 
             await Promise.all(tasks);
-            setActiveModule('report');
+            setActiveModule('overview');
         } finally {
             setIsRunningAll(false);
         }
@@ -127,14 +115,6 @@ export default function ResearchAssistantPanel({
                         onApplySuggestion={onApplyAiSuggestion}
                     />
                 );
-            case 'plagiarism':
-                return (
-                    <PlagiarismPanel
-                        state={assistant.plagiarism}
-                        onRun={() => run(assistant.runPlagiarism)}
-                        onJumpToLine={onJumpToLine}
-                    />
-                );
             case 'guideline':
                 return (
                     <GuidelinePanel
@@ -152,35 +132,11 @@ export default function ResearchAssistantPanel({
                         onJumpToLine={onJumpToLine}
                     />
                 );
-            case 'report':
-                return (
-                    <ReportPanel
-                        review={assistant.review}
-                        aiResult={aiResult}
-                        plagiarism={assistant.plagiarism}
-                        guideline={assistant.guideline}
-                        references={assistant.references}
-                        isRunningAll={isRunningAll}
-                        onRunAll={() => void handleRunAll()}
-                        onJumpToLine={onJumpToLine}
-                    />
-                );
-            case 'figures':
-                return (
-                    <FigurePanel
-                        state={assistant.figure}
-                        onGenerate={(prompt: string, options: Pick<FigureDraft, 'layout' | 'palette'>) =>
-                            run(() => assistant.generateFigure(prompt, options))
-                        }
-                        onInsert={onInsertFigure}
-                    />
-                );
             default:
                 return (
                     <ResearchOverview
                         filename={filename}
                         review={assistant.review}
-                        plagiarism={assistant.plagiarism}
                         guideline={assistant.guideline}
                         references={assistant.references}
                         aiResult={aiResult}

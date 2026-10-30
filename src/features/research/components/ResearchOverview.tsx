@@ -2,8 +2,6 @@ import {
     BookCheck,
     ClipboardCheck,
     FileCheck2,
-    FileSearch,
-    Fingerprint,
     Loader2,
     Play,
     Sparkles,
@@ -13,7 +11,6 @@ import { AiDetectionResult } from '@/features/ai/types/ai.type';
 import {
     GuidelineResult,
     ModuleState,
-    PlagiarismResult,
     ReferenceResult,
     ResearchModule,
     ReviewResult,
@@ -23,7 +20,6 @@ import { MockNotice } from './ResearchPanelUi';
 interface OverviewProps {
     filename: string;
     review: ModuleState<ReviewResult>;
-    plagiarism: ModuleState<PlagiarismResult>;
     guideline: ModuleState<GuidelineResult>;
     references: ModuleState<ReferenceResult>;
     aiResult: AiDetectionResult | null;
@@ -38,7 +34,6 @@ interface OverviewProps {
 export default function ResearchOverview({
     filename,
     review,
-    plagiarism,
     guideline,
     references,
     aiResult,
@@ -63,13 +58,6 @@ export default function ResearchOverview({
             detail: aiResult ? `${aiResult.overallScore}% nghi ngờ · ${aiResult.sentences.length} câu` : 'Toàn file hoặc đoạn bôi đen',
             status: isAiScanning ? 'running' as const : aiResult ? 'complete' as const : 'idle' as const,
             icon: Sparkles,
-        },
-        {
-            id: 'plagiarism' as const,
-            title: 'Plagiarism',
-            detail: plagiarism.result ? `${plagiarism.result.similarityScore}% tương đồng · ${plagiarism.result.matches.length} match` : 'Similarity và source matches',
-            status: plagiarism.status,
-            icon: Fingerprint,
         },
         {
             id: 'guideline' as const,
@@ -100,7 +88,7 @@ export default function ResearchOverview({
                         </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand-soft-ink">
-                        {completed}/5 xong
+                        {completed}/{modules.length} xong
                     </span>
                 </div>
 
@@ -167,19 +155,6 @@ export default function ResearchOverview({
                     })}
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => onSelectModule('report')}
-                    className="mt-3 flex w-full cursor-pointer items-center gap-3 rounded-xl border border-brand/25 bg-brand-soft/45 p-3 text-left transition-colors hover:bg-brand-soft"
-                >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-brand shadow-soft">
-                        <FileSearch className="size-5" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-[12.5px] font-semibold text-brand-soft-ink">Báo cáo tổng hợp</span>
-                        <span className="mt-0.5 block text-[10.5px] text-ink-muted">Gom kết quả, mức độ nghiêm trọng và export Markdown</span>
-                    </span>
-                </button>
             </div>
         </div>
     );
