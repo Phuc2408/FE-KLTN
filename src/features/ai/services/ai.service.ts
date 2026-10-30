@@ -5,8 +5,9 @@ import { AiDetectRequest, AiDetectionResult } from "../types/ai.type";
 /**
  * Contract for the AI text-detection service.
  *
- * `POST /ai/detect` does not exist on the gateway yet — it is served by the
- * mock adapter today. The request/response shapes here are the contract the
+ * `POST /ai/detect` does not exist on the gateway yet — it is listed in
+ * `PENDING_ENDPOINTS` (lib/mock/adapter.ts), so the mock answers it even when
+ * the rest of the app talks to the real backend. The request/response shapes here are the contract the
  * backend should implement; nothing else in the app needs to change when it does.
  */
 export const aiService = {

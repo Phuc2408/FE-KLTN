@@ -1,9 +1,12 @@
-import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import axios, { type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { mockDelay } from "./config";
 import { mockStore } from "./store";
 import { detectAiText } from "./ai";
 import { getMockUser, setMockUser, setMockUserFromEmail } from "./identity";
 import { mockAdminStore } from "./admin-store";
+import { conferenceStore } from "./conference-store";
+import { fileVault } from "./file-vault";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 /**
  * An axios adapter that answers requests from the in-memory mock store.
@@ -19,8 +22,15 @@ interface MockContext {
     config: InternalAxiosRequestConfig;
 }
 
+/**
+ * Responses are copies, as they would be after a trip over the network. The
+ * stores hand out their live objects; passing those straight to React let a
+ * later store mutation change component state behind React's back.
+ */
+const detach = (data: unknown) => (data instanceof Blob ? data : structuredClone(data));
+
 const ok = (config: InternalAxiosRequestConfig, data: unknown, status = 200): AxiosResponse => ({
-    data,
+    data: detach(data),
     status,
     statusText: "OK",
     headers: {},
@@ -58,11 +68,13 @@ const fileToDataUrl = (file: File) =>
         reader.readAsDataURL(file);
     });
 
+const normalizePath = (config: InternalAxiosRequestConfig) =>
+    (config.url ?? "").split("?")[0].replace(/^\/+|\/+$/g, "");
+
 export const mockAdapter: AxiosAdapter = async (config) => {
     await mockDelay();
 
-    const rawUrl = config.url ?? "";
-    const path = rawUrl.split("?")[0].replace(/^\/+|\/+$/g, "");
+    const path = normalizePath(config);
     const segments = path.split("/").filter(Boolean);
     const method = (config.method ?? "get").toLowerCase();
 
@@ -74,7 +86,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
             (await handleProjects(context)) ??
             (await handleInvitations(context)) ??
             (await handleAdmin(context)) ??
-            (await handleAi(context));
+            (await handleAi(context)) ??
+            (await handleConferences(context));
 
         if (response) {
             return response;
@@ -86,10 +99,28 @@ export const mockAdapter: AxiosAdapter = async (config) => {
             return Promise.reject(error);
         }
 
-        return fail(400, error instanceof Error ? error.message : "Mock request failed");
+        const status = (error as { status?: number }).status ?? 400;
+        return fail(status, error instanceof Error ? error.message : "Mock request failed");
     }
 
     return fail(404, `No mock handler for ${method.toUpperCase()} /${path}`);
+};
+
+/**
+ * Endpoints the gateway does not serve yet. Outside mock mode they are still
+ * answered by the mock so the demo features keep working; remove an entry once
+ * the backend implements it.
+ */
+const PENDING_ENDPOINTS = [/^post ai\/detect$/, /^[a-z]+ (conferences|papers|notifications)(\/|$)/];
+
+const networkAdapter = axios.getAdapter(axios.defaults.adapter);
+
+/** Real transport for everything except `PENDING_ENDPOINTS`. */
+export const pendingEndpointAdapter: AxiosAdapter = (config) => {
+    const key = `${(config.method ?? "get").toLowerCase()} ${normalizePath(config)}`;
+    return PENDING_ENDPOINTS.some((pattern) => pattern.test(key))
+        ? mockAdapter(config)
+        : networkAdapter(config);
 };
 
 // ---------------------------------------------------------------- auth
@@ -446,6 +477,185 @@ async function handleAi({ method, path, body, config }: MockContext) {
             message: "OK",
             data: detectAiText(String(body.text ?? "")),
         });
+    }
+
+    return null;
+}
+
+// ---------------------------------------------------------- conferences
+
+/**
+ * Conferences are served by the mock even against the real gateway, so the
+ * caller is whoever the app is signed in as, not the mock identity.
+ */
+const conferenceUser = () => useAuthStore.getState().user ?? getMockUser();
+
+const readSettings = (body: Record<string, unknown>) => ({
+    name: String(body.name ?? ""),
+    description: String(body.description ?? ""),
+    website: String(body.website ?? ""),
+    deadline: body.deadline ? String(body.deadline) : null,
+    maxPages: body.maxPages ? Number(body.maxPages) : null,
+    templateId: String(body.templateId ?? "article"),
+    templateName: String(body.templateName ?? ""),
+    templateContent: String(body.templateContent ?? ""),
+});
+
+async function handleConferences({ method, segments, body, config }: MockContext) {
+    const user = conferenceUser();
+    const [root, id, sub, subId, leaf] = segments;
+
+    if (root === "notifications") {
+        if (method === "get" && !id) {
+            return ok(config, { notifications: conferenceStore.listNotifications(user) });
+        }
+        if (method === "post" && id === "read") {
+            const ids = Array.isArray(body.ids) ? body.ids.map(String) : null;
+            return ok(config, conferenceStore.markNotificationsRead(ids, user));
+        }
+        return null;
+    }
+
+    if (root === "conferences") {
+        // GET /conferences/invites/:code · POST /conferences/invites/:code/join
+        if (id === "invites" && sub) {
+            if (method === "get" && !subId) {
+                return ok(config, conferenceStore.getInvite(sub, user));
+            }
+            if (method === "post" && subId === "join") {
+                return ok(config, conferenceStore.joinByInvite(sub, user));
+            }
+            return null;
+        }
+        if (method === "get" && !id) {
+            return ok(config, { conferences: conferenceStore.listConferences(user) });
+        }
+        if (method === "post" && !id) {
+            const memberEmails = Array.isArray(body.memberEmails) ? body.memberEmails.map(String) : [];
+            return ok(config, conferenceStore.createConference({ ...readSettings(body), memberEmails }, user), 201);
+        }
+        if (method === "get" && id && !sub) {
+            return ok(config, conferenceStore.getConference(id, user));
+        }
+        if (method === "patch" && id && !sub) {
+            return ok(config, conferenceStore.updateConference(id, readSettings(body), user));
+        }
+        if (method === "post" && id && sub === "invite-code") {
+            return ok(config, conferenceStore.regenerateInvite(id, user));
+        }
+        if (method === "delete" && id && !sub) {
+            const { removedFileIds } = conferenceStore.deleteConference(id, user);
+            await fileVault.remove(removedFileIds);
+            return ok(config, {});
+        }
+        if (method === "put" && id && sub === "members") {
+            const emails = Array.isArray(body.emails) ? body.emails.map(String) : [];
+            return ok(config, conferenceStore.setMembers(id, emails, user));
+        }
+        if (method === "post" && id && sub === "papers") {
+            return ok(
+                config,
+                conferenceStore.createPaper(
+                    id,
+                    {
+                        projectId: String(body.projectId ?? ""),
+                        title: String(body.title ?? ""),
+                        groupName: String(body.groupName ?? ""),
+                        memberEmails: Array.isArray(body.memberEmails) ? body.memberEmails.map(String) : [],
+                    },
+                    user
+                ),
+                201
+            );
+        }
+        return null;
+    }
+
+    if (root !== "papers" || !id) {
+        return null;
+    }
+
+    // GET /papers/by-project/:projectId
+    if (method === "get" && id === "by-project" && sub) {
+        return ok(config, conferenceStore.getPaperByProject(sub, user));
+    }
+    if (method === "get" && !sub) {
+        return ok(config, conferenceStore.getPaper(id, user));
+    }
+
+    // POST /papers/:paperId/versions  (multipart: pdf, note)
+    if (method === "post" && sub === "versions" && !subId) {
+        const form = config.data as FormData;
+        const file = form.get("pdf") as File | null;
+        if (!file) {
+            return fail(400, "Thiếu file PDF.");
+        }
+
+        const pageCount = Number(form.get("pageCount")) || null;
+        const result = conferenceStore.submitVersion(
+            id,
+            { fileName: file.name || "paper.pdf", size: file.size, pageCount },
+            String(form.get("note") ?? ""),
+            user
+        );
+        await fileVault.put(result.version.id, file);
+        return ok(config, result.paper, 201);
+    }
+
+    // GET /papers/:paperId/versions/:versionId/pdf
+    if (method === "get" && sub === "versions" && subId && leaf === "pdf") {
+        const { paper } = conferenceStore.getPaper(id, user);
+        if (!paper.versions.some((version) => version.id === subId)) {
+            return fail(404, "Không tìm thấy phiên bản.");
+        }
+
+        const blob = await fileVault.get(subId);
+        return blob ? ok(config, blob) : fail(404, "File PDF của phiên bản này không còn trên trình duyệt.");
+    }
+
+    // POST /papers/:paperId/comments  (multipart: fields + images[])
+    if (method === "post" && sub === "comments" && !subId) {
+        const form = config.data as FormData;
+        const images = form.getAll("images").filter((item): item is File => item instanceof File);
+        const comment = conferenceStore.addComment(
+            id,
+            {
+                versionId: String(form.get("versionId") ?? ""),
+                page: Number(form.get("page")),
+                x: Number(form.get("x")),
+                y: Number(form.get("y")),
+                text: String(form.get("text") ?? ""),
+            },
+            images.map((image) => ({ name: image.name || "image", mimeType: image.type, size: image.size })),
+            user
+        );
+        await Promise.all(
+            comment.attachments.map((attachment, index) => fileVault.put(attachment.id, images[index]))
+        );
+        return ok(config, comment, 201);
+    }
+
+    // GET /papers/:paperId/attachments/:attachmentId
+    if (method === "get" && sub === "attachments" && subId) {
+        conferenceStore.getAttachment(id, subId, user);
+        const blob = await fileVault.get(subId);
+        return blob ? ok(config, blob) : fail(404, "Ảnh không còn trên trình duyệt này.");
+    }
+    if (method === "patch" && sub === "comments" && subId) {
+        return ok(config, conferenceStore.setCommentResolved(id, subId, Boolean(body.resolved), user));
+    }
+    if (method === "delete" && sub === "comments" && subId) {
+        const { removedFileIds } = conferenceStore.deleteComment(id, subId, user);
+        await fileVault.remove(removedFileIds);
+        return ok(config, {});
+    }
+
+    if (method === "post" && sub === "review") {
+        const decision = body.decision === "approved" ? "approved" : "changes_requested";
+        return ok(config, conferenceStore.review(id, decision, String(body.note ?? ""), user));
+    }
+    if (method === "post" && sub === "complete") {
+        return ok(config, conferenceStore.completePaper(id, user));
     }
 
     return null;

@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { isMockEnabled } from "./mock/config";
-import { mockAdapter } from "./mock/adapter";
+import { mockAdapter, pendingEndpointAdapter } from "./mock/adapter";
 
 interface ApiConfig {
     baseURL: string;
@@ -22,7 +22,7 @@ export function createApi({
     const api = axios.create({
         baseURL,
         timeout: 20000,
-        ...(isMockEnabled() ? { adapter: mockAdapter } : {}),
+        adapter: isMockEnabled() ? mockAdapter : pendingEndpointAdapter,
     });
 
     api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
