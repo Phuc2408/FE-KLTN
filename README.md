@@ -14,11 +14,27 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:5173](http://localhost:5173) with your browser to see the result (`npm run dev` uses port 5173).
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This project uses `next/font` with Inter and Public Sans, including Vietnamese glyphs.
+
+## Shared backend contracts
+
+Contract review date: 2026-10-30. The shared contract directory is in the sibling
+backend repository, `E:\BE-KLTN\contracts`:
+
+- [Endpoint matrix](../BE-KLTN/contracts/endpoint-matrix.md): actual FE integration and backend availability.
+- [Frontend workflows](../BE-KLTN/contracts/frontend-workflows.md): ZIP import, academic roles, conference review and retained research modules.
+- [Authorization](../BE-KLTN/contracts/authorization.md): project and conference access policies.
+- [Error codes](../BE-KLTN/contracts/error-codes.md): stable backend errors and current mock differences.
+
+The project/file/compile migration is already implemented. Conference APIs and
+`academicRole` are FE/mock additions still awaiting OpenAPI schemas and backend
+implementation. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
+still intercepts `POST /ai/detect` and `/conferences`, `/papers`, `/notifications`;
+other calls use the gateway. Review/Guideline/Reference call local mocks directly.
 
 ## Real-time collaboration
 
@@ -87,7 +103,7 @@ creates unrelated CRDT history and can duplicate content when clients merge.
 
 ## Authentication and profile
 
-`/dashboard`, `/editor/*` and `/profile` are guarded in the client. A failed API
+`/dashboard`, `/editor/*`, `/profile` and `/conferences/*` are guarded in the client. A failed API
 request is retried once after a single shared refresh operation, so concurrent
 401 responses do not create a refresh storm. If refresh fails, only auth tokens
 are cleared and the user returns to sign-in with the original route in `next`.
@@ -113,6 +129,52 @@ token plus the new password. Profile update currently accepts `firstName` and
 
 For production, prefer a Secure, HttpOnly, SameSite refresh-token cookie. The
 body-based token contract remains available for the current mock/gateway setup.
+
+## Conference permissions in mock mode
+
+Profiles have an optional `academicRole` (`student` or `advisor`), separate from
+the application `role` (`user` or `admin`). Creating a conference requires
+`academicRole: "advisor"` or `role: "admin"`; missing academic roles default to
+student permissions. The UI and mock store enforce the same policy.
+
+With `NEXT_PUBLIC_USE_MOCK=true`, sign in as `thay@uit.edu.vn` to test the
+advisor workflow or `admin@ftisu.vn` for administrator access. Other mock
+accounts are students, including existing sessions. The mock sign-in accepts
+any non-empty password (use `123` for the demo accounts). The student demo
+accounts are `sv1@gm.uit.edu.vn` and `sv2@gm.uit.edu.vn`.
+Students join conferences through an email invitation
+or a join link and cannot create conferences. A stored conference owner ID
+alone does not grant advisor powers to a student account.
+
+The real profile service must assign `academicRole` and the backend must enforce
+these permissions when conference endpoints are implemented. Email matching is
+only a fixture for the designated mock account.
+
+## Conference submission and PDF review
+
+The FE supports conference templates, deadline/page limits, email membership,
+join links, project-backed papers, PDF versions, pinned comments with images,
+changes requested, approval, final completion and in-app notifications.
+Metadata is stored in localStorage and PDF/comment images in IndexedDB in mock
+mode. Paper states are `draft`, `submitted`, `changes_requested`, `approved`,
+`completed`. Downloading a PDF and completing a paper are separate operations.
+
+See the shared [workflow contract](../BE-KLTN/contracts/frontend-workflows.md#conference-review-workflow)
+for all 22 endpoint payloads and response shapes. These routes are still
+mock-backed; the backend must enforce project/group access, validate PDF bytes
+and page counts, and define the deadline timezone before replacing the mock.
+
+## Research Assistant scope
+
+Active navigation is **Tổng quan · Review · AI · Guideline · Reference**.
+**Đạo văn**, **Báo cáo**, **Hình** and their overview/run-all actions have been
+removed. Run-all executes Review, AI and Reference plus Guideline if a PDF or
+preset has been selected, then returns to Overview (4 checks in total).
+
+Review/Guideline/Reference use `mockResearchService` directly; AI uses mocked
+`POST /ai/detect`. Analysis reads the open file or selected AI text, not the whole
+project. Guideline only reads PDF metadata; it does not extract the file's rules.
+Reserved research HTTP routes still need backend services and FE wiring.
 
 ## Project sharing and invitations
 
@@ -168,9 +230,19 @@ viewer.
 To exercise the complete flow in mock mode: invite a second email, copy its
 link, sign out, sign in with that exact email (any non-empty password works in
 mock mode), then open the invitation link and accept it. The project appears in
-`Shared with you`.
+**Được chia sẻ với bạn**.
 
 ## Dashboard collections
+
+The **Tạo dự án** menu offers **Dự án trống** and **Nhập từ tệp ZIP** on desktop
+and mobile. ZIP import uses the existing project, tree, node, file and asset
+endpoints, preserving nested folders, text files and binary assets. It removes
+a single wrapping folder and selects the LaTeX document entry point, preferring
+`main.tex`. Archives must contain a `.tex` file and are limited to 20 MB compressed,
+50 MB extracted and 500 files. Invalid paths and conflicting entries are rejected
+before creating a project. Failed imports remove the incomplete project; if
+cleanup fails, the dashboard reports that it remains available for deletion.
+In mock mode, imports also verify browser storage persistence before succeeding.
 
 The dashboard supports active, shared, archived and trashed views. Project
 summaries may include these optional fields:
@@ -184,8 +256,8 @@ summaries may include these optional fields:
 }
 ```
 
-Archive, trash and restore use the following proposed endpoint (implemented by
-the browser mock adapter):
+Archive, trash and restore use the canonical status endpoint, implemented in
+the backend contract and mirrored by the browser mock adapter:
 
 ```http
 PATCH /api/projects/:projectId/status
@@ -221,8 +293,9 @@ an immutable audit entry containing actor, target, action, timestamp and detail.
 ## Tests
 
 Run `npm test`. The Vitest suite covers session persistence, project lifecycle,
-invitation acceptance, owner/editor/viewer permissions, and admin ban/reset/
-session-revocation audit behavior.
+invitation acceptance, owner/editor/viewer permissions, admin audit behavior,
+academic-role fixtures, conference creation authorization and review workflow,
+project creation menus, ZIP extraction/import and failed-import cleanup.
 
 ## Learn More
 
