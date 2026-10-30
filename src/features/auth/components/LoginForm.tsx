@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { GoogleLogo } from "@/components/icons";
 import { authService } from "../services/auth.service";
+import { useNextPath, withNext } from "../hooks/useNextPath";
 import { clientApi } from "@/lib/api-instance";
 import type { IUserProfileRes } from "@/types/user.type";
 import { safeInternalPath, storeSession } from "@/lib/auth/session";
@@ -21,6 +22,7 @@ const getErrorMessage = (error: unknown) => {
 };
 
 export default function LoginForm() {
+    const next = useNextPath();
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [status, setStatus] = useState<{ text: string; type: "success" | "error" | null }>({
@@ -50,7 +52,7 @@ export default function LoginForm() {
 
             setStatus({ text: "Signed in successfully. Redirecting…", type: "success" });
 
-            const requestedPath = new URLSearchParams(window.location.search).get("next");
+            const requestedPath = next;
             let destination = safeInternalPath(requestedPath);
 
             if (!requestedPath) {
@@ -158,7 +160,7 @@ export default function LoginForm() {
             <p className="mt-7 text-center text-sm text-ink-muted">
                 Not a member yet?{" "}
                 <Link
-                    href="/auth/register"
+                    href={withNext("/auth/register", next)}
                     className="font-semibold text-brand underline transition-opacity hover:opacity-80"
                 >
                     Create an account

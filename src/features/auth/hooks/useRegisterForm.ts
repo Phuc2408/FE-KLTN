@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IRegisterRequest } from "../types/auth.type";
 import { useRouter } from "next/navigation";
 import { authService } from "../services/auth.service";
+import { withNext } from "./useNextPath";
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
@@ -11,7 +12,8 @@ const getErrorMessage = (error: unknown) => {
     return "Registration failed";
 };
 
-export const useRegisterForm = () => {
+/** `next` survives registration so an invite link still lands after signing in. */
+export const useRegisterForm = (next: string | null = null) => {
     const [form, setForm] = useState({
         firstName: "",
         lastName: "",
@@ -44,7 +46,7 @@ export const useRegisterForm = () => {
             const res = await authService.register(payload);
             setStatusMsg({ text: res.message || "Register successful!", type: "success" });
 
-            setTimeout(() => router.push("/auth/login"), 1500);
+            setTimeout(() => router.push(withNext("/auth/login", next)), 1500);
         } catch (error: unknown) {
             setStatusMsg({
                 text: getErrorMessage(error),

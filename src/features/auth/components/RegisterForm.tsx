@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useRegisterForm } from "../hooks/useRegisterForm";
+import { useNextPath, withNext } from "../hooks/useNextPath";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 
 export default function RegisterForm() {
-    const { form, loading, statusMsg, handleChange, handleRegister } = useRegisterForm();
+    const next = useNextPath();
+    const { form, loading, statusMsg, handleChange, handleRegister } = useRegisterForm(next);
     const [showPassword, setShowPassword] = useState(false);
 
     return (
@@ -96,7 +98,7 @@ export default function RegisterForm() {
             <p className="mt-7 text-center text-sm text-ink-muted">
                 Already have an account?{" "}
                 <Link
-                    href="/auth/login"
+                    href={withNext("/auth/login", next)}
                     className="font-semibold text-brand underline transition-opacity hover:opacity-80"
                 >
                     Sign in
