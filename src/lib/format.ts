@@ -3,7 +3,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /**
- * "3 minutes ago" style label. Returns an em dash when the timestamp is
+ * Vietnamese relative-time label. Returns an em dash when the timestamp is
  * missing or unparseable so tables never render "Invalid Date".
  */
 export const formatRelativeTime = (value?: string | number | Date | null) => {
@@ -19,25 +19,25 @@ export const formatRelativeTime = (value?: string | number | Date | null) => {
     const elapsed = Date.now() - timestamp;
 
     if (elapsed < MINUTE) {
-        return "just now";
+        return "Vừa xong";
     }
 
     if (elapsed < HOUR) {
         const minutes = Math.floor(elapsed / MINUTE);
-        return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+        return `${minutes} phút trước`;
     }
 
     if (elapsed < DAY) {
         const hours = Math.floor(elapsed / HOUR);
-        return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+        return `${hours} giờ trước`;
     }
 
     if (elapsed < 30 * DAY) {
         const days = Math.floor(elapsed / DAY);
-        return `${days} day${days === 1 ? "" : "s"} ago`;
+        return `${days} ngày trước`;
     }
 
-    return new Date(timestamp).toLocaleDateString(undefined, {
+    return new Date(timestamp).toLocaleDateString("vi-VN", {
         day: "numeric",
         month: "short",
         year: "numeric",

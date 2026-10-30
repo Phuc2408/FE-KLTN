@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { DashboardHeader } from "@/features/projects/components/DashboardHeader";
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { Sidebar } from "@/features/projects/components/Sidebar";
@@ -11,26 +11,30 @@ import { ShareProjectDialog } from "@/features/sharing";
 import type { ProjectView } from "@/features/projects/types/project.type";
 import type { IProject } from "@/features/projects/types/project.type";
 
-const VIEW_COPY: Record<ProjectView, { title: string; empty: string; description: string }> = {
+const VIEW_COPY: Record<ProjectView, { title: string; searchPlaceholder: string; empty: string; description: string }> = {
     all: {
-        title: "All projects",
+        title: "Tất cả dự án",
+        searchPlaceholder: "Tìm kiếm trong tất cả dự án…",
         empty: "Chưa có dự án nào",
-        description: "Tạo tài liệu đầu tiên và nó sẽ xuất hiện ở đây.",
+        description: "Chọn “Tạo dự án” để bắt đầu với dự án trống hoặc nhập từ tệp ZIP.",
     },
     shared: {
-        title: "Shared with you",
-        empty: "Chưa có project được chia sẻ",
-        description: "Những project người khác chia sẻ với bạn sẽ xuất hiện ở đây.",
+        title: "Được chia sẻ với bạn",
+        searchPlaceholder: "Tìm kiếm dự án được chia sẻ với bạn…",
+        empty: "Chưa có dự án được chia sẻ",
+        description: "Những dự án người khác chia sẻ với bạn sẽ xuất hiện ở đây.",
     },
     archived: {
-        title: "Archived projects",
-        empty: "Chưa có project lưu trữ",
-        description: "Các project đã lưu trữ sẽ xuất hiện ở đây.",
+        title: "Dự án đã lưu trữ",
+        searchPlaceholder: "Tìm kiếm dự án đã lưu trữ…",
+        empty: "Chưa có dự án lưu trữ",
+        description: "Các dự án đã lưu trữ sẽ xuất hiện ở đây.",
     },
     trashed: {
-        title: "Trashed projects",
+        title: "Thùng rác",
+        searchPlaceholder: "Tìm kiếm dự án trong thùng rác…",
         empty: "Thùng rác đang trống",
-        description: "Các project đã chuyển vào thùng rác sẽ xuất hiện ở đây.",
+        description: "Các dự án đã chuyển vào thùng rác sẽ xuất hiện ở đây.",
     },
 };
 
@@ -38,11 +42,15 @@ export default function DashboardPage() {
     const [query, setQuery] = useState("");
     const [activeView, setActiveView] = useState<ProjectView>('all');
     const [sharingProject, setSharingProject] = useState<IProject | null>(null);
+    const zipInputRef = useRef<HTMLInputElement>(null);
     const {
         projects,
         loading,
         error,
+        creating,
+        creationStatus,
         handleCreateProject,
+        handleImportProject,
         handleDeleteProject,
         handleRenameProject,
         handleCloneProject,
@@ -71,7 +79,20 @@ export default function DashboardPage() {
     const currentView = VIEW_COPY[activeView];
 
     return (
-        <div className="flex min-h-dvh bg-canvas">
+        <div lang="vi" className="flex min-h-dvh bg-canvas">
+            <input
+                ref={zipInputRef}
+                type="file"
+                accept=".zip,application/zip,application/x-zip-compressed"
+                aria-label="Chọn tệp ZIP để nhập dự án"
+                className="hidden"
+                disabled={creating}
+                onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void handleImportProject(file);
+                }}
+            />
             <Sidebar
                 activeView={activeView}
                 onViewChange={(view) => {
@@ -79,6 +100,8 @@ export default function DashboardPage() {
                     setQuery("");
                 }}
                 onCreateProject={handleCreateProject}
+                onImportZip={() => zipInputRef.current?.click()}
+                creating={creating}
             />
 
             <main
@@ -93,13 +116,15 @@ export default function DashboardPage() {
                         onQueryChange={setQuery}
                         onSignOut={handleSignOut}
                         onCreateProject={handleCreateProject}
+                        onImportZip={() => zipInputRef.current?.click()}
+                        creating={creating}
                         title={currentView.title}
                         activeView={activeView}
                         onViewChange={(view) => {
                             setActiveView(view);
                             setQuery("");
                         }}
-                        searchPlaceholder={`Search in ${currentView.title.toLowerCase()}…`}
+                        searchPlaceholder={currentView.searchPlaceholder}
                     />
                 </div>
 
@@ -111,8 +136,14 @@ export default function DashboardPage() {
                         </p>
                     )}
 
+                    {creationStatus && (
+                        <p role="status" className="mb-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-2.5 text-[13px] text-brand-soft-ink">
+                            {creationStatus}
+                        </p>
+                    )}
+
                     {error && (
-                        <p className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
+                        <p role="alert" className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
                             {error}
                         </p>
                     )}
@@ -129,12 +160,10 @@ export default function DashboardPage() {
                         onTrash={handleTrashProject}
                         onRestore={handleRestoreProject}
                         onShare={SHARING_ENABLED ? setSharingProject : undefined}
-                        onCreateProject={handleCreateProject}
                         isFiltered={query.trim().length > 0}
                         view={activeView}
                         emptyTitle={currentView.empty}
                         emptyDescription={currentView.description}
-                        showCreateAction={activeView === 'all'}
                     />
 
                     {!loading && visibleProjects.length > 0 && (

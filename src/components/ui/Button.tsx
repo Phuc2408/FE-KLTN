@@ -20,6 +20,7 @@ const SIZES = {
 } as const;
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    ref?: React.Ref<HTMLButtonElement>;
     loading?: boolean;
     variant?: keyof typeof VARIANTS;
     size?: keyof typeof SIZES;

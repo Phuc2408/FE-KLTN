@@ -312,6 +312,16 @@ const invitationDto = (invitation: MockInvitation) => ({
 });
 
 export const mockStore = {
+    /** Explicitly confirm persistence for multi-step imports instead of silently keeping only memory state. */
+    flush() {
+        if (typeof window === "undefined") return;
+        try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(load()));
+        } catch {
+            throw new Error("Không đủ dung lượng lưu trữ trong trình duyệt. Hãy nhập dự án ZIP nhỏ hơn hoặc giải phóng dung lượng rồi thử lại.");
+        }
+    },
+
     reset() {
         db = buildSeed();
         persist();

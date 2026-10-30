@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, FolderOpen, KeyRound, LogOut, Plus, Search, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
+import { Archive, FolderOpen, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { NotificationBell } from "@/features/conferences/components/NotificationBell";
 import { IUser } from "@/types/base.type";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { ProjectView } from "../types/project.type";
+import { CreateProjectMenu } from "./CreateProjectMenu";
 
 const MOBILE_VIEWS = [
-    { id: "all", label: "All", icon: FolderOpen },
-    { id: "shared", label: "Shared", icon: Users },
-    { id: "archived", label: "Archived", icon: Archive },
-    { id: "trashed", label: "Trash", icon: Trash2 },
+    { id: "all", label: "Tất cả", icon: FolderOpen },
+    { id: "shared", label: "Được chia sẻ", icon: Users },
+    { id: "archived", label: "Đã lưu trữ", icon: Archive },
+    { id: "trashed", label: "Thùng rác", icon: Trash2 },
 ] satisfies Array<{ id: ProjectView; label: string; icon: typeof FolderOpen }>;
 
 interface DashboardHeaderProps {
@@ -23,6 +25,8 @@ interface DashboardHeaderProps {
     onSignOut: () => void;
     /** Below lg the sidebar is hidden, so the header carries this action. */
     onCreateProject: () => void;
+    onImportZip: () => void;
+    creating: boolean;
     title?: string;
     searchPlaceholder?: string;
     activeView: ProjectView;
@@ -35,8 +39,10 @@ export const DashboardHeader = ({
     onQueryChange,
     onSignOut,
     onCreateProject,
-    title = "All projects",
-    searchPlaceholder = "Search in all projects…",
+    onImportZip,
+    creating,
+    title = "Tất cả dự án",
+    searchPlaceholder = "Tìm kiếm trong tất cả dự án…",
     activeView,
     onViewChange,
 }: DashboardHeaderProps) => {
@@ -91,17 +97,11 @@ export const DashboardHeader = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {/* The sidebar — and with it the New project button — is hidden
-                        below lg, so the action moves into the header there. */}
-                    <button
-                        type="button"
-                        onClick={onCreateProject}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded bg-brand px-3 text-[13px] font-medium text-brand-ink transition-opacity hover:opacity-90 lg:hidden"
-                    >
-                        <Plus className="size-4" aria-hidden />
-                        <span className="hidden sm:inline">New project</span>
-                        <span className="sr-only sm:hidden">New project</span>
-                    </button>
+                    <div className="lg:hidden">
+                        <CreateProjectMenu compact onCreateBlank={onCreateProject} onImportZip={onImportZip} busy={creating} />
+                    </div>
+
+                    <NotificationBell />
 
                     <div className="relative" ref={menuRef}>
                         <button
@@ -115,7 +115,7 @@ export const DashboardHeader = ({
                                 {getInitials(user?.first_name, user?.last_name)}
                             </span>
                             <span className="hidden text-[13px] font-medium text-ink sm:block">
-                                {fullName || "Account"}
+                                {fullName || "Tài khoản"}
                             </span>
                         </button>
 
@@ -126,7 +126,7 @@ export const DashboardHeader = ({
                             >
                                 <div className="border-b border-line px-4 py-3">
                                     <p className="truncate text-sm font-semibold text-ink">
-                                        {fullName || "Signed in"}
+                                        {fullName || "Đã đăng nhập"}
                                     </p>
                                     <p className="truncate text-xs text-ink-muted">
                                         {user?.email || "—"}
@@ -141,7 +141,7 @@ export const DashboardHeader = ({
                                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                         >
                                             <ShieldCheck className="size-4" aria-hidden />
-                                            Admin console
+                                            Trang quản trị
                                         </Link>
                                     )}
                                     <Link
@@ -150,7 +150,7 @@ export const DashboardHeader = ({
                                         className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                     >
                                         <UserIcon className="size-4" aria-hidden />
-                                        Your profile
+                                        Hồ sơ cá nhân
                                     </Link>
                                     <Link
                                         href="/auth/forgot-password"
@@ -158,7 +158,7 @@ export const DashboardHeader = ({
                                         className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                                     >
                                         <KeyRound className="size-4" aria-hidden />
-                                        Change password
+                                        Đổi mật khẩu
                                     </Link>
                                 </div>
 
@@ -170,7 +170,7 @@ export const DashboardHeader = ({
                                         className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
                                     >
                                         <LogOut className="size-4" aria-hidden />
-                                        Sign out
+                                        Đăng xuất
                                     </button>
                                 </div>
                             </div>
@@ -179,7 +179,7 @@ export const DashboardHeader = ({
                 </div>
             </div>
 
-            <nav aria-label="Project views" className="-mx-1 overflow-x-auto px-1 lg:hidden">
+            <nav aria-label="Danh mục dự án" className="-mx-1 overflow-x-auto px-1 lg:hidden">
                 <div className="flex min-w-max gap-2">
                     {MOBILE_VIEWS.map(({ id, label, icon: Icon }) => (
                         <button
@@ -197,6 +197,12 @@ export const DashboardHeader = ({
                             <Icon className="size-4" aria-hidden /> {label}
                         </button>
                     ))}
+                    <Link
+                        href="/conferences"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink-muted transition-colors hover:border-brand hover:text-brand"
+                    >
+                        <GraduationCap className="size-4" aria-hidden /> Hội nghị
+                    </Link>
                 </div>
             </nav>
 
@@ -210,7 +216,7 @@ export const DashboardHeader = ({
                     value={query}
                     onChange={(event) => onQueryChange(event.target.value)}
                     placeholder={searchPlaceholder}
-                    aria-label="Search projects"
+                    aria-label="Tìm kiếm dự án"
                     className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
                 />
             </div>

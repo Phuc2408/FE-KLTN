@@ -135,7 +135,7 @@ export function ShareProjectDialog({
             setCopiedId(invitation.id);
             window.setTimeout(() => setCopiedId((id) => id === invitation.id ? null : id), 1800);
         } catch {
-            setError("Không copy được link. Hãy cho phép trình duyệt truy cập clipboard.");
+            setError("Không sao chép được liên kết. Hãy cho phép trình duyệt truy cập bộ nhớ tạm.");
         }
     };
 
@@ -157,7 +157,7 @@ export function ShareProjectDialog({
     };
 
     const removeMember = async (member: ProjectMember) => {
-        if (!window.confirm(`Xoá ${member.name} khỏi project?`)) return;
+        if (!window.confirm(`Xoá ${member.name} khỏi dự án?`)) return;
         setBusyId(member.id);
         setError(null);
         try {
@@ -205,7 +205,7 @@ export function ShareProjectDialog({
                             </span>
                             <div className="min-w-0">
                                 <h2 id="share-dialog-title" className="text-base font-bold text-ink">
-                                    Chia sẻ project
+                                    Chia sẻ dự án
                                 </h2>
                                 <p className="truncate text-[13px] text-ink-muted">{projectTitle}</p>
                             </div>
@@ -233,7 +233,7 @@ export function ShareProjectDialog({
                                 <section>
                                     <h3 className="text-sm font-bold text-ink">Mời cộng tác viên</h3>
                                     <p className="mt-1 text-[13px] text-ink-muted">
-                                        Link chỉ dùng được bởi đúng email được mời và hết hạn sau 7 ngày.
+                                        Liên kết chỉ dùng được bởi đúng email được mời và hết hạn sau 7 ngày.
                                     </p>
                                     <form onSubmit={invite} className="mt-3 flex flex-col gap-2 sm:flex-row">
                                         <label className="relative min-w-0 flex-1">
@@ -264,7 +264,7 @@ export function ShareProjectDialog({
                                     </form>
                                     {MOCK_MODE && (
                                         <p className="mt-2 rounded bg-canvas-accent px-3 py-2 text-xs leading-relaxed text-ink-muted">
-                                            Mock: copy link, đăng xuất rồi đăng nhập bằng đúng email vừa mời để thử nhận project.
+                                            Chế độ mô phỏng: sao chép liên kết, đăng xuất rồi đăng nhập bằng đúng email vừa mời để thử nhận dự án.
                                         </p>
                                     )}
                                 </section>

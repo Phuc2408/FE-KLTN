@@ -15,6 +15,9 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const requestIdRef = useRef(0);
+    const creationLock = useRef(false);
+    const [creating, setCreating] = useState(false);
+    const [creationStatus, setCreationStatus] = useState<string | null>(null);
 
     const router = useRouter();
     const { setLogout, setUser } = useAuthStore();
@@ -66,13 +69,41 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
     }, [setUser]);
 
     const handleCreateProject = async () => {
+        if (creationLock.current) return;
+        creationLock.current = true;
+        setCreating(true);
+        setError(null);
+        setCreationStatus("Đang tạo dự án trống…");
         try {
-            const res = await projectService.create("Untitled Document");
+            const res = await projectService.create("Tài liệu chưa đặt tên");
             if (res.projectId) {
                 router.push(`/editor/${res.projectId}`);
             }
         } catch (err) {
-            console.error(err);
+            setError(err instanceof Error ? err.message : "Không tạo được dự án. Hãy thử lại.");
+        } finally {
+            creationLock.current = false;
+            setCreating(false);
+            setCreationStatus(null);
+        }
+    };
+
+    const handleImportProject = async (file: File) => {
+        if (creationLock.current) return;
+        creationLock.current = true;
+        setCreating(true);
+        setError(null);
+        setCreationStatus("Đang đọc tệp ZIP…");
+        try {
+            const { importProjectZip } = await import('../services/project-import.service');
+            const { projectId } = await importProjectZip(file, setCreationStatus);
+            router.push(`/editor/${projectId}`);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Không nhập được dự án từ tệp ZIP. Hãy thử lại.");
+        } finally {
+            creationLock.current = false;
+            setCreating(false);
+            setCreationStatus(null);
         }
     };
 
@@ -150,8 +181,11 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         projects,
         loading,
         error,
+        creating,
+        creationStatus,
         refetch: fetchProjects,
         handleCreateProject,
+        handleImportProject,
         handleDeleteProject,
         handleRenameProject,
         handleCloneProject,

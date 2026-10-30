@@ -14,7 +14,6 @@ import {
     Trash2,
     UserRoundPlus,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
 import { formatRelativeTime } from "@/lib/format";
 import { IProject, ProjectView } from "../types/project.type";
 
@@ -29,12 +28,10 @@ interface ProjectTableProps {
     onTrash: (id: string) => void;
     onRestore: (id: string) => void;
     onShare?: (project: IProject) => void;
-    onCreateProject?: () => void;
     /** True when the empty list is the result of a search, not an empty account. */
     isFiltered?: boolean;
     emptyTitle?: string;
     emptyDescription?: string;
-    showCreateAction?: boolean;
     view: ProjectView;
 }
 
@@ -49,11 +46,9 @@ export const ProjectTable = ({
     onTrash,
     onRestore,
     onShare,
-    onCreateProject,
     isFiltered = false,
     emptyTitle = "Chưa có dự án nào",
     emptyDescription = "Tạo tài liệu đầu tiên và nó sẽ xuất hiện ở đây.",
-    showCreateAction = true,
     view,
 }: ProjectTableProps) => {
     const router = useRouter();
@@ -258,11 +253,6 @@ export const ProjectTable = ({
                             : emptyDescription}
                     </p>
 
-                    {!isFiltered && showCreateAction && onCreateProject && (
-                        <Button onClick={onCreateProject} className="mt-5">
-                            Tạo dự án
-                        </Button>
-                    )}
                 </div>
             )}
         </div>
