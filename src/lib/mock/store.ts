@@ -867,6 +867,8 @@ Document Class: article 2021/10/04 v1.4n Standard LaTeX document class
         "texttt", "emph", "underline", "includegraphics", "label", "ref", "cite", "input",
         "newpage", "tableofcontents", "bibliography", "bibliographystyle", "caption",
         "centering", "hline", "footnote", "LaTeX", "TeX", "newcommand", "renewcommand",
+        // Front-matter commands of the IEEE / Springer conference templates.
+        "IEEEauthorblockN", "IEEEauthorblockA", "and", "institute", "email", "keywords",
     ]);
 
     for (let index = 0; index < lines.length; index += 1) {

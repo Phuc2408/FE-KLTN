@@ -3,6 +3,10 @@ import type { IUser } from "@/types/base.type";
 const MOCK_USER_KEY = "kltn-mock-user-v1";
 const MOCK_ADMIN_EMAIL = "admin@ftisu.vn";
 const MOCK_ADMIN_ID = "000000000000000000000099";
+const MOCK_ADVISOR_EMAIL = "thay@uit.edu.vn";
+
+const academicRoleFromEmail = (email: string): IUser["academicRole"] =>
+    email.trim().toLowerCase() === MOCK_ADVISOR_EMAIL ? "advisor" : "student";
 
 export const DEFAULT_MOCK_USER: IUser = {
     id: "000000000000000000000001",
@@ -10,6 +14,7 @@ export const DEFAULT_MOCK_USER: IUser = {
     last_name: "Phạm",
     email: "phamphuc240804@gmail.com",
     role: "user",
+    academicRole: "student",
 };
 
 const idFromEmail = (email: string) => {
@@ -44,7 +49,9 @@ export const getMockUser = (): IUser => {
 
     try {
         const raw = window.localStorage.getItem(MOCK_USER_KEY);
-        return raw ? { ...DEFAULT_MOCK_USER, ...JSON.parse(raw) } : DEFAULT_MOCK_USER;
+        const user: IUser = raw ? { ...DEFAULT_MOCK_USER, ...JSON.parse(raw) } : DEFAULT_MOCK_USER;
+        // Rehydrate old mock sessions without granting privileges from stored role hints.
+        return { ...user, academicRole: academicRoleFromEmail(user.email) };
     } catch {
         return DEFAULT_MOCK_USER;
     }
@@ -57,6 +64,7 @@ export const setMockUserFromEmail = (rawEmail: string): IUser => {
         id: isAdmin ? MOCK_ADMIN_ID : idFromEmail(email),
         email,
         role: isAdmin ? "admin" : "user",
+        academicRole: academicRoleFromEmail(email),
         ...(isAdmin ? { first_name: "Lab", last_name: "Administrator" } : nameFromEmail(email)),
     };
 
