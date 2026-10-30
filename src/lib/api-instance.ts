@@ -4,7 +4,7 @@ import { clearSession, getAccessToken, getRefreshToken, loginUrlFor, storeSessio
 import { isMockEnabled } from "./mock/config";
 import { mockAdapter } from "./mock/adapter";
 
-const clientBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
+const clientBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
 const refreshClient = axios.create({
     baseURL: clientBaseUrl,
     timeout: 20000,
