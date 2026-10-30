@@ -1,19 +1,23 @@
 'use client';
 
 import { memo } from 'react';
-import { Download, ExternalLink, FileText, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, FileText, GraduationCap, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AiDetectionResult, AiSentence } from '@/features/ai/types/ai.type';
 import ResearchAssistantPanel from '@/features/research/components/ResearchAssistantPanel';
+import PaperFeedbackPanel from '@/features/conferences/components/PaperFeedbackPanel';
 import PdfPreview from './PdfPreview';
 
-export type PreviewTab = 'pdf' | 'assistant';
+export type PreviewTab = 'pdf' | 'assistant' | 'review';
 
 interface PreviewPaneProps {
     width: number;
     activeTab: PreviewTab;
     onTabChange: (tab: PreviewTab) => void;
     showAssistantTab: boolean;
+    showReviewTab: boolean;
+    projectId: string;
+    projectName: string;
     filename: string;
     getSource: () => string;
 
@@ -42,6 +46,9 @@ function PreviewPane({
     activeTab,
     onTabChange,
     showAssistantTab,
+    showReviewTab,
+    projectId,
+    projectName,
     filename,
     getSource,
     pdfUrl,
@@ -69,14 +76,15 @@ function PreviewPane({
             className="relative hidden shrink-0 flex-col bg-viewer lg:flex"
             style={{ width }}
         >
-            <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line bg-surface px-2">
+            {/* The pane is user-resizable, so labels respond to its width (container
+                query), not the viewport: below 28rem the long ones become icons. */}
+            <div className="@container flex h-11 shrink-0 items-center gap-1 border-b border-line bg-surface px-2">
                 <TabButton
                     active={activeTab === 'pdf'}
                     onClick={() => onTabChange('pdf')}
                     icon={<FileText className="size-4" aria-hidden />}
-                >
-                    PDF
-                </TabButton>
+                    label="PDF"
+                />
 
                 {showAssistantTab && (
                     <TabButton
@@ -84,9 +92,18 @@ function PreviewPane({
                         onClick={() => onTabChange('assistant')}
                         icon={<Sparkles className="size-4" aria-hidden />}
                         badge={highRiskCount > 0 ? highRiskCount : undefined}
-                    >
-                        Research Assistant
-                    </TabButton>
+                        label="Research Assistant"
+                        collapsible
+                    />
+                )}
+
+                {showReviewTab && (
+                    <TabButton
+                        active={activeTab === 'review'}
+                        onClick={() => onTabChange('review')}
+                        icon={<GraduationCap className="size-4" aria-hidden />}
+                        label="Duyệt bài"
+                    />
                 )}
 
                 {activeTab === 'pdf' && pdfUrl && (
@@ -141,6 +158,18 @@ function PreviewPane({
                     />
                 </div>
             )}
+
+            {showReviewTab && (
+                <div className={cn('min-h-0 flex-1 overflow-hidden', activeTab === 'review' ? 'block' : 'hidden')}>
+                    <PaperFeedbackPanel
+                        projectId={projectId}
+                        projectName={projectName}
+                        pdfUrl={pdfUrl}
+                        isCompiling={isCompiling}
+                        active={activeTab === 'review'}
+                    />
+                </div>
+            )}
         </aside>
     );
 }
@@ -152,28 +181,33 @@ function TabButton({
     onClick,
     icon,
     badge,
-    children,
+    label,
+    collapsible = false,
 }: {
     active: boolean;
     onClick: () => void;
     icon: React.ReactNode;
     badge?: number;
-    children: React.ReactNode;
+    label: string;
+    /** Shows only the icon (label kept as tooltip and accessible name) in a narrow pane. */
+    collapsible?: boolean;
 }) {
     return (
         <button
             type="button"
             onClick={onClick}
             aria-current={active ? 'page' : undefined}
+            aria-label={collapsible ? label : undefined}
+            title={collapsible ? label : undefined}
             className={cn(
-                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors',
                 active
                     ? 'bg-brand-soft text-brand-soft-ink'
                     : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
             )}
         >
             {icon}
-            {children}
+            <span className={collapsible ? 'hidden @[28rem]:inline' : undefined}>{label}</span>
             {badge !== undefined && (
                 <span className="ml-0.5 rounded-full bg-danger-soft px-1.5 text-[10px] font-semibold text-danger-ink">
                     {badge}

@@ -3,7 +3,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
-import { MOCK_MODE, SHARING_ENABLED, SUPPORTS_PROJECT_ACTIONS } from '@/lib/capabilities';
+import {
+    CONFERENCE_REVIEW_ENABLED,
+    RESEARCH_ASSISTANT_ENABLED,
+    SHARING_ENABLED,
+    SUPPORTS_PROJECT_ACTIONS,
+} from '@/lib/capabilities';
 import { projectPermissions } from '@/lib/permissions';
 import { projectService } from '@/features/projects/services/project.service';
 import { ShareProjectDialog } from '@/features/sharing';
@@ -690,7 +695,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     width={layout.previewWidth}
                     activeTab={previewTab}
                     onTabChange={setPreviewTab}
-                    showAssistantTab={MOCK_MODE}
+                    showAssistantTab={RESEARCH_ASSISTANT_ENABLED}
+                    showReviewTab={CONFERENCE_REVIEW_ENABLED}
+                    projectId={projectId}
+                    projectName={projectName}
                     filename={selectedNode?.name || mainFile?.fileName || ''}
                     getSource={getCurrentSource}
                     pdfUrl={compiler.pdfUrl}
