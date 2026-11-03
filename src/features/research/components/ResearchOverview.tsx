@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AiDetectionResult } from '@/features/ai/types/ai.type';
+import { percentage } from '@/features/ai/utils/detection';
+import { isMockEnabled } from '@/lib/mock/config';
 import {
     GuidelineResult,
     ModuleState,
@@ -24,6 +26,7 @@ interface OverviewProps {
     references: ModuleState<ReferenceResult>;
     aiResult: AiDetectionResult | null;
     isAiScanning: boolean;
+    aiError: string | null;
     guidelineReady: boolean;
     isRunningAll: boolean;
     isStale: boolean;
@@ -38,6 +41,7 @@ export default function ResearchOverview({
     references,
     aiResult,
     isAiScanning,
+    aiError,
     guidelineReady,
     isRunningAll,
     isStale,
@@ -55,8 +59,8 @@ export default function ResearchOverview({
         {
             id: 'ai' as const,
             title: 'AI-generated Text',
-            detail: aiResult ? `${aiResult.overallScore}% nghi ngờ · ${aiResult.sentences.length} câu` : 'Toàn file hoặc đoạn bôi đen',
-            status: isAiScanning ? 'running' as const : aiResult ? 'complete' as const : 'idle' as const,
+            detail: aiError || (aiResult ? `${percentage(aiResult.estimation.pihat_clipped)} AI ước lượng · ${aiResult.n_flagged_units}/${aiResult.n_units} đoạn được tô` : 'File hiện tại, đoạn chọn hoặc TXT/PDF'),
+            status: isAiScanning ? 'running' as const : aiError ? 'error' as const : aiResult ? 'complete' as const : 'idle' as const,
             icon: Sparkles,
         },
         {
@@ -84,7 +88,7 @@ export default function ResearchOverview({
                         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Research Assistant</p>
                         <h2 className="mt-1 truncate text-base font-semibold text-ink">Phân tích {filename || 'paper hiện tại'}</h2>
                         <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
-                            Chạy toàn bộ quy trình mock hoặc mở từng module để kiểm tra riêng.
+                            Phân tích file hiện tại hoặc mở từng module để kiểm tra riêng.
                         </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand-soft-ink">
@@ -108,7 +112,9 @@ export default function ResearchOverview({
                 )}
             </div>
 
-            <MockNotice />
+            <MockNotice>{isMockEnabled()
+                ? 'Chế độ mock: tất cả kết quả được mô phỏng để thử giao diện.'
+                : 'AI gọi detector qua API gateway. Review, Guideline và Reference hiện vẫn là mô phỏng.'}</MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto p-3">
                 {isStale && (

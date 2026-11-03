@@ -33,7 +33,7 @@ backend repository, `E:\BE-KLTN\contracts`:
 The project/file/compile migration is already implemented. Conference APIs and
 `academicRole` are FE/mock additions still awaiting OpenAPI schemas and backend
 implementation. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
-still intercepts `POST /ai/detect` and `/conferences`, `/papers`, `/notifications`;
+still intercepts `/conferences`, `/papers`, `/notifications`;
 other calls use the gateway. Review/Guideline/Reference call local mocks directly.
 
 ## Real-time collaboration
@@ -171,9 +171,32 @@ Active navigation is **Tổng quan · Review · AI · Guideline · Reference**.
 removed. Run-all executes Review, AI and Reference plus Guideline if a PDF or
 preset has been selected, then returns to Overview (4 checks in total).
 
-Review/Guideline/Reference use `mockResearchService` directly; AI uses mocked
-`POST /ai/detect`. Analysis reads the open file or selected AI text, not the whole
-project. Guideline only reads PDF metadata; it does not extract the file's rules.
+AI uses the internal detector through the authenticated gateway in real mode:
+`POST /ai/detect` sends `{ text, sourceFormat: "text" | "latex", projectId?, nodeId? }`;
+`POST /ai/detect-file` uploads a real UTF-8 TXT or text-based PDF (default 20 MiB).
+Current-file/selection scans send LaTeX when the selected filename ends in `.tex`.
+The backend extracts prose without executing TeX or resolving input/include files.
+
+The AI UI shows RIVF estimation and its nominal 95% interval, the separate Z_k
+decision, HMM-localized units and all warnings. Highlight spans use UTF-16 into
+the returned normalized text, never editor source offsets. Editing a scanned file
+marks its result stale; changing files or canceling discards pending responses.
+AI requests use a 125-second timeout; other API calls keep their existing timeout.
+Project-scoped AI requires owner/editor rights. The detector does not rewrite text.
+
+With `NEXT_PUBLIC_USE_MOCK=true` the AI fixture is labeled as simulated; TXT upload
+is available in the mock, while PDF extraction needs the real backend. Real AI
+requests never use the pending-endpoint mock. Model weights and calibration must
+be provisioned for the AI service before real inference can run.
+
+The opt-in `src/features/ai/services/ai.e2e.test.ts` suite uses a running gateway
+and real model. Set `AI_E2E_GATEWAY_URL` (including `/api`) and an authenticated
+`AI_E2E_ACCESS_TOKEN`, then run `npm test -- src/features/ai/services/ai.e2e.test.ts`.
+It checks LaTeX, TXT multipart and text-based PDF uploads through the FE client.
+Without those variables it stays skipped; ordinary unit CI needs no model/GPU.
+
+Review/Guideline/Reference still use `mockResearchService` directly.
+Guideline only reads PDF metadata; it does not extract the file's rules.
 Reserved research HTTP routes still need backend services and FE wiring.
 
 ## Project sharing and invitations

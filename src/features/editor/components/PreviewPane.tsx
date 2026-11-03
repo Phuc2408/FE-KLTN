@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { Download, ExternalLink, FileText, GraduationCap, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { AiDetectionResult, AiSentence } from '@/features/ai/types/ai.type';
+import { AiDetectionResult } from '@/features/ai/types/ai.type';
 import ResearchAssistantPanel from '@/features/research/components/ResearchAssistantPanel';
 import PaperFeedbackPanel from '@/features/conferences/components/PaperFeedbackPanel';
 import PdfPreview from './PdfPreview';
@@ -33,10 +33,15 @@ interface PreviewPaneProps {
     aiError: string | null;
     scannedSelection: boolean;
     hasSelection: boolean;
-    onScanDocument: () => void;
-    onScanSelection: () => void;
+    hasDocument: boolean;
+    canScanAi: boolean;
+    isAiStale: boolean;
+    onScanDocument: () => void | Promise<void>;
+    onScanSelection: () => void | Promise<void>;
+    onScanFile: (file: File) => void | Promise<void>;
+    onScanText: (text: string) => void | Promise<void>;
+    onCancelAi: () => void;
     onJumpToLine: (line: number) => void;
-    onApplySuggestion: (sentence: AiSentence) => void;
     onApplyReplacement: (original: string, replacement: string) => boolean;
 }
 
@@ -60,14 +65,19 @@ function PreviewPane({
     aiError,
     scannedSelection,
     hasSelection,
+    hasDocument,
+    canScanAi,
+    isAiStale,
     onScanDocument,
     onScanSelection,
+    onScanFile,
+    onScanText,
+    onCancelAi,
     onJumpToLine,
-    onApplySuggestion,
     onApplyReplacement,
 }: PreviewPaneProps) {
     const highRiskCount =
-        aiResult?.sentences.filter((sentence) => sentence.level === 'high').length ?? 0;
+        aiResult?.n_flagged_units ?? 0;
 
     return (
         // Below lg the three panes would each collapse to a sliver, so the
@@ -150,10 +160,15 @@ function PreviewPane({
                         aiError={aiError}
                         scannedSelection={scannedSelection}
                         hasSelection={hasSelection}
+                        hasDocument={hasDocument}
+                        canScanAi={canScanAi}
+                        isAiStale={isAiStale}
                         onScanDocument={onScanDocument}
                         onScanSelection={onScanSelection}
+                        onScanFile={onScanFile}
+                        onScanText={onScanText}
+                        onCancelAi={onCancelAi}
                         onJumpToLine={onJumpToLine}
-                        onApplyAiSuggestion={onApplySuggestion}
                         onApplyReplacement={onApplyReplacement}
                     />
                 </div>

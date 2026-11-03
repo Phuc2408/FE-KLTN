@@ -37,11 +37,11 @@ const ok = (config: InternalAxiosRequestConfig, data: unknown, status = 200): Ax
     config,
 });
 
-const fail = (status: number, message: string) =>
+const fail = (status: number, message: string, code?: string) =>
     Promise.reject({
         isAxiosError: true,
         message,
-        response: { status, data: { success: false, message } },
+        response: { status, data: { success: false, message, ...(code ? { code } : {}) } },
     });
 
 const readBody = (config: InternalAxiosRequestConfig): Record<string, unknown> => {
@@ -100,7 +100,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
         }
 
         const status = (error as { status?: number }).status ?? 400;
-        return fail(status, error instanceof Error ? error.message : "Mock request failed");
+        return fail(status, error instanceof Error ? error.message : "Mock request failed", (error as { code?: string }).code);
     }
 
     return fail(404, `No mock handler for ${method.toUpperCase()} /${path}`);
@@ -111,7 +111,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
  * answered by the mock so the demo features keep working; remove an entry once
  * the backend implements it.
  */
-const PENDING_ENDPOINTS = [/^post ai\/detect$/, /^[a-z]+ (conferences|papers|notifications)(\/|$)/];
+const PENDING_ENDPOINTS = [/^[a-z]+ (conferences|papers|notifications)(\/|$)/];
 
 const networkAdapter = axios.getAdapter(axios.defaults.adapter);
 
@@ -475,8 +475,25 @@ async function handleAi({ method, path, body, config }: MockContext) {
         return ok(config, {
             success: true,
             message: "OK",
-            data: detectAiText(String(body.text ?? "")),
+            data: detectAiText(String(body.text ?? ""), body.sourceFormat === 'latex' ? 'latex' : 'text'),
         });
+    }
+
+    if (method === 'post' && path === 'ai/detect-file') {
+        const file = config.data instanceof FormData ? config.data.get('file') : null;
+        if (!(file instanceof File)) return fail(400, 'Thiếu tệp tải lên.', 'VALIDATION_FAILED');
+        if (file.size > 20 * 1024 * 1024) return fail(413, 'Tệp vượt quá giới hạn 20 MB.', 'UPLOAD_TOO_LARGE');
+        if (/\.pdf$/i.test(file.name)) return fail(503, 'Chế độ mock chỉ phân tích TXT; dùng BE thật để đọc PDF.', 'DEPENDENCY_UNAVAILABLE');
+        if (!/\.txt$/i.test(file.name)) return fail(400, 'Chỉ hỗ trợ TXT/PDF.', 'VALIDATION_FAILED');
+        const text = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(new Error('Không đọc được tệp TXT.'));
+            reader.readAsText(file, 'utf-8');
+        });
+        const data = detectAiText(text);
+        data.input = { format: 'txt', filename: file.name };
+        return ok(config, { success: true, message: 'MOCK', data });
     }
 
     return null;

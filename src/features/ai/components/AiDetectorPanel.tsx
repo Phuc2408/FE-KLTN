@@ -1,18 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import {
-    Copy,
-    Loader2,
-    RotateCcw,
-    ScanLine,
-    Sparkles,
-    ThumbsDown,
-    ThumbsUp,
-    TriangleAlert,
-} from 'lucide-react';
+import { useId, useState } from 'react';
+import { FileUp, Loader2, ScanLine, TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { AiDetectionResult, AiRiskLevel, AiSentence } from '../types/ai.type';
+import { isMockEnabled } from '@/lib/mock/config';
+import { AiDetectionResult } from '../types/ai.type';
+import { highlightedText, percentage, validateAiFile } from '../utils/detection';
 
 interface AiDetectorPanelProps {
     result: AiDetectionResult | null;
@@ -20,351 +13,153 @@ interface AiDetectorPanelProps {
     error: string | null;
     scannedSelection: boolean;
     hasSelection: boolean;
-    onScanDocument: () => void;
-    onScanSelection: () => void;
-    onJumpToLine: (line: number) => void;
-    onApplySuggestion: (sentence: AiSentence) => void;
+    hasDocument: boolean;
+    canScan: boolean;
+    isStale: boolean;
+    onScanDocument: () => void | Promise<void>;
+    onScanSelection: () => void | Promise<void>;
+    onScanFile: (file: File) => void | Promise<void>;
+    onScanText: (text: string) => void | Promise<void>;
+    onCancel: () => void;
 }
 
-const LEVEL_META: Record<AiRiskLevel, { label: string; text: string; bg: string; ring: string }> = {
-    low: {
-        label: 'Rủi ro thấp',
-        text: 'text-brand',
-        bg: 'bg-brand-soft',
-        ring: 'stroke-brand',
-    },
-    medium: {
-        label: 'Cần xem lại',
-        text: 'text-warn-ink',
-        bg: 'bg-warn-soft',
-        ring: 'stroke-warn',
-    },
-    high: {
-        label: 'Rủi ro cao',
-        text: 'text-danger-ink',
-        bg: 'bg-danger-soft',
-        ring: 'stroke-[var(--danger)]',
-    },
-};
-
 export default function AiDetectorPanel({
-    result,
-    isScanning,
-    error,
-    scannedSelection,
-    hasSelection,
-    onScanDocument,
-    onScanSelection,
-    onJumpToLine,
-    onApplySuggestion,
+    result, isScanning, error, scannedSelection, hasSelection, hasDocument, canScan, isStale,
+    onScanDocument, onScanSelection, onScanFile, onScanText, onCancel,
 }: AiDetectorPanelProps) {
-    const [filter, setFilter] = useState<AiRiskLevel | 'all'>('all');
-
-    const sentences = result
-        ? [...result.sentences]
-              .filter((sentence) => filter === 'all' || sentence.level === filter)
-              .sort((first, second) => second.score - first.score)
-        : [];
+    const uploadId = useId();
+    const [plainText, setPlainText] = useState('');
+    const [fileError, setFileError] = useState<string | null>(null);
+    const [onlyFlagged, setOnlyFlagged] = useState(true);
+    const disabled = isScanning || !canScan;
 
     return (
         <div className="flex h-full flex-col bg-surface">
-            {/* Actions */}
-            <div className="shrink-0 border-b border-line p-3">
+            <div className="shrink-0 space-y-2 border-b border-line p-3">
+                {isMockEnabled() && (
+                    <p className="rounded bg-warn-soft p-2 text-xs text-warn-ink" role="status">
+                        Chế độ mock: dữ liệu mô phỏng để thử giao diện, không phải kết quả detector.
+                    </p>
+                )}
                 <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={onScanDocument}
-                        disabled={isScanning}
-                        className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded bg-brand px-3 text-[13px] font-semibold text-brand-ink transition-all duration-200 hover:opacity-90 disabled:opacity-60"
-                    >
-                        {isScanning ? (
-                            <Loader2 className="size-4 animate-spin" aria-hidden />
-                        ) : (
-                            <ScanLine className="size-4" aria-hidden />
-                        )}
-                        {isScanning ? 'Đang quét…' : 'Quét toàn văn'}
+                    <button type="button" onClick={() => { setFileError(null); void onScanDocument(); }} disabled={disabled || !hasDocument}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded bg-brand px-2 text-xs font-semibold text-brand-ink disabled:opacity-45">
+                        {isScanning ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ScanLine className="size-4" aria-hidden />}
+                        Quét file hiện tại
                     </button>
-
-                    <button
-                        type="button"
-                        onClick={onScanSelection}
-                        disabled={isScanning || !hasSelection}
-                        title={hasSelection ? 'Quét phần đang bôi đen' : 'Hãy bôi đen một đoạn trước'}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:bg-surface-muted disabled:opacity-45"
-                    >
+                    <button type="button" onClick={() => { setFileError(null); void onScanSelection(); }} disabled={disabled || !hasSelection || !hasDocument}
+                        className="rounded border border-line px-2 text-xs disabled:opacity-45">
                         Quét đoạn chọn
                     </button>
                 </div>
-
-                {/* Rule 92: AI-generated output is labelled as such. */}
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
-                    Kết quả do AI ước lượng, mang tính tham khảo — không phải bằng chứng kết luận.
+                <div className="flex items-center gap-2">
+                    <label htmlFor={uploadId} className={cn(
+                        'inline-flex items-center gap-1.5 rounded border border-line px-2 py-1.5 text-xs',
+                        disabled ? 'opacity-45' : 'cursor-pointer hover:bg-surface-muted',
+                    )}>
+                        <FileUp className="size-3.5" aria-hidden /> Tải TXT / PDF
+                    </label>
+                    <input id={uploadId} type="file" accept=".txt,.pdf,text/plain,application/pdf" disabled={disabled}
+                        className="sr-only" onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (!file) return;
+                            const message = validateAiFile(file);
+                            setFileError(message);
+                            if (message) onCancel();
+                            else void onScanFile(file);
+                        }} />
+                    {isScanning && <button type="button" onClick={onCancel} className="ml-auto text-xs text-ink-muted">Hủy chờ</button>}
+                </div>
+                <details>
+                    <summary className="cursor-pointer text-xs text-brand">Dán văn bản sạch</summary>
+                    <label className="mt-2 block text-xs text-ink-muted">
+                        Nội dung tiếng Anh
+                        <textarea value={plainText} onChange={(event) => setPlainText(event.target.value)}
+                            disabled={disabled} maxLength={200000} rows={5}
+                            className="mt-1 w-full resize-y rounded border border-line bg-surface p-2 text-xs text-ink"
+                            placeholder="Dán văn bản bài báo, các đoạn cách nhau bằng một dòng trống." />
+                    </label>
+                    <button type="button" disabled={disabled || !plainText.trim()} onClick={() => { setFileError(null); void onScanText(plainText); }}
+                        className="mt-1 rounded bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink disabled:opacity-45">Phân tích văn bản</button>
+                </details>
+                <p className="text-[11px] leading-relaxed text-ink-subtle">
+                    Dành cho bài báo CS tiếng Anh. Cần ít nhất 5 đơn vị phân tích; nên có khoảng 1.300 từ trở lên.
+                    TXT/PDF tối đa 20 MB; PDF quét ảnh cần OCR.
+                    {isMockEnabled() && ' Chế độ mock chỉ đọc TXT; PDF cần BE thật.'}
                 </p>
+                {!canScan && <p className="text-xs text-warn-ink">Cần quyền owner hoặc editor để dùng AI trong dự án này.</p>}
             </div>
 
-            <div className="scrollbar-slim flex-1 overflow-y-auto">
-                {error && (
-                    <div className="m-3 flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-3 py-2.5 text-[13px] text-danger-ink">
-                        <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden />
-                        {error}
-                    </div>
-                )}
-
-                {!result && !error && !isScanning && (
-                    <div className="flex flex-col items-center px-8 py-14 text-center">
-                        <span className="grid size-14 place-items-center rounded-xl border border-line bg-canvas-accent text-ink-subtle">
-                            <Sparkles className="size-6" aria-hidden />
-                        </span>
-                        <p className="mt-4 text-sm font-semibold text-ink">Chưa quét lần nào</p>
-                        <p className="mt-1.5 max-w-[240px] text-[13px] leading-relaxed text-ink-muted">
-                            Bấm <strong>Quét toàn văn</strong> để ước lượng tỉ lệ nội dung có thể do AI
-                            sinh ra.
-                        </p>
-                    </div>
-                )}
-
+            <div className="scrollbar-slim flex-1 space-y-3 overflow-y-auto p-3">
+                {(error || fileError) && <div role="alert" className="flex gap-2 rounded border border-danger-line bg-danger-soft p-3 text-xs text-danger-ink">
+                    <TriangleAlert className="size-4 shrink-0" aria-hidden /> {fileError || error}
+                </div>}
+                {isScanning && <p role="status" className="text-xs text-ink-muted">Đang phân tích… Tài liệu dài có thể cần đến hai phút. Hủy chờ sẽ ngừng chờ kết quả; lượt xử lý đã nhận có thể vẫn tiếp tục.</p>}
+                {isStale && <p role="status" className="rounded bg-warn-soft p-2 text-xs text-warn-ink">File đã thay đổi sau khi gửi quét. Kết quả thuộc bản nội dung trước đó; hãy quét lại.</p>}
+                {!result && !isScanning && !error && <p className="py-6 text-center text-sm text-ink-muted">Quét file/đoạn chọn, dán văn bản hoặc tải TXT/PDF để bắt đầu.</p>}
                 {result && (
                     <>
-                        <ScoreSummary result={result} scannedSelection={scannedSelection} />
-
-                        <FeedbackBar onRescan={onScanDocument} />
-
-                        <div className="flex items-center gap-1 border-y border-line px-3 py-2">
-                            {(['all', 'high', 'medium', 'low'] as const).map((value) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    onClick={() => setFilter(value)}
-                                    className={cn(
-                                        'cursor-pointer rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors',
-                                        filter === value
-                                            ? 'bg-brand-soft text-brand-soft-ink'
-                                            : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-                                    )}
-                                >
-                                    {value === 'all'
-                                        ? `Tất cả (${result.sentences.length})`
-                                        : `${LEVEL_META[value].label} (${
-                                              result.sentences.filter((item) => item.level === value).length
-                                          })`}
-                                </button>
-                            ))}
+                        <div className="grid grid-cols-2 gap-2">
+                            <section className="rounded-lg border border-line p-3">
+                                <h3 className="text-[11px] font-medium text-ink-muted">Tỷ lệ AI ước lượng</h3>
+                                <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{percentage(result.estimation.pihat_clipped)}</p>
+                                <p className="mt-1 text-[11px] text-ink-muted">Khoảng tin cậy 95%: {percentage(result.estimation.interval_clipped[0])} – {percentage(result.estimation.interval_clipped[1])}</p>
+                            </section>
+                            <section className="rounded-lg border border-line p-3">
+                                <h3 className="text-[11px] font-medium text-ink-muted">Kiểm định có chứa AI</h3>
+                                <p className={cn('mt-2 text-sm font-semibold', result.decision.flag ? 'text-danger-ink' : 'text-ink')}>
+                                    {result.decision.flag ? 'Phát hiện dấu hiệu AI' : 'Chưa đủ bằng chứng có AI'}
+                                </p>
+                                <p className="mt-1 text-[11px] text-ink-muted">Mức ý nghĩa danh nghĩa: {percentage(result.decision.alpha)}</p>
+                            </section>
                         </div>
-
-                        {sentences.length === 0 ? (
-                            <p className="p-6 text-center text-[13px] text-ink-muted">
-                                Không có câu nào ở mức này.
+                        <p className="break-words text-[11px] text-ink-muted">
+                            {result.n_units} đoạn phân tích · {result.n_words} từ
+                            {scannedSelection ? ' · phần đã chọn' : ''}
+                            {result.input.filename ? ` · ${result.input.filename}` : result.input.format === 'latex' ? ' · trích từ file LaTeX hiện tại' : ''}
+                        </p>
+                        {result.warnings.map((warning, index) => <p key={index} className="rounded border-l-2 border-warn-line bg-warn-soft p-2 text-xs leading-relaxed text-warn-ink">{warning}</p>)}
+                        <section>
+                            <h3 className="text-xs font-semibold text-ink">Văn bản đã phân tích</h3>
+                            <p className="mb-2 mt-1 text-[11px] leading-relaxed text-ink-muted">
+                                {result.n_flagged_units}/{result.n_units} đoạn được tô theo HMM. Màu tô chỉ gợi ý vị trí cần xem lại, độc lập với kiểm định toàn bài.
                             </p>
-                        ) : (
-                            <ul className="divide-y divide-line">
-                                {sentences.map((sentence) => (
-                                    <SentenceRow
-                                        key={sentence.id}
-                                        sentence={sentence}
-                                        onJumpToLine={onJumpToLine}
-                                        onApplySuggestion={onApplySuggestion}
-                                    />
+                            <div aria-label="Văn bản đã phân tích và các đoạn được tô" className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-surface-muted p-3 text-xs leading-6 text-ink">
+                                {highlightedText(result).map((part, index) => part.unit
+                                    ? <mark key={index} className="rounded bg-warn-soft text-warn-ink"
+                                        title={`Điểm HMM: ${part.unit.post === null ? '—' : percentage(part.unit.post)}; p = ${part.unit.p}`}>{part.text}</mark>
+                                    : <span key={index}>{part.text}</span>)}
+                            </div>
+                            <p className="mt-1 text-[11px] text-ink-subtle">Màu tô nằm trên văn bản đã trích và chuẩn hóa; không đại diện cho số dòng trong source LaTeX.</p>
+                        </section>
+                        <section>
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-xs font-semibold text-ink">Chi tiết các đoạn</h3>
+                                <button type="button" aria-pressed={onlyFlagged} onClick={() => setOnlyFlagged(!onlyFlagged)} className="text-[11px] text-brand">
+                                    {onlyFlagged ? 'Xem tất cả' : 'Chỉ đoạn được tô'}
+                                </button>
+                            </div>
+                            <ul className="mt-2 space-y-2">
+                                {result.units.filter((unit) => !onlyFlagged || unit.flagged).map((unit) => (
+                                    <li key={unit.idx} className="rounded border border-line p-2">
+                                        <p className="mb-1 text-[11px] text-ink-muted">Đoạn {unit.idx + 1} · Điểm HMM: {unit.post === null ? '—' : percentage(unit.post)} · p = {unit.p}</p>
+                                        <p className="text-xs leading-relaxed text-ink">{result.text.slice(unit.start, unit.end)}</p>
+                                    </li>
                                 ))}
                             </ul>
-                        )}
+                            {onlyFlagged && result.n_flagged_units === 0 && <p className="mt-2 text-xs text-ink-muted">Không có đoạn nào vượt ngưỡng tô màu.</p>}
+                        </section>
+                        <details className="text-[11px] text-ink-muted">
+                            <summary className="cursor-pointer">Thống kê kiểm định</summary>
+                            <p className="mt-1">Zₖ = {result.decision.statistic.toFixed(3)} · ngưỡng = {result.decision.threshold.toFixed(3)} · p = {result.decision.p_value.toPrecision(3)}</p>
+                        </details>
+                        <p className="border-t border-line pt-2 text-[11px] leading-relaxed text-ink-subtle">
+                            Kết quả nghiên cứu, không dùng làm bằng chứng duy nhất để kết luận gian lận. Khoảng 95% là mức danh nghĩa; độ phủ thực nghiệm có thể thấp hơn.
+                        </p>
                     </>
                 )}
             </div>
         </div>
-    );
-}
-
-/**
- * Rule 98: AI output needs a feedback loop rather than being a static verdict.
- * The vote is local-only for now; wire it to the service when one exists.
- */
-function FeedbackBar({ onRescan }: { onRescan: () => void }) {
-    const [vote, setVote] = useState<'up' | 'down' | null>(null);
-
-    return (
-        <div className="flex items-center gap-2 border-t border-line px-4 py-2.5">
-            <span className="text-[11.5px] text-ink-muted">Kết quả có hữu ích không?</span>
-
-            <div className="flex items-center gap-0.5">
-                <button
-                    type="button"
-                    onClick={() => setVote('up')}
-                    aria-label="Kết quả hữu ích"
-                    aria-pressed={vote === 'up'}
-                    className={cn(
-                        'grid size-7 cursor-pointer place-items-center rounded-md transition-colors',
-                        vote === 'up'
-                            ? 'bg-brand-soft text-brand-soft-ink'
-                            : 'text-ink-subtle hover:bg-surface-muted hover:text-ink'
-                    )}
-                >
-                    <ThumbsUp className="size-3.5" aria-hidden />
-                </button>
-                <button
-                    type="button"
-                    onClick={() => setVote('down')}
-                    aria-label="Kết quả chưa chính xác"
-                    aria-pressed={vote === 'down'}
-                    className={cn(
-                        'grid size-7 cursor-pointer place-items-center rounded-md transition-colors',
-                        vote === 'down'
-                            ? 'bg-danger-soft text-danger-ink'
-                            : 'text-ink-subtle hover:bg-surface-muted hover:text-ink'
-                    )}
-                >
-                    <ThumbsDown className="size-3.5" aria-hidden />
-                </button>
-            </div>
-
-            <button
-                type="button"
-                onClick={onRescan}
-                className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-            >
-                <RotateCcw className="size-3" aria-hidden />
-                Quét lại
-            </button>
-
-            {vote && (
-                <span role="status" className="sr-only">
-                    Đã ghi nhận phản hồi của bạn.
-                </span>
-            )}
-        </div>
-    );
-}
-
-function ScoreSummary({
-    result,
-    scannedSelection,
-}: {
-    result: AiDetectionResult;
-    scannedSelection: boolean;
-}) {
-    const meta = LEVEL_META[result.level];
-    const radius = 34;
-    const circumference = 2 * Math.PI * radius;
-    const dash = (result.overallScore / 100) * circumference;
-
-    return (
-        <div className="flex items-center gap-4 p-4">
-            <div className="relative shrink-0">
-                <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden>
-                    <circle
-                        cx="44"
-                        cy="44"
-                        r={radius}
-                        fill="none"
-                        strokeWidth="8"
-                        className="stroke-line"
-                    />
-                    <circle
-                        cx="44"
-                        cy="44"
-                        r={radius}
-                        fill="none"
-                        strokeWidth="8"
-                        strokeLinecap="round"
-                        strokeDasharray={`${dash} ${circumference}`}
-                        transform="rotate(-90 44 44)"
-                        className={meta.ring}
-                    />
-                </svg>
-                <span className="absolute inset-0 grid place-items-center">
-                    <span className={cn('text-xl font-semibold tabular-nums', meta.text)}>
-                        {result.overallScore}%
-                    </span>
-                </span>
-            </div>
-
-            <div className="min-w-0">
-                <span
-                    className={cn(
-                        'inline-block rounded-full px-2.5 py-1 text-[11.5px] font-semibold',
-                        meta.bg,
-                        meta.text
-                    )}
-                >
-                    {meta.label}
-                </span>
-                <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-                    Ước lượng tỉ lệ nội dung do AI sinh ra trên{' '}
-                    <strong className="text-ink">{result.sentences.length}</strong> câu (
-                    {result.wordCount} từ)
-                    {scannedSelection && ' trong đoạn đã chọn'}.
-                </p>
-            </div>
-        </div>
-    );
-}
-
-function SentenceRow({
-    sentence,
-    onJumpToLine,
-    onApplySuggestion,
-}: {
-    sentence: AiSentence;
-    onJumpToLine: (line: number) => void;
-    onApplySuggestion: (sentence: AiSentence) => void;
-}) {
-    const meta = LEVEL_META[sentence.level];
-    const [showSuggestion, setShowSuggestion] = useState(false);
-
-    return (
-        <li className="px-3 py-3">
-            <div className="flex items-start gap-2.5">
-                <span
-                    className={cn(
-                        'mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums',
-                        meta.bg,
-                        meta.text
-                    )}
-                >
-                    {sentence.score}%
-                </span>
-
-                <button
-                    type="button"
-                    onClick={() => onJumpToLine(sentence.line)}
-                    title={`Tới dòng ${sentence.line}`}
-                    className="min-w-0 flex-1 cursor-pointer text-left"
-                >
-                    <span className="line-clamp-3 text-[13px] leading-relaxed text-ink">
-                        {sentence.text}
-                    </span>
-                    <span className="mt-1 block font-mono text-[10.5px] text-ink-subtle">
-                        dòng {sentence.line}
-                    </span>
-                </button>
-            </div>
-
-            {sentence.suggestion && (
-                <div className="mt-2 pl-[46px]">
-                    <button
-                        type="button"
-                        onClick={() => setShowSuggestion((value) => !value)}
-                        className="cursor-pointer text-[11.5px] font-medium text-brand transition-opacity hover:opacity-80"
-                    >
-                        {showSuggestion ? 'Ẩn gợi ý' : 'Gợi ý viết lại'}
-                    </button>
-
-                    {showSuggestion && (
-                        <div className="mt-1.5 animate-fade-in rounded-lg border border-line bg-surface-muted p-2.5">
-                            <p className="text-[12.5px] leading-relaxed text-ink-muted">
-                                {sentence.suggestion}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => onApplySuggestion(sentence)}
-                                className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 py-1 text-[11.5px] font-medium text-ink transition-colors hover:bg-surface-muted"
-                            >
-                                <Copy className="size-3" aria-hidden />
-                                Thay vào bài
-                            </button>
-                        </div>
-                    )}
-                </div>
-            )}
-        </li>
     );
 }

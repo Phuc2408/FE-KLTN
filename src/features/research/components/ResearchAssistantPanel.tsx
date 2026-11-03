@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import AiDetectorPanel from '@/features/ai/components/AiDetectorPanel';
-import { AiDetectionResult, AiSentence } from '@/features/ai/types/ai.type';
+import { AiDetectionResult } from '@/features/ai/types/ai.type';
 import { useResearchAssistant } from '../hooks/useResearchAssistant';
 import { GuidelineInput, ResearchModule } from '../types/research.type';
 import GuidelinePanel from './GuidelinePanel';
@@ -37,10 +37,15 @@ interface ResearchAssistantPanelProps {
     aiError: string | null;
     scannedSelection: boolean;
     hasSelection: boolean;
+    hasDocument: boolean;
+    canScanAi: boolean;
+    isAiStale: boolean;
     onScanDocument: () => void | Promise<void>;
     onScanSelection: () => void | Promise<void>;
+    onScanFile: (file: File) => void | Promise<void>;
+    onScanText: (text: string) => void | Promise<void>;
+    onCancelAi: () => void;
     onJumpToLine: (line: number) => void;
-    onApplyAiSuggestion: (sentence: AiSentence) => void;
     onApplyReplacement: (original: string, replacement: string) => boolean;
 }
 
@@ -52,10 +57,15 @@ export default function ResearchAssistantPanel({
     aiError,
     scannedSelection,
     hasSelection,
+    hasDocument,
+    canScanAi,
+    isAiStale,
     onScanDocument,
     onScanSelection,
+    onScanFile,
+    onScanText,
+    onCancelAi,
     onJumpToLine,
-    onApplyAiSuggestion,
     onApplyReplacement,
 }: ResearchAssistantPanelProps) {
     const [activeModule, setActiveModule] = useState<ResearchModule>('overview');
@@ -109,10 +119,14 @@ export default function ResearchAssistantPanel({
                         error={aiError}
                         scannedSelection={scannedSelection}
                         hasSelection={hasSelection}
+                        hasDocument={hasDocument}
+                        canScan={canScanAi}
+                        isStale={isAiStale}
                         onScanDocument={onScanDocument}
                         onScanSelection={onScanSelection}
-                        onJumpToLine={onJumpToLine}
-                        onApplySuggestion={onApplyAiSuggestion}
+                        onScanFile={onScanFile}
+                        onScanText={onScanText}
+                        onCancel={onCancelAi}
                     />
                 );
             case 'guideline':
@@ -141,9 +155,10 @@ export default function ResearchAssistantPanel({
                         references={assistant.references}
                         aiResult={aiResult}
                         isAiScanning={isAiScanning}
+                        aiError={aiError}
                         guidelineReady={Boolean(guidelineInput)}
-                        isRunningAll={isRunningAll}
-                        isStale={assistant.isStale}
+                        isRunningAll={isRunningAll || isAiScanning}
+                        isStale={assistant.isStale || isAiStale}
                         onRunAll={() => void handleRunAll()}
                         onSelectModule={setActiveModule}
                     />

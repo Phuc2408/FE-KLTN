@@ -14,7 +14,6 @@ import { projectService } from '@/features/projects/services/project.service';
 import { ShareProjectDialog } from '@/features/sharing';
 import { useCollaboration } from '@/features/collaboration';
 import { useAiDetector } from '@/features/ai/hooks/useAiDetector';
-import { AiSentence } from '@/features/ai/types/ai.type';
 import { useEditorLayout } from '../hooks/useEditor';
 import { useCompiler } from '../hooks/useCompiler';
 import { useOutline } from '../hooks/useOutline';
@@ -113,7 +112,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
     const layout = useEditorLayout();
     const compiler = useCompiler(projectId, mainNodeId, mainFile?.pdfUrl || null);
-    const ai = useAiDetector(projectId);
     const selectedNode = fileTree.find((node) => node.id === selectedNodeId) || null;
     const collaboration = useCollaboration(
         projectId,
@@ -122,6 +120,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const code = collaboration.enabled
         ? collaboration.content
         : editedCode ?? selectedFile?.content ?? '';
+    const ai = useAiDetector(projectId, selectedNodeId, code);
     const outlineData = useOutline(selectedNode?.type === 'file' ? code : '');
     const assetPreviewUrl = assetPreviewCandidates[assetPreviewIndex] || null;
     const permissions = projectPermissions(currentUserRole);
@@ -456,17 +455,35 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const scan = ai.scan;
 
     const handleScanDocument = useCallback(() => {
+        if (!canEditProject || selectedFileRef.current?.nodeId !== selectedNodeIdRef.current) return;
         setPreviewTab('assistant');
-        return scan(codeRef.current, { nodeId: selectedFileRef.current?.nodeId });
-    }, [scan]);
+        const name = fileTreeRef.current.find((node) => node.id === selectedNodeIdRef.current)?.name ?? '';
+        return scan(codeRef.current, { nodeId: selectedFileRef.current?.nodeId,
+            sourceFormat: /\.tex$/i.test(name) ? 'latex' : 'text', sourceSnapshot: codeRef.current });
+    }, [scan, canEditProject]);
 
     const handleScanSelection = useCallback(() => {
+        if (!canEditProject || selectedFileRef.current?.nodeId !== selectedNodeIdRef.current
+            || !codeRef.current.includes(selectedTextRef.current)) return;
         setPreviewTab('assistant');
+        const name = fileTreeRef.current.find((node) => node.id === selectedNodeIdRef.current)?.name ?? '';
         return scan(selectedTextRef.current, {
             nodeId: selectedFileRef.current?.nodeId,
             isSelection: true,
+            sourceFormat: /\.tex$/i.test(name) ? 'latex' : 'text', sourceSnapshot: codeRef.current,
         });
-    }, [scan]);
+    }, [scan, canEditProject]);
+
+    const handleScanText = useCallback((text: string) => {
+        if (!canEditProject) return;
+        return scan(text, { sourceFormat: 'text' });
+    }, [scan, canEditProject]);
+
+    const scanFile = ai.scanFile;
+    const handleScanFile = useCallback((file: File) => {
+        if (!canEditProject) return;
+        return scanFile(file);
+    }, [scanFile, canEditProject]);
 
     const handleApplyReplacement = useCallback((original: string, replacement: string) => {
         const currentCollaboration = collaborationRef.current;
@@ -497,13 +514,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
         return true;
     }, [canEditProject]);
-
-    /** Replaces the flagged sentence in place; offsets are avoided so later edits cannot desync it. */
-    const handleApplySuggestion = useCallback((sentence: AiSentence) => {
-        if (sentence.suggestion) {
-            handleApplyReplacement(sentence.text, sentence.suggestion);
-        }
-    }, [handleApplyReplacement]);
 
     const getCurrentSource = useCallback(() => codeRef.current, []);
 
@@ -709,11 +719,16 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     isScanning={ai.isScanning}
                     aiError={ai.error}
                     scannedSelection={ai.scannedSelection}
-                    hasSelection={selectedText.trim().length > 0}
+                    hasSelection={selectedText.trim().length > 0 && code.includes(selectedText)}
+                    hasDocument={selectedNode?.type === 'file' && selectedFile?.nodeId === selectedNodeId}
+                    canScanAi={canEditProject}
+                    isAiStale={ai.isStale}
                     onScanDocument={handleScanDocument}
                     onScanSelection={handleScanSelection}
+                    onScanFile={handleScanFile}
+                    onScanText={handleScanText}
+                    onCancelAi={ai.reset}
                     onJumpToLine={handleJumpToLine}
-                    onApplySuggestion={handleApplySuggestion}
                     onApplyReplacement={handleApplyReplacement}
                 />
             </div>

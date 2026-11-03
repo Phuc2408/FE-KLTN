@@ -1,26 +1,34 @@
-import { clientApi } from "@/lib/api-instance";
-import { IBackendRes } from "@/types/base.type";
-import { AiDetectRequest, AiDetectionResult } from "../types/ai.type";
+import { clientApi } from '@/lib/api-instance';
+import { IBackendRes } from '@/types/base.type';
+import { AiDetectRequest, AiDetectionResult } from '../types/ai.type';
+import { AI_TIMEOUT_MS, validateAiFile } from '../utils/detection';
 
-/**
- * Contract for the AI text-detection service.
- *
- * `POST /ai/detect` does not exist on the gateway yet — it is listed in
- * `PENDING_ENDPOINTS` (lib/mock/adapter.ts), so the mock answers it even when
- * the rest of the app talks to the real backend. The request/response shapes here are the contract the
- * backend should implement; nothing else in the app needs to change when it does.
- */
+function readDetection(response: IBackendRes<AiDetectionResult>): AiDetectionResult {
+    const data = response.data;
+    if (!response.success || !data || data.offsetEncoding !== 'utf-16' || !Array.isArray(data.units)
+        || typeof data.text !== 'string' || !data.input || !data.estimation || !data.decision) {
+        throw new Error(!response.success && response.message ? response.message : 'Kết quả AI không khớp phiên bản detector.');
+    }
+    return data;
+}
+
+/** All requests use the authenticated gateway; full mock mode remains explicit. */
 export const aiService = {
-    detect: async (payload: AiDetectRequest) => {
-        const res = await clientApi.post<AiDetectRequest, IBackendRes<AiDetectionResult>>(
-            "/ai/detect",
-            payload
+    async detect(payload: AiDetectRequest, signal?: AbortSignal) {
+        const response = await clientApi.post<AiDetectRequest, IBackendRes<AiDetectionResult>>(
+            '/ai/detect', payload, { timeout: AI_TIMEOUT_MS, signal },
         );
-
-        if (!res.data) {
-            throw new Error(res.message || "AI detection failed");
-        }
-
-        return res.data;
+        return readDetection(response);
+    },
+    async detectFile(file: File, scope?: { projectId?: string }, signal?: AbortSignal) {
+        const error = validateAiFile(file);
+        if (error) throw new Error(error);
+        const body = new FormData();
+        body.append('file', file);
+        if (scope?.projectId) body.append('projectId', scope.projectId);
+        const response = await clientApi.post<FormData, IBackendRes<AiDetectionResult>>(
+            '/ai/detect-file', body, { timeout: AI_TIMEOUT_MS, signal },
+        );
+        return readDetection(response);
     },
 };

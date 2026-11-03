@@ -62,18 +62,16 @@ const buildReport = (
     }
 
     if (ai) {
-        scores.push({ module: 'AI Detection', score: 100 - ai.overallScore });
-        ai.sentences
-            .filter((sentence) => sentence.level !== 'low')
+        ai.units
+            .filter((unit) => unit.flagged)
             .slice(0, 6)
-            .forEach((sentence) => {
+            .forEach((unit) => {
                 issues.push({
-                    id: `ai-${sentence.id}`,
+                    id: `ai-${unit.idx}`,
                     module: 'AI Detection',
-                    title: `${sentence.score}% khả năng do AI sinh`,
-                    detail: sentence.text,
-                    severity: sentence.level === 'high' ? 'critical' : 'warning',
-                    line: sentence.line,
+                    title: `Đoạn ${unit.idx + 1} được tô theo HMM`,
+                    detail: ai.text.slice(unit.start, unit.end),
+                    severity: 'warning',
                 });
             });
     }

@@ -1,58 +1,71 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { aiService } from "../services/ai.service";
-import { AiDetectionResult } from "../types/ai.type";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { aiService } from '../services/ai.service';
+import { AiDetectionResult, AiSourceFormat } from '../types/ai.type';
+import { aiErrorMessage } from '../utils/detection';
 
-const getErrorMessage = (error: unknown) => {
-    if (typeof error === "object" && error !== null && "message" in error) {
-        return String((error as { message?: unknown }).message || "Quét AI thất bại");
-    }
+interface ScanState {
+    scope: string;
+    result: AiDetectionResult | null;
+    isScanning: boolean;
+    error: string | null;
+    scannedSelection: boolean;
+    sourceSnapshot: string | null;
+}
 
-    return "Quét AI thất bại";
-};
+const empty = (scope: string): ScanState => ({ scope, result: null, isScanning: false, error: null, scannedSelection: false, sourceSnapshot: null });
 
-export function useAiDetector(projectId?: string) {
-    const [result, setResult] = useState<AiDetectionResult | null>(null);
-    const [isScanning, setIsScanning] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    /** Whether the last scan covered a selection rather than the whole document. */
-    const [scannedSelection, setScannedSelection] = useState(false);
+export function useAiDetector(projectId?: string, nodeId?: string | null, currentSource = '') {
+    const scope = `${projectId ?? ''}:${nodeId ?? ''}`;
+    const [state, setState] = useState<ScanState>(() => empty(scope));
+    const pending = useRef<{ id: number; controller?: AbortController }>({ id: 0 });
 
-    const scan = useCallback(
-        async (text: string, options?: { nodeId?: string; isSelection?: boolean }) => {
-            if (!text.trim()) {
-                setError("Không có nội dung để quét.");
-                setResult(null);
-                return;
+    useEffect(() => () => {
+        pending.current.controller?.abort();
+        pending.current.id += 1;
+    }, [scope]);
+
+    const execute = useCallback(async (
+        action: (signal: AbortSignal) => Promise<AiDetectionResult>, isSelection = false, sourceSnapshot: string | null = null,
+    ) => {
+        pending.current.controller?.abort();
+        const controller = new AbortController();
+        const id = ++pending.current.id;
+        pending.current.controller = controller;
+        setState({ ...empty(scope), isScanning: true, scannedSelection: isSelection, sourceSnapshot });
+        try {
+            const result = await action(controller.signal);
+            if (pending.current.id === id && !controller.signal.aborted) {
+                setState({ scope, result, error: null, isScanning: false, scannedSelection: isSelection, sourceSnapshot });
             }
-
-            setIsScanning(true);
-            setError(null);
-
-            try {
-                const detection = await aiService.detect({
-                    text,
-                    projectId,
-                    nodeId: options?.nodeId,
-                });
-
-                setResult(detection);
-                setScannedSelection(Boolean(options?.isSelection));
-            } catch (err) {
-                setError(getErrorMessage(err));
-                setResult(null);
-            } finally {
-                setIsScanning(false);
+        } catch (error) {
+            if (pending.current.id === id && !controller.signal.aborted) {
+                setState({ ...empty(scope), error: aiErrorMessage(error) });
             }
-        },
-        [projectId]
-    );
+        }
+    }, [scope]);
+
+    const scan = useCallback(async (text: string, options?: {
+        nodeId?: string; isSelection?: boolean; sourceFormat?: AiSourceFormat; sourceSnapshot?: string;
+    }) => execute(async (signal) => {
+        if (!text.trim()) throw new Error('Không có nội dung để quét.');
+        return aiService.detect({ text, projectId, nodeId: options?.nodeId, sourceFormat: options?.sourceFormat ?? 'text' }, signal);
+    }, options?.isSelection, options?.sourceSnapshot ?? null), [execute, projectId]);
+
+    const scanFile = useCallback((file: File) => execute(
+        (signal) => aiService.detectFile(file, { projectId }, signal),
+    ), [execute, projectId]);
 
     const reset = useCallback(() => {
-        setResult(null);
-        setError(null);
-    }, []);
+        pending.current.controller?.abort();
+        pending.current.id += 1;
+        setState(empty(scope));
+    }, [scope]);
 
-    return { result, isScanning, error, scannedSelection, scan, reset };
+    const visible = state.scope === scope ? state : empty(scope);
+    return {
+        ...visible, scan, scanFile, reset,
+        isStale: visible.result !== null && visible.sourceSnapshot !== null && visible.sourceSnapshot !== currentSource,
+    };
 }
