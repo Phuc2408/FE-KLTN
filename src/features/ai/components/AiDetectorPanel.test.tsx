@@ -10,6 +10,7 @@ describe('AI detector panel', () => {
     const props = () => ({
         result: detectionFixture(), isScanning: false, error: null, scannedSelection: false,
         hasSelection: true, hasDocument: true, canScan: true, isStale: false,
+        canScanWholeDocument: true, isPreparingDocument: false, scannedDocument: false, onScanWholeDocument: vi.fn(),
         onScanDocument: vi.fn(), onScanSelection: vi.fn(), onScanFile: vi.fn(), onScanText: vi.fn(), onCancel: vi.fn(),
     });
     beforeEach(() => {
@@ -51,5 +52,32 @@ describe('AI detector panel', () => {
         vi.stubEnv('NEXT_PUBLIC_USE_MOCK', 'true');
         await act(async () => root.render(createElement(AiDetectorPanel, props())));
         expect(container.textContent).toContain('Chế độ mock');
+    });
+
+    it('scans the whole document independently of the selected source file', async () => {
+        const properties = { ...props(), hasDocument: false };
+        await act(async () => root.render(createElement(AiDetectorPanel, properties)));
+        const buttons = [...container.querySelectorAll('button')];
+        const whole = buttons.find((button) => button.textContent?.includes('Quét toàn bộ tài liệu'))!;
+        expect(whole.disabled).toBe(false);
+        expect(buttons.find((button) => button.textContent?.includes('Quét source đang mở'))?.disabled).toBe(true);
+        await act(async () => whole.click());
+        expect(properties.onScanWholeDocument).toHaveBeenCalledOnce();
+        expect(properties.onScanDocument).not.toHaveBeenCalled();
+        expect(container.textContent).toContain('Tự lưu và dựng PDF');
+    });
+
+    it('blocks overlapping scans and distinguishes PDF preparation from inference', async () => {
+        await act(async () => root.render(createElement(AiDetectorPanel, {
+            ...props(), isScanning: true, isPreparingDocument: true, scannedDocument: true,
+        })));
+        expect([...container.querySelectorAll('button')].filter((button) => button.textContent?.includes('Quét')).every((button) => button.disabled)).toBe(true);
+        expect(container.textContent).toContain('Đang lưu nội dung và dựng PDF');
+        expect(container.textContent).toContain('toàn bộ tài liệu (PDF)');
+    });
+
+    it('disables whole-document scans without a main entry or during another compile', async () => {
+        await act(async () => root.render(createElement(AiDetectorPanel, { ...props(), canScanWholeDocument: false })));
+        expect([...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Quét toàn bộ tài liệu'))?.disabled).toBe(true);
     });
 });

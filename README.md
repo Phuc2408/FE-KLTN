@@ -182,11 +182,22 @@ AI uses the internal detector through the authenticated gateway in real mode:
 Current-file/selection scans send LaTeX when the selected filename ends in `.tex`.
 The backend extracts prose without executing TeX or resolving input/include files.
 
+**Quét toàn bộ tài liệu** saves the current editor content (or flushes collaboration),
+waits for a successful compile, and sends that job's full PDF to `/ai/detect-file`.
+It includes chapters loaded by TeX's input/include commands. Save/compile failure
+stops the scan instead of analyzing an older preview PDF. Preparation and inference
+have separate UI states. The document scan survives switching between source files;
+observed content or file-tree changes mark its completed result stale. This snapshot
+tracks changes visible to this client, not unseen edits in other browser sessions.
+
 The AI UI shows RIVF estimation and its nominal 95% interval, the separate Z_k
 decision, HMM-localized units and all warnings. Highlight spans use UTF-16 into
 the returned normalized text, never editor source offsets. Editing a scanned file
-marks its result stale; changing files or canceling discards pending responses.
+marks its result stale; changing files discards file-scoped pending responses.
+Canceling discards the pending response, including after PDF preparation.
 AI requests use a 125-second timeout; other API calls keep their existing timeout.
+The Next.js `/api` rewrite proxy allows 130 seconds (gateway AI deadline: 120 seconds)
+and buffers up to 21 MiB to accommodate a 20 MiB file plus multipart overhead.
 Project-scoped AI requires owner/editor rights. The detector does not rewrite text.
 
 With `NEXT_PUBLIC_USE_MOCK=true` the AI fixture is labeled as simulated; TXT upload

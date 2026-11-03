@@ -70,4 +70,57 @@ describe('AI scan lifecycle', () => {
         expect(latest.result).toBeNull();
         expect(latest.isScanning).toBe(false);
     });
+
+    it('waits for a newly compiled PDF, then uploads its bytes instead of main.tex', async () => {
+        let finishCompile!: (url: string) => void;
+        const prepare = vi.fn(() => new Promise<string>((resolve) => { finishCompile = resolve; }));
+        const pdf = new Blob(['%PDF-1.7 full document'], { type: 'application/pdf' });
+        const fetchPdf = vi.fn().mockResolvedValue({ ok: true, blob: async () => pdf });
+        vi.stubGlobal('fetch', fetchPdf);
+        vi.mocked(aiService.detectFile).mockResolvedValue(detectionFixture());
+        await render();
+        let pending!: Promise<void>;
+        await act(async () => { pending = latest.scanCompiledDocument(prepare, 'thesis.pdf'); });
+        expect(latest.phase).toBe('preparing');
+        expect(fetchPdf).not.toHaveBeenCalled();
+        expect(aiService.detectFile).not.toHaveBeenCalled();
+        await act(async () => { finishCompile('blob:new-pdf'); await pending; });
+        expect(fetchPdf).toHaveBeenCalledWith('blob:new-pdf', { signal: expect.any(AbortSignal) });
+        const [file, scope] = vi.mocked(aiService.detectFile).mock.calls[0];
+        expect(file.name).toBe('thesis.pdf');
+        expect(file.size).toBe(pdf.size);
+        expect(file.type).toBe('application/pdf');
+        expect(scope).toEqual({ projectId: 'project-1' });
+        expect(aiService.detect).not.toHaveBeenCalled();
+        expect(latest.scannedDocument).toBe(true);
+        expect(latest.phase).toBeNull();
+    });
+
+    it('does not upload an old PDF when saving or compiling fails', async () => {
+        const fetchPdf = vi.fn();
+        vi.stubGlobal('fetch', fetchPdf);
+        await render();
+        await act(async () => {
+            await latest.scanCompiledDocument(async () => { throw new Error('compile failed'); }, 'thesis.pdf');
+        });
+        expect(latest.error).toBe('compile failed');
+        expect(fetchPdf).not.toHaveBeenCalled();
+        expect(aiService.detectFile).not.toHaveBeenCalled();
+    });
+
+    it('does not start inference if cancelled while preparing the PDF', async () => {
+        let finishCompile!: (url: string) => void;
+        const fetchPdf = vi.fn();
+        vi.stubGlobal('fetch', fetchPdf);
+        await render();
+        let pending!: Promise<void>;
+        await act(async () => {
+            pending = latest.scanCompiledDocument(() => new Promise((resolve) => { finishCompile = resolve; }), 'thesis.pdf');
+        });
+        await act(async () => latest.reset());
+        await act(async () => { finishCompile('blob:finished-after-cancel'); await pending; });
+        expect(fetchPdf).not.toHaveBeenCalled();
+        expect(aiService.detectFile).not.toHaveBeenCalled();
+        expect(latest.result).toBeNull();
+    });
 });

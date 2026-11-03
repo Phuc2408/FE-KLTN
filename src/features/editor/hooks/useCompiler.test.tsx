@@ -75,4 +75,16 @@ describe('compile job monitoring', () => {
         expect(editorService.getCompileJob).toHaveBeenCalledTimes(calls);
     });
 
+    it('returns only the PDF produced by the requested successful job', async () => {
+        vi.mocked(editorService.getCompileJob).mockResolvedValue(job('succeeded', { pdfUrl: '/new-job/pdf' }));
+        let url: string | null = null;
+        await act(async () => { url = await latest.compilePdf(); });
+        expect(url).toBe('blob:pdf');
+        expect(editorService.getPdfPreviewResource).toHaveBeenCalledWith('/new-job/pdf');
+        vi.mocked(editorService.getCompileJob).mockResolvedValue(job('failed'));
+        await act(async () => { url = await latest.compilePdf(); });
+        expect(url).toBeNull();
+        expect(latest.pdfUrl).toBe('blob:pdf');
+        expect(editorService.getPdfPreviewResource).toHaveBeenCalledOnce();
+    });
 });

@@ -18,7 +18,9 @@ import { useEditorLayout } from '../hooks/useEditor';
 import { useCompiler } from '../hooks/useCompiler';
 import { useOutline } from '../hooks/useOutline';
 import { useProject } from '../hooks/useProject';
+import { useProjectSourceSnapshot } from '../hooks/useProjectSourceSnapshot';
 import { editorService } from '../services/editor.service';
+import { saveBeforeCompile } from '../utils/saveBeforeCompile';
 import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
 import Header from './Header';
@@ -29,6 +31,12 @@ import PreviewPane, { PreviewTab } from './PreviewPane';
 
 interface EditorMainProps {
     projectId: string;
+}
+
+class PdfCompilationError extends Error {
+    constructor() {
+        super('Không thể dựng PDF để quét. Hãy xem lỗi biên dịch và thử lại.');
+    }
 }
 
 const ensureGraphicxPackage = (latexContent: string) => {
@@ -104,6 +112,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const [previewTab, setPreviewTab] = useState<PreviewTab>('pdf');
     const [selectedText, setSelectedText] = useState('');
     const [isShareOpen, setIsShareOpen] = useState(false);
+    const [aiScope, setAiScope] = useState<'file' | 'project'>('file');
     const uploadedAssetPreviewMapRef = useRef<Record<string, string>>({});
 
     useEffect(() => {
@@ -120,7 +129,13 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const code = collaboration.enabled
         ? collaboration.content
         : editedCode ?? selectedFile?.content ?? '';
-    const ai = useAiDetector(projectId, selectedNodeId, code);
+    const fileAi = useAiDetector(projectId, selectedNodeId, code);
+    const loadedNodeId = selectedNode?.type === 'file' && (
+        collaboration.enabled ? Boolean(collaboration.binding) : selectedFile?.nodeId === selectedNodeId
+    ) ? selectedNodeId : null;
+    const projectSnapshot = useProjectSourceSnapshot(projectId, fileTree, mainNodeId, loadedNodeId, code);
+    const documentAi = useAiDetector(projectId, null, projectSnapshot);
+    const ai = aiScope === 'project' ? documentAi : fileAi;
     const outlineData = useOutline(selectedNode?.type === 'file' ? code : '');
     const assetPreviewUrl = assetPreviewCandidates[assetPreviewIndex] || null;
     const permissions = projectPermissions(currentUserRole);
@@ -141,10 +156,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const selectedFileRef = useRef(selectedFile);
     const selectedNodeIdRef = useRef(selectedNodeId);
     const selectedTextRef = useRef(selectedText);
-    const compileRef = useRef(compiler.handleCompile);
+    const compileRef = useRef(compiler.compilePdf);
     const collaborationRef = useRef(collaboration);
 
-    compileRef.current = compiler.handleCompile;
+    compileRef.current = compiler.compilePdf;
     collaborationRef.current = collaboration;
     codeRef.current = code;
     fileTreeRef.current = fileTree;
@@ -265,46 +280,40 @@ export default function EditorMain({ projectId }: EditorMainProps) {
      * header, and a new function on every keystroke would re-render the header
      * on every keystroke with it.
      */
-    const handleCompileLatest = useCallback(async () => {
-        if (!canEditProject) {
-            return;
-        }
-
+    const prepareLatestPdf = useCallback(async (signal?: AbortSignal) => {
+        if (!canEditProject) throw new Error('Bạn cần quyền owner hoặc editor để quét tài liệu.');
+        if (!mainNodeIdRef.current) throw new Error('Hãy chọn tệp LaTeX chính trước khi quét toàn bộ tài liệu.');
         const currentFile = selectedFileRef.current;
         const currentCode = codeRef.current;
         const currentCollaboration = collaborationRef.current;
+        const node = fileTreeRef.current.find((entry) => entry.id === selectedNodeIdRef.current);
+        if (node?.type === 'file' && currentFile?.nodeId !== node.id) {
+            throw new Error('Đang mở nội dung tệp. Hãy đợi tải xong rồi thử lại.');
+        }
+        if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
+            throw new Error('Chưa đồng bộ được nội dung realtime. Hãy đợi kết nối lại.');
+        }
+        await saveBeforeCompile(projectId, node?.type === 'file' ? currentFile : null, currentCode,
+            currentCollaboration.enabled ? currentCollaboration.flush : undefined, signal);
+        signal?.throwIfAborted();
+        const url = await compileRef.current();
+        signal?.throwIfAborted();
+        if (!url) throw new PdfCompilationError();
+        return url;
+    }, [canEditProject, projectId]);
 
-        if (currentCollaboration.enabled) {
-            try {
-                await currentCollaboration.flush();
-            } catch (error) {
-                console.error('Collaboration flush before compile failed:', error);
-                return;
-            }
-        } else if (currentFile && currentCode !== currentFile.content) {
-            try {
-                await editorService.updateFileContent(
-                    projectId,
-                    currentFile.nodeId,
-                    currentCode
-                );
-
-                for (let attempt = 0; attempt < 5; attempt += 1) {
-                    const latestFile = await editorService.getFileContent(projectId, currentFile.nodeId);
-                    if (latestFile.content === currentCode) {
-                        break;
-                    }
-
-                    await new Promise((resolve) => setTimeout(resolve, 250));
-                }
-            } catch (error) {
-                console.error('Save before compile failed:', error);
+    const reportCompileError = compiler.reportError;
+    const handleCompileLatest = useCallback(async () => {
+        setPreviewTab('pdf');
+        try {
+            await prepareLatestPdf();
+        } catch (error) {
+            // compilePdf has already recorded the real TeX log on failure.
+            if (!(error instanceof PdfCompilationError)) {
+                reportCompileError(error instanceof Error ? error.message : 'Không thể lưu nội dung trước khi biên dịch.');
             }
         }
-
-        setPreviewTab('pdf');
-        await compileRef.current();
-    }, [canEditProject, projectId]);
+    }, [prepareLatestPdf, reportCompileError]);
 
     const handleUploadAsset = useCallback(async (file: File) => {
         if (!projectId || !canEditProject) {
@@ -452,19 +461,35 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
     // ----------------------------------------------------------------- AI
 
-    const scan = ai.scan;
+    const scan = fileAi.scan;
+    const resetDocumentAi = documentAi.reset;
+    const resetFileAi = fileAi.reset;
+    const scanCompiledDocument = documentAi.scanCompiledDocument;
+    const isCompiling = compiler.isCompiling;
+
+    const handleScanWholeDocument = useCallback(() => {
+        if (!canEditProject || isCompiling) return;
+        resetFileAi();
+        setAiScope('project');
+        setPreviewTab('assistant');
+        return scanCompiledDocument(prepareLatestPdf, `${projectName || 'document'}.pdf`);
+    }, [canEditProject, isCompiling, resetFileAi, scanCompiledDocument, prepareLatestPdf, projectName]);
 
     const handleScanDocument = useCallback(() => {
         if (!canEditProject || selectedFileRef.current?.nodeId !== selectedNodeIdRef.current) return;
+        resetDocumentAi();
+        setAiScope('file');
         setPreviewTab('assistant');
         const name = fileTreeRef.current.find((node) => node.id === selectedNodeIdRef.current)?.name ?? '';
         return scan(codeRef.current, { nodeId: selectedFileRef.current?.nodeId,
             sourceFormat: /\.tex$/i.test(name) ? 'latex' : 'text', sourceSnapshot: codeRef.current });
-    }, [scan, canEditProject]);
+    }, [scan, canEditProject, resetDocumentAi]);
 
     const handleScanSelection = useCallback(() => {
         if (!canEditProject || selectedFileRef.current?.nodeId !== selectedNodeIdRef.current
             || !codeRef.current.includes(selectedTextRef.current)) return;
+        resetDocumentAi();
+        setAiScope('file');
         setPreviewTab('assistant');
         const name = fileTreeRef.current.find((node) => node.id === selectedNodeIdRef.current)?.name ?? '';
         return scan(selectedTextRef.current, {
@@ -472,18 +497,22 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             isSelection: true,
             sourceFormat: /\.tex$/i.test(name) ? 'latex' : 'text', sourceSnapshot: codeRef.current,
         });
-    }, [scan, canEditProject]);
+    }, [scan, canEditProject, resetDocumentAi]);
 
     const handleScanText = useCallback((text: string) => {
         if (!canEditProject) return;
+        resetDocumentAi();
+        setAiScope('file');
         return scan(text, { sourceFormat: 'text' });
-    }, [scan, canEditProject]);
+    }, [scan, canEditProject, resetDocumentAi]);
 
-    const scanFile = ai.scanFile;
+    const scanFile = fileAi.scanFile;
     const handleScanFile = useCallback((file: File) => {
         if (!canEditProject) return;
+        resetDocumentAi();
+        setAiScope('file');
         return scanFile(file);
-    }, [scanFile, canEditProject]);
+    }, [scanFile, canEditProject, resetDocumentAi]);
 
     const handleApplyReplacement = useCallback((original: string, replacement: string) => {
         const currentCollaboration = collaborationRef.current;
@@ -577,7 +606,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 collaborationPeers={collaboration.peers}
                 collaborationError={collaboration.error}
                 canCompile={
-                    canEditProject && (
+                    canEditProject && !ai.isScanning && (
                         !collaboration.enabled ||
                         collaboration.status === 'synced' ||
                         collaboration.status === 'syncing'
@@ -723,6 +752,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     hasDocument={selectedNode?.type === 'file' && selectedFile?.nodeId === selectedNodeId}
                     canScanAi={canEditProject}
                     isAiStale={ai.isStale}
+                    canScanWholeDocument={Boolean(mainNodeId) && !compiler.isCompiling}
+                    isPreparingDocument={ai.phase === 'preparing'}
+                    scannedDocument={ai.scannedDocument}
+                    onScanWholeDocument={handleScanWholeDocument}
                     onScanDocument={handleScanDocument}
                     onScanSelection={handleScanSelection}
                     onScanFile={handleScanFile}

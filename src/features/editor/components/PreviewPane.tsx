@@ -36,6 +36,10 @@ interface PreviewPaneProps {
     hasDocument: boolean;
     canScanAi: boolean;
     isAiStale: boolean;
+    canScanWholeDocument: boolean;
+    isPreparingDocument: boolean;
+    scannedDocument: boolean;
+    onScanWholeDocument: () => void | Promise<void>;
     onScanDocument: () => void | Promise<void>;
     onScanSelection: () => void | Promise<void>;
     onScanFile: (file: File) => void | Promise<void>;
@@ -68,6 +72,10 @@ function PreviewPane({
     hasDocument,
     canScanAi,
     isAiStale,
+    canScanWholeDocument,
+    isPreparingDocument,
+    scannedDocument,
+    onScanWholeDocument,
     onScanDocument,
     onScanSelection,
     onScanFile,
@@ -163,6 +171,10 @@ function PreviewPane({
                         hasDocument={hasDocument}
                         canScanAi={canScanAi}
                         isAiStale={isAiStale}
+                        canScanWholeDocument={canScanWholeDocument}
+                        isPreparingDocument={isPreparingDocument}
+                        scannedDocument={scannedDocument}
+                        onScanWholeDocument={onScanWholeDocument}
                         onScanDocument={onScanDocument}
                         onScanSelection={onScanSelection}
                         onScanFile={onScanFile}

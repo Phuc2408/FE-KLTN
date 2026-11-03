@@ -12,9 +12,11 @@ interface ScanState {
     error: string | null;
     scannedSelection: boolean;
     sourceSnapshot: string | null;
+    scannedDocument: boolean;
+    phase: 'preparing' | 'analyzing' | null;
 }
 
-const empty = (scope: string): ScanState => ({ scope, result: null, isScanning: false, error: null, scannedSelection: false, sourceSnapshot: null });
+const empty = (scope: string): ScanState => ({ scope, result: null, isScanning: false, error: null, scannedSelection: false, sourceSnapshot: null, scannedDocument: false, phase: null });
 
 export function useAiDetector(projectId?: string, nodeId?: string | null, currentSource = '') {
     const scope = `${projectId ?? ''}:${nodeId ?? ''}`;
@@ -28,16 +30,19 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
 
     const execute = useCallback(async (
         action: (signal: AbortSignal) => Promise<AiDetectionResult>, isSelection = false, sourceSnapshot: string | null = null,
+        scannedDocument = false,
     ) => {
         pending.current.controller?.abort();
         const controller = new AbortController();
         const id = ++pending.current.id;
         pending.current.controller = controller;
-        setState({ ...empty(scope), isScanning: true, scannedSelection: isSelection, sourceSnapshot });
+        setState({ ...empty(scope), isScanning: true, scannedSelection: isSelection, sourceSnapshot,
+            scannedDocument, phase: scannedDocument ? 'preparing' : 'analyzing' });
         try {
             const result = await action(controller.signal);
             if (pending.current.id === id && !controller.signal.aborted) {
-                setState({ scope, result, error: null, isScanning: false, scannedSelection: isSelection, sourceSnapshot });
+                setState({ scope, result, error: null, isScanning: false, scannedSelection: isSelection,
+                    sourceSnapshot, scannedDocument, phase: null });
             }
         } catch (error) {
             if (pending.current.id === id && !controller.signal.aborted) {
@@ -57,6 +62,20 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
         (signal) => aiService.detectFile(file, { projectId }, signal),
     ), [execute, projectId]);
 
+    const scanCompiledDocument = useCallback((preparePdf: (signal: AbortSignal) => Promise<string>, filename: string) => execute(
+        async (signal) => {
+            const url = await preparePdf(signal);
+            signal.throwIfAborted();
+            const response = await fetch(url, { signal });
+            if (!response.ok) throw new Error('Không đọc được PDF vừa dựng. Hãy biên dịch lại.');
+            const blob = await response.blob();
+            signal.throwIfAborted();
+            const file = new File([blob], filename, { type: 'application/pdf' });
+            setState((previous) => ({ ...previous, phase: 'analyzing' }));
+            return aiService.detectFile(file, { projectId }, signal);
+        }, false, currentSource, true,
+    ), [execute, projectId, currentSource]);
+
     const reset = useCallback(() => {
         pending.current.controller?.abort();
         pending.current.id += 1;
@@ -65,7 +84,7 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
 
     const visible = state.scope === scope ? state : empty(scope);
     return {
-        ...visible, scan, scanFile, reset,
+        ...visible, scan, scanFile, scanCompiledDocument, reset,
         isStale: visible.result !== null && visible.sourceSnapshot !== null && visible.sourceSnapshot !== currentSource,
     };
 }

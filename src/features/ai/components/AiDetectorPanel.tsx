@@ -16,6 +16,10 @@ interface AiDetectorPanelProps {
     hasDocument: boolean;
     canScan: boolean;
     isStale: boolean;
+    canScanWholeDocument: boolean;
+    isPreparingDocument: boolean;
+    scannedDocument: boolean;
+    onScanWholeDocument: () => void | Promise<void>;
     onScanDocument: () => void | Promise<void>;
     onScanSelection: () => void | Promise<void>;
     onScanFile: (file: File) => void | Promise<void>;
@@ -26,6 +30,7 @@ interface AiDetectorPanelProps {
 export default function AiDetectorPanel({
     result, isScanning, error, scannedSelection, hasSelection, hasDocument, canScan, isStale,
     onScanDocument, onScanSelection, onScanFile, onScanText, onCancel,
+    canScanWholeDocument, isPreparingDocument, scannedDocument, onScanWholeDocument,
 }: AiDetectorPanelProps) {
     const uploadId = useId();
     const [plainText, setPlainText] = useState('');
@@ -41,17 +46,26 @@ export default function AiDetectorPanel({
                         Chế độ mock: dữ liệu mô phỏng để thử giao diện, không phải kết quả detector.
                     </p>
                 )}
+                <button type="button" onClick={() => { setFileError(null); void onScanWholeDocument(); }}
+                    disabled={disabled || !canScanWholeDocument || isMockEnabled()}
+                    className="inline-flex h-9 w-full items-center justify-center gap-2 rounded bg-brand px-2 text-xs font-semibold text-brand-ink disabled:opacity-45">
+                    {isScanning && scannedDocument ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ScanLine className="size-4" aria-hidden />}
+                    Quét toàn bộ tài liệu
+                </button>
+                <p className="text-[11px] leading-relaxed text-ink-subtle">
+                    Tự lưu và dựng PDF trước khi quét, gồm nội dung các chương được gọi từ tệp chính.
+                </p>
                 <div className="flex gap-2">
                     <button type="button" onClick={() => { setFileError(null); void onScanDocument(); }} disabled={disabled || !hasDocument}
-                        className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded bg-brand px-2 text-xs font-semibold text-brand-ink disabled:opacity-45">
-                        {isScanning ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ScanLine className="size-4" aria-hidden />}
-                        Quét file hiện tại
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded border border-line px-2 text-xs font-semibold disabled:opacity-45">
+                        Quét source đang mở
                     </button>
                     <button type="button" onClick={() => { setFileError(null); void onScanSelection(); }} disabled={disabled || !hasSelection || !hasDocument}
                         className="rounded border border-line px-2 text-xs disabled:opacity-45">
                         Quét đoạn chọn
                     </button>
                 </div>
+                <p className="text-[11px] leading-relaxed text-ink-subtle">Quét source chỉ đọc tệp đang mở, không đọc các tệp input/include.</p>
                 <div className="flex items-center gap-2">
                     <label htmlFor={uploadId} className={cn(
                         'inline-flex items-center gap-1.5 rounded border border-line px-2 py-1.5 text-xs',
@@ -95,8 +109,10 @@ export default function AiDetectorPanel({
                 {(error || fileError) && <div role="alert" className="flex gap-2 rounded border border-danger-line bg-danger-soft p-3 text-xs text-danger-ink">
                     <TriangleAlert className="size-4 shrink-0" aria-hidden /> {fileError || error}
                 </div>}
-                {isScanning && <p role="status" className="text-xs text-ink-muted">Đang phân tích… Tài liệu dài có thể cần đến hai phút. Hủy chờ sẽ ngừng chờ kết quả; lượt xử lý đã nhận có thể vẫn tiếp tục.</p>}
-                {isStale && <p role="status" className="rounded bg-warn-soft p-2 text-xs text-warn-ink">File đã thay đổi sau khi gửi quét. Kết quả thuộc bản nội dung trước đó; hãy quét lại.</p>}
+                {isScanning && <p role="status" className="text-xs text-ink-muted">{isPreparingDocument
+                    ? 'Đang lưu nội dung và dựng PDF toàn bộ tài liệu…'
+                    : 'Đang phân tích… Tài liệu dài có thể cần đến hai phút.'} Hủy chờ sẽ ngừng chờ kết quả; lượt xử lý đã nhận có thể vẫn tiếp tục.</p>}
+                {isStale && <p role="status" className="rounded bg-warn-soft p-2 text-xs text-warn-ink">{scannedDocument ? 'Nội dung dự án' : 'File'} đã thay đổi sau khi gửi quét. Kết quả thuộc bản nội dung trước đó; hãy quét lại.</p>}
                 {!result && !isScanning && !error && <p className="py-6 text-center text-sm text-ink-muted">Quét file/đoạn chọn, dán văn bản hoặc tải TXT/PDF để bắt đầu.</p>}
                 {result && (
                     <>
@@ -116,6 +132,7 @@ export default function AiDetectorPanel({
                         </div>
                         <p className="break-words text-[11px] text-ink-muted">
                             {result.n_units} đoạn phân tích · {result.n_words} từ
+                            {scannedDocument ? ' · toàn bộ tài liệu (PDF)' : ''}
                             {scannedSelection ? ' · phần đã chọn' : ''}
                             {result.input.filename ? ` · ${result.input.filename}` : result.input.format === 'latex' ? ' · trích từ file LaTeX hiện tại' : ''}
                         </p>

@@ -40,6 +40,10 @@ interface ResearchAssistantPanelProps {
     hasDocument: boolean;
     canScanAi: boolean;
     isAiStale: boolean;
+    canScanWholeDocument: boolean;
+    isPreparingDocument: boolean;
+    scannedDocument: boolean;
+    onScanWholeDocument: () => void | Promise<void>;
     onScanDocument: () => void | Promise<void>;
     onScanSelection: () => void | Promise<void>;
     onScanFile: (file: File) => void | Promise<void>;
@@ -60,6 +64,10 @@ export default function ResearchAssistantPanel({
     hasDocument,
     canScanAi,
     isAiStale,
+    canScanWholeDocument,
+    isPreparingDocument,
+    scannedDocument,
+    onScanWholeDocument,
     onScanDocument,
     onScanSelection,
     onScanFile,
@@ -83,7 +91,7 @@ export default function ResearchAssistantPanel({
             const tasks: Array<Promise<unknown>> = [
                 ignoreFailure(assistant.runReview()),
                 ignoreFailure(assistant.runReferences()),
-                ignoreFailure(Promise.resolve(onScanDocument())),
+                ignoreFailure(Promise.resolve(onScanWholeDocument())),
             ];
             if (guidelineInput) {
                 tasks.push(ignoreFailure(assistant.runGuideline(guidelineInput)));
@@ -94,7 +102,7 @@ export default function ResearchAssistantPanel({
         } finally {
             setIsRunningAll(false);
         }
-    }, [assistant, guidelineInput, isRunningAll, onScanDocument]);
+    }, [assistant, guidelineInput, isRunningAll, onScanWholeDocument]);
 
     const run = (action: () => Promise<unknown>) => {
         void ignoreFailure(action());
@@ -122,6 +130,10 @@ export default function ResearchAssistantPanel({
                         hasDocument={hasDocument}
                         canScan={canScanAi}
                         isStale={isAiStale}
+                        canScanWholeDocument={canScanWholeDocument}
+                        isPreparingDocument={isPreparingDocument}
+                        scannedDocument={scannedDocument}
+                        onScanWholeDocument={onScanWholeDocument}
                         onScanDocument={onScanDocument}
                         onScanSelection={onScanSelection}
                         onScanFile={onScanFile}

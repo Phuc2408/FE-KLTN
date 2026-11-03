@@ -65,8 +65,8 @@ export function useCompiler(
 
     const logEntries = useMemo(() => parseLatexLog(rawLog), [rawLog]);
 
-    const handleCompile = async () => {
-        if (!projectId || !mainNodeId) return;
+    const compilePdf = async (): Promise<string | null> => {
+        if (!projectId || !mainNodeId) return null;
 
         setIsCompiling(true);
         setStatus('compiling');
@@ -76,7 +76,7 @@ export function useCompiler(
 
         try {
             const queued = await editorService.compileProject(projectId);
-            if (requestId !== compileRequestRef.current) return;
+            if (requestId !== compileRequestRef.current) return null;
 
             // The worker owns the compile deadline. Queued/running is not a
             // frontend error: keep following this job until a terminal result.
@@ -84,15 +84,15 @@ export function useCompiler(
                 if (attempt > 0) {
                     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
                 }
-                if (requestId !== compileRequestRef.current) return;
+                if (requestId !== compileRequestRef.current) return null;
 
                 const job = await editorService.getCompileJob(projectId, queued.jobId);
-                if (requestId !== compileRequestRef.current) return;
+                if (requestId !== compileRequestRef.current) return null;
 
                 if (job.status === 'failed' || job.status === 'cancelled') {
                     setRawLog(job.log || job.errorCode || 'Biên dịch thất bại nhưng máy chủ không trả về log.');
                     setStatus('error');
-                    return;
+                    return null;
                 }
 
                 if (job.status === 'succeeded') {
@@ -101,18 +101,17 @@ export function useCompiler(
                     const resource = await editorService.getPdfPreviewResource(pdfPath);
                     if (requestId !== compileRequestRef.current) {
                         if (resource.revoke) URL.revokeObjectURL(resource.url);
-                        return;
+                        return null;
                     }
                     replacePdf(resource);
                     setRawLog(job.log || '');
                     setStatus('success');
-                    return;
+                    return resource.url;
                 }
             }
 
-
         } catch (error) {
-            if (requestId !== compileRequestRef.current) return;
+            if (requestId !== compileRequestRef.current) return null;
             console.error('Compile request failed:', error);
             setStatus('error');
             setRawLog(
@@ -123,12 +122,20 @@ export function useCompiler(
                 setIsCompiling(false);
             }
         }
+        return null;
     };
+
+    const handleCompile = async () => { await compilePdf(); };
+
+    const reportError = useCallback((message: string) => {
+        setRawLog(message);
+        setStatus('error');
+    }, []);
 
     const clearLog = () => {
         setRawLog('');
         setStatus((current) => (current === 'error' ? 'idle' : current));
     };
 
-    return { pdfUrl, isCompiling, handleCompile, status, rawLog, logEntries, clearLog };
+    return { pdfUrl, isCompiling, handleCompile, compilePdf, reportError, status, rawLog, logEntries, clearLog };
 }
