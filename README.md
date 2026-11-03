@@ -41,6 +41,18 @@ success, failure or cancellation, or a request fails/the editor unmounts. It has
 no separate 45-second cutoff; the worker enforces the compile deadline (120
 seconds locally). A repeated compile request reuses the project's open job.
 
+## Continuous integration
+
+GitHub Actions runs **FE-CI** on pushes and pull requests targeting `dev` or `main`,
+and supports manual runs. The Ubuntu 24.04 job uses Node.js 24 with npm caching,
+installs from `package-lock.json`, then runs ESLint (warnings fail CI), unit tests,
+and the production Next.js build, including TypeScript validation.
+
+These checks do not require a running backend, model, GPU, or repository secrets.
+The real-detector integration tests remain opt-in and are skipped without their
+gateway/token environment variables. This workflow validates the web; it does not
+deploy it.
+
 ## Real-time collaboration
 
 The editor has an optional Yjs collaboration path. Without configuration it
