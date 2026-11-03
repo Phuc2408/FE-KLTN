@@ -36,6 +36,11 @@ implementation. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
 still intercepts `/conferences`, `/papers`, `/notifications`;
 other calls use the gateway. Review/Guideline/Reference call local mocks directly.
 
+Compile monitoring follows the same queued/running job until the backend reports
+success, failure or cancellation, or a request fails/the editor unmounts. It has
+no separate 45-second cutoff; the worker enforces the compile deadline (120
+seconds locally). A repeated compile request reuses the project's open job.
+
 ## Real-time collaboration
 
 The editor has an optional Yjs collaboration path. Without configuration it

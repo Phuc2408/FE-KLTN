@@ -3,8 +3,7 @@ import { editorService } from '../services/editor.service';
 import type { PdfPreviewResource } from '../types/editor.type';
 import { parseLatexLog } from '../utils/parseLatexLog';
 
-const POLL_INTERVAL_MS = 750;
-const MAX_POLL_ATTEMPTS = 60;
+const POLL_INTERVAL_MS = 1000;
 
 const errorMessage = (error: unknown) =>
     typeof error === 'object' && error !== null && 'message' in error
@@ -79,7 +78,9 @@ export function useCompiler(
             const queued = await editorService.compileProject(projectId);
             if (requestId !== compileRequestRef.current) return;
 
-            for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
+            // The worker owns the compile deadline. Queued/running is not a
+            // frontend error: keep following this job until a terminal result.
+            for (let attempt = 0; requestId === compileRequestRef.current; attempt += 1) {
                 if (attempt > 0) {
                     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
                 }
@@ -103,15 +104,13 @@ export function useCompiler(
                         return;
                     }
                     replacePdf(resource);
+                    setRawLog(job.log || '');
                     setStatus('success');
                     return;
                 }
             }
 
-            setStatus('error');
-            setRawLog(
-                'Quá thời gian chờ biên dịch.\nMáy chủ chưa hoàn tất tác vụ sau 45 giây. Hãy thử lại.'
-            );
+
         } catch (error) {
             if (requestId !== compileRequestRef.current) return;
             console.error('Compile request failed:', error);
