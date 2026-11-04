@@ -70,7 +70,7 @@ export default function ConferenceListPage() {
                         ))}
                     </div>
                 ) : conferences.length === 0 ? (
-                    <EmptyState onCreate={canCreate ? () => setIsCreating(true) : undefined} />
+                    <EmptyState canCreate={canCreate} />
                 ) : (
                     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {conferences.map((conference) => (
@@ -165,7 +165,7 @@ function Stat({
     );
 }
 
-function EmptyState({ onCreate }: { onCreate?: () => void }) {
+function EmptyState({ canCreate }: { canCreate: boolean }) {
     const steps = [
         'Thầy/cô tạo hội nghị: chọn template LaTeX, đặt deadline, số trang và mời sinh viên (email hoặc link).',
         'Mỗi nhóm tạo project từ template, viết bài, Compile và bấm “Gửi thầy duyệt”.',
@@ -189,12 +189,7 @@ function EmptyState({ onCreate }: { onCreate?: () => void }) {
                     </li>
                 ))}
             </ol>
-            {onCreate ? (
-                <Button onClick={onCreate} className="mt-6">
-                    <Plus className="size-4" aria-hidden />
-                    Tạo hội nghị
-                </Button>
-            ) : (
+            {!canCreate && (
                 <p className="mt-6 text-sm text-ink-muted">
                     Bạn cần được giảng viên mời bằng email hoặc gửi link để tham gia hội nghị.
                 </p>
