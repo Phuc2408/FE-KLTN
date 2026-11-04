@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { Lock, Mail, User } from "lucide-react";
 import { useRegisterForm } from "../hooks/useRegisterForm";
 import { useNextPath, withNext } from "../hooks/useNextPath";
 import { Input } from "@/components/ui/Input";
+import { PasswordToggle } from "@/components/ui/PasswordToggle";
 import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 
@@ -69,18 +70,10 @@ export default function RegisterForm() {
                     onChange={handleChange}
                     placeholder="At least 8 characters"
                     trailing={
-                        <button
-                            type="button"
-                            onClick={() => setShowPassword((visible) => !visible)}
-                            aria-label={showPassword ? "Hide password" : "Show password"}
-                            className="grid size-8 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
-                        >
-                            {showPassword ? (
-                                <EyeOff className="size-[18px]" aria-hidden />
-                            ) : (
-                                <Eye className="size-[18px]" aria-hidden />
-                            )}
-                        </button>
+                        <PasswordToggle
+                            visible={showPassword}
+                            onToggle={() => setShowPassword((visible) => !visible)}
+                        />
                     }
                 />
 

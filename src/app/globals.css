@@ -323,6 +323,11 @@
     color: var(--brand-soft-ink);
   }
 
+  /* Edge draws its own eye on password fields, beside the app's PasswordToggle. */
+  input::-ms-reveal {
+    display: none;
+  }
+
   /* Keyboard focus only — pointer clicks stay clean. */
   :focus-visible {
     outline: 2px solid var(--brand);
