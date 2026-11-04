@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { clientApi } from '@/lib/api-instance';
 import { getRefreshToken } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -18,6 +19,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
     const creationLock = useRef(false);
     const [creating, setCreating] = useState(false);
     const [creationStatus, setCreationStatus] = useState<string | null>(null);
+    const { confirm, confirmDialog } = useConfirmDialog();
 
     const router = useRouter();
     const { setLogout, setUser } = useAuthStore();
@@ -109,7 +111,13 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
 
     const handleDeleteProject = async (id: string) => {
         const project = projects.find((item) => item.id === id);
-        if (!window.confirm(`Xoá dự án "${project?.title ?? ''}"? Thao tác này không hoàn tác được.`)) {
+        const confirmed = await confirm({
+            title: 'Xoá vĩnh viễn dự án?',
+            subject: project?.title,
+            description: 'Dự án và toàn bộ tệp bên trong sẽ bị xoá. Thao tác này không hoàn tác được.',
+            confirmLabel: 'Xoá vĩnh viễn',
+        });
+        if (!confirmed) {
             return;
         }
 
@@ -183,6 +191,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         error,
         creating,
         creationStatus,
+        confirmDialog,
         refetch: fetchProjects,
         handleCreateProject,
         handleImportProject,

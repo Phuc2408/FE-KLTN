@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, FolderOpen, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
+import { Archive, FolderOpen, GraduationCap, KeyRound, LogOut, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { NotificationBell } from "@/features/conferences/components/NotificationBell";
 import { IUser } from "@/types/base.type";
 import { getInitials } from "@/lib/format";
@@ -214,20 +215,13 @@ export const DashboardHeader = ({
                 </div>
             </nav>
 
-            <div className="relative w-full max-w-2xl">
-                <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-ink-subtle"
-                    aria-hidden
-                />
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => onQueryChange(event.target.value)}
-                    placeholder={searchPlaceholder}
-                    aria-label="Tìm kiếm dự án"
-                    className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-                />
-            </div>
+            <SearchInput
+                value={query}
+                onChange={onQueryChange}
+                placeholder={searchPlaceholder}
+                label="Tìm kiếm dự án"
+                className="max-w-2xl"
+            />
         </header>
     );
 };

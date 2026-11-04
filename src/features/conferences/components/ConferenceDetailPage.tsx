@@ -24,6 +24,7 @@ import {
     Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { cn } from '@/lib/cn';
@@ -37,6 +38,7 @@ import type { Conference, ConferenceRole, Paper, PaperStatus } from '../types/co
 import {
     approvedVersion,
     conferenceErrorMessage,
+    deleteConferenceConfirmation,
     finalFileName,
     formatDeadline,
     latestVersion,
@@ -63,6 +65,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     const [isAddingPaper, setIsAddingPaper] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
+    const { confirm, confirmDialog } = useConfirmDialog();
 
     const load = useCallback(async () => {
         try {
@@ -108,7 +111,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     };
 
     const deleteConference = async () => {
-        if (!conference || !window.confirm(`Xoá hội nghị "${conference.name}" cùng toàn bộ bài và góp ý?`)) return;
+        if (!conference || !(await confirm(deleteConferenceConfirmation(conference.name)))) return;
 
         try {
             await conferenceService.remove(conference.id);
@@ -325,6 +328,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                     }}
                 />
             )}
+
+            {confirmDialog}
         </div>
     );
 }

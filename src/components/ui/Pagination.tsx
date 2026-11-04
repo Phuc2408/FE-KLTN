@@ -22,6 +22,15 @@ export const getPageItems = (page: number, pageCount: number): PageItem[] => {
     return [1, "gap-start", page - 1, page, page + 1, "gap-end", pageCount];
 };
 
+/** Cuts one page out of a list. Clamping means emptying the last page falls back to the one before it. */
+export const paginate = <T,>(items: T[], page: number, perPage: number) => {
+    const pageCount = Math.max(1, Math.ceil(items.length / perPage));
+    const currentPage = Math.min(page, pageCount);
+    const start = (currentPage - 1) * perPage;
+
+    return { currentPage, pageCount, pageItems: items.slice(start, start + perPage) };
+};
+
 const CIRCLE =
     "grid size-8 shrink-0 place-items-center rounded-full border text-[13px] tabular-nums sm:size-9";
 const IDLE =

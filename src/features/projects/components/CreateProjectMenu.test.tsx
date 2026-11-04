@@ -30,6 +30,17 @@ describe("project creation controls", () => {
         return container.querySelector<HTMLButtonElement>("[aria-haspopup=menu]")!;
     }
 
+    it("highlights a choice for hover and keyboard focus, not for the focus it gets on opening", async () => {
+        const trigger = await renderMenu();
+        await act(async () => trigger.click());
+
+        for (const item of container.querySelectorAll("[role=menuitem]")) {
+            expect(item.className).toContain("hover:bg-canvas-accent");
+            expect(item.className).toContain("focus-visible:bg-canvas-accent");
+            expect(item.className).not.toMatch(/(^|\s)focus:/);
+        }
+    });
+
     it.each([false, true])("offers blank and ZIP choices with compact=%s without creating on trigger click", async (compact) => {
         const trigger = await renderMenu({ compact });
         await act(async () => trigger.click());

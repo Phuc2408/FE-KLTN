@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Pagination } from "@/components/ui/Pagination";
+import { paginate, Pagination } from "@/components/ui/Pagination";
 import { DashboardHeader } from "@/features/projects/components/DashboardHeader";
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { Sidebar } from "@/features/projects/components/Sidebar";
@@ -54,6 +54,7 @@ export default function DashboardPage() {
         error,
         creating,
         creationStatus,
+        confirmDialog,
         handleCreateProject,
         handleImportProject,
         handleDeleteProject,
@@ -83,10 +84,7 @@ export default function DashboardPage() {
 
     const currentView = VIEW_COPY[activeView];
 
-    const pageCount = Math.max(1, Math.ceil(visibleProjects.length / PROJECTS_PER_PAGE));
-    // Derived rather than reset: emptying the last page falls back to the one before it.
-    const currentPage = Math.min(page, pageCount);
-    const pageStart = (currentPage - 1) * PROJECTS_PER_PAGE;
+    const { currentPage, pageCount, pageItems } = paginate(visibleProjects, page, PROJECTS_PER_PAGE);
 
     const changeView = (view: ProjectView) => {
         setActiveView(view);
@@ -172,7 +170,7 @@ export default function DashboardPage() {
 
                     <ProjectTable
                         key={activeView}
-                        projects={visibleProjects.slice(pageStart, pageStart + PROJECTS_PER_PAGE)}
+                        projects={pageItems}
                         loading={loading}
                         canManage={SUPPORTS_PROJECT_ACTIONS}
                         onDelete={handleDeleteProject}
@@ -206,6 +204,7 @@ export default function DashboardPage() {
                     onClose={() => setSharingProject(null)}
                 />
             )}
+            {confirmDialog}
         </div>
     );
 }

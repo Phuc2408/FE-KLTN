@@ -1,7 +1,39 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getPageItems, Pagination } from "./Pagination";
+import { getPageItems, paginate, Pagination } from "./Pagination";
+
+describe("paginate", () => {
+    const items = Array.from({ length: 25 }, (_, index) => index + 1);
+
+    it("cuts out the requested page", () => {
+        expect(paginate(items, 2, 10)).toEqual({
+            currentPage: 2,
+            pageCount: 3,
+            pageItems: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+        });
+    });
+
+    it("keeps the short last page", () => {
+        expect(paginate(items, 3, 10).pageItems).toEqual([21, 22, 23, 24, 25]);
+    });
+
+    it("falls back to the last page that still exists", () => {
+        const { currentPage, pageItems } = paginate(items, 9, 10);
+
+        expect(currentPage).toBe(3);
+        expect(pageItems).toHaveLength(5);
+    });
+
+    it("counts an empty list as one page", () => {
+        expect(paginate([], 1, 10)).toEqual({ currentPage: 1, pageCount: 1, pageItems: [] });
+    });
+
+    it("does not spill onto a second page at exactly the limit", () => {
+        expect(paginate(items.slice(0, 10), 1, 10).pageCount).toBe(1);
+        expect(paginate(items.slice(0, 11), 1, 10).pageCount).toBe(2);
+    });
+});
 
 describe("getPageItems", () => {
     it("lists every page while they fit", () => {
