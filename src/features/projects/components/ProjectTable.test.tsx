@@ -1,0 +1,68 @@
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { IProject, ProjectView } from "../types/project.type";
+import { ProjectTable } from "./ProjectTable";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const ACCENT_BAR = "group-hover:shadow-[inset_3px_0_0_var(--brand)]";
+
+describe("ProjectTable colours", () => {
+    let container: HTMLDivElement;
+    let root: Root;
+
+    const renderTable = (view: ProjectView) =>
+        act(async () =>
+            root.render(
+                createElement(ProjectTable, {
+                    projects: [{ id: "1", title: "Luận văn" } as IProject],
+                    loading: false,
+                    canManage: true,
+                    onDelete: () => {},
+                    onRename: () => {},
+                    onClone: () => {},
+                    onArchive: () => {},
+                    onTrash: () => {},
+                    onRestore: () => {},
+                    view,
+                })
+            )
+        );
+
+    const row = () => container.querySelector("tbody tr");
+
+    beforeEach(() => {
+        vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+        container = document.createElement("div");
+        document.body.appendChild(container);
+        root = createRoot(container);
+    });
+
+    afterEach(async () => {
+        await act(async () => root.unmount());
+        container.remove();
+        vi.unstubAllGlobals();
+    });
+
+    it("does not reuse the table head's colour for a hovered row", async () => {
+        await renderTable("all");
+
+        expect(container.querySelector("thead tr")?.className).toContain("bg-band");
+        expect(row()?.className).toContain("hover:bg-row-hover");
+        expect(row()?.className).not.toContain("hover:bg-band");
+    });
+
+    it("marks a row that opens on click with an accent bar", async () => {
+        await renderTable("all");
+
+        expect(row()?.querySelector("td")?.className).toContain(ACCENT_BAR);
+    });
+
+    it("leaves the accent bar off a trashed row, which cannot be opened", async () => {
+        await renderTable("trashed");
+
+        expect(row()?.className).toContain("hover:bg-row-hover");
+        expect(row()?.querySelector("td")?.className).not.toContain(ACCENT_BAR);
+    });
+});

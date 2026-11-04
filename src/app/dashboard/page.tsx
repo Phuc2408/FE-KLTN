@@ -79,7 +79,7 @@ export default function DashboardPage() {
     const currentView = VIEW_COPY[activeView];
 
     return (
-        <div lang="vi" className="flex min-h-dvh bg-canvas">
+        <div lang="vi" className="flex min-h-dvh bg-workspace">
             <input
                 ref={zipInputRef}
                 type="file"
