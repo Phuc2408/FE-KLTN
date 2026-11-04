@@ -45,7 +45,7 @@ import {
     saveBlob,
 } from '../utils/paper';
 import { createProjectFromTemplate } from '../utils/project';
-import { ConferenceHeader } from './ConferenceHeader';
+import { BACK_TO_CONFERENCES, ConferenceHeader } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
 import { Modal, parseEmails } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
@@ -121,7 +121,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     if (loading) {
         return (
             <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader />
+                <ConferenceHeader back={BACK_TO_CONFERENCES} />
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
                     <span className="sr-only">Đang tải hội nghị</span>
@@ -133,7 +133,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     if (!conference || !role) {
         return (
             <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader />
+                <ConferenceHeader back={BACK_TO_CONFERENCES} />
                 <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
                     <StatusMessage type="error" text={error ?? 'Không tìm thấy hội nghị.'} />
                     <Link href="/conferences" className="mt-4 inline-block text-sm font-semibold text-brand">
@@ -153,7 +153,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     return (
         <div className="min-h-dvh bg-canvas">
-            <ConferenceHeader crumbs={[{ label: conference.name }]} />
+            <ConferenceHeader title={conference.name} back={BACK_TO_CONFERENCES} />
 
             <main id="main-content" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
