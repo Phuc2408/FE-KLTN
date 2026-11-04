@@ -49,7 +49,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
                 <StatusMessage type={status.type} text={status.text} />
                 <Button type="submit" size="lg" fullWidth loading={loading}>Update password</Button>
             </form>
-            {status.type === "success" && <Link href="/auth/login" className="mt-5 block text-center text-sm font-semibold text-brand">Continue to sign in</Link>}
+            {status.type === "success" && <Link href="/auth/login" scroll={false} className="mt-5 block text-center text-sm font-semibold text-brand">Continue to sign in</Link>}
         </div>
     );
 }

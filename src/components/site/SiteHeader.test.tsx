@@ -6,7 +6,10 @@ import { SiteHeader } from "./SiteHeader";
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("next/link", async () => {
     const { createElement: h } = await import("react");
-    return { default: (props: Record<string, unknown>) => h("a", props) };
+    return {
+        default: ({ scroll, ...props }: Record<string, unknown>) =>
+            h("a", { ...props, "data-scroll": String(scroll) }),
+    };
 });
 
 describe("SiteHeader landing navigation", () => {
@@ -122,6 +125,52 @@ describe("SiteHeader landing navigation", () => {
         expect(cancelled).toBe(false);
         expect(editor.scrollIntoView).not.toHaveBeenCalled();
         expect(tools.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it.each(["scrollend", "wheel"])("holds the highlight on the clicked entry until %s", async (eventType) => {
+        addSection("editor", 96);
+        addSection("research-tools", 800);
+        addSection("how-it-works", 1400);
+        await renderHeader();
+        expect(highlighted()).toBe("Editor");
+
+        await click(navLink("How it works"));
+        expect(highlighted()).toBe("How it works");
+
+        await act(async () => {
+            window.dispatchEvent(new Event(eventType));
+        });
+        expect(highlighted()).toBe("Editor");
+    });
+
+    it("holds the highlight on Overview while gliding back to the top", async () => {
+        vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+        addSection("editor", 96);
+        await renderHeader();
+        expect(highlighted()).toBe("Editor");
+
+        await click(navLink("Overview"));
+
+        expect(highlighted()).toBe("Overview");
+    });
+
+    it("does not move the highlight for a click that opens a new tab", async () => {
+        addSection("editor", 96);
+        addSection("how-it-works", 1400);
+        await renderHeader();
+
+        await click(navLink("How it works"), { ctrlKey: true });
+
+        expect(highlighted()).toBe("Editor");
+    });
+
+    it("stops Next jumping to the top on auth links, so the auth page can glide there", async () => {
+        await renderHeader();
+
+        const links = [...container.querySelectorAll('a[href^="/auth/"]')];
+
+        expect(links.map((link) => link.getAttribute("href"))).toEqual(["/auth/login", "/auth/register"]);
+        expect(links.every((link) => link.getAttribute("data-scroll") === "false")).toBe(true);
     });
 
     it("keeps modified clicks for the browser so they can open a new tab", async () => {

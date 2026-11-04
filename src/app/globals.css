@@ -268,15 +268,6 @@
   }
 }
 
-@keyframes route-enter {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes shimmer {
   0%,
   100% {
@@ -400,10 +391,12 @@
 }
 
 @layer utilities {
-  /* A restrained route transition: quick enough that navigation still feels
-     immediate, and opacity-only so fixed editor/dashboard chrome stays fixed. */
-  .route-transition {
-    animation: route-enter 0.22s ease-out both;
+  /* A restrained route transition: only the page content fades in, so the header
+     stays solid across the change. Opacity-only so fixed dialogs inside <main>
+     stay fixed. The editor is exempt because its <main> remounts on every file
+     switch, which would replay the fade each time. */
+  .route-transition main:not(.editor-shell main) {
+    animation: fade-in 0.3s ease-out;
   }
 
   /* Rule 45: keyboard users can jump past the nav straight to the content. */

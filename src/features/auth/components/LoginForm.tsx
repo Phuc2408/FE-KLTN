@@ -131,6 +131,7 @@ export default function LoginForm() {
 
                     <Link
                         href="/auth/forgot-password"
+                        scroll={false}
                         className="text-[13px] font-medium text-brand underline transition-opacity hover:opacity-80"
                     >
                         Forgot password?
@@ -161,6 +162,7 @@ export default function LoginForm() {
                 Not a member yet?{" "}
                 <Link
                     href={withNext("/auth/register", next)}
+                    scroll={false}
                     className="font-semibold text-brand underline transition-opacity hover:opacity-80"
                 >
                     Create an account

@@ -594,7 +594,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
+        <div className="editor-shell flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
             <Header
                 filename={selectedNode?.name || mainFile?.fileName || ''}
                 projectName={projectName}

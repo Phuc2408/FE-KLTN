@@ -99,6 +99,7 @@ export default function RegisterForm() {
                 Already have an account?{" "}
                 <Link
                     href={withNext("/auth/login", next)}
+                    scroll={false}
                     className="font-semibold text-brand underline transition-opacity hover:opacity-80"
                 >
                     Sign in

@@ -41,6 +41,7 @@ export const SiteFooter = () => (
                     <Link
                         key={label}
                         href={href}
+                        scroll={!href.startsWith("/auth/")}
                         className="text-chrome-ink-subtle underline transition-opacity hover:text-brand hover:opacity-80"
                     >
                         {label}
