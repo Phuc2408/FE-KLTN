@@ -57,15 +57,23 @@ export const ProjectTable = ({
     const openProject = (id: string) => router.push(`/editor/${id}`);
 
     return (
-        <div className="animate-fade-in overflow-hidden rounded-xl border border-chrome-line bg-surface shadow-sm">
-            {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways. */}
-            <div className="scrollbar-slim w-full overflow-x-auto">
+        // A container, because the sidebar makes the viewport a poor guide to the room this has.
+        <div className="@container animate-fade-in overflow-hidden rounded-xl border border-chrome-line bg-surface shadow-sm">
+            {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways.
+                `relative` also holds the sr-only column label in, which would otherwise widen the page. */}
+            <div className="scrollbar-slim relative w-full overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
                 <thead>
                     <tr className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-[0.05em] text-chrome-ink">
-                        <th scope="col" className="px-6 py-3.5">Tên tài liệu</th>
-                        <th scope="col" className="hidden px-6 py-3.5 sm:table-cell">Chủ sở hữu</th>
-                        <th scope="col" className="hidden px-6 py-3.5 md:table-cell">Sửa lần cuối</th>
+                        {/* The title takes whatever is left; fixed inner widths keep the other
+                            columns from shifting between pages of different content. */}
+                        <th scope="col" className="w-full px-6 py-3.5">Tên tài liệu</th>
+                        <th scope="col" className="hidden px-6 py-3.5 @4xl:table-cell">
+                            <span className="block w-28">Chủ sở hữu</span>
+                        </th>
+                        <th scope="col" className="hidden px-6 py-3.5 @2xl:table-cell">
+                            <span className="block w-28">Sửa lần cuối</span>
+                        </th>
                         <th scope="col" className="px-6 py-3.5 text-right">
                             <span className="sr-only">Hành động</span>
                         </th>
@@ -82,10 +90,10 @@ export const ProjectTable = ({
                                           <span className="h-3.5 w-48 rounded-full bg-workspace" />
                                       </div>
                                   </td>
-                                  <td className="hidden px-6 py-4 sm:table-cell">
+                                  <td className="hidden px-6 py-4 @4xl:table-cell">
                                       <span className="block h-3 w-16 rounded-full bg-workspace" />
                                   </td>
-                                  <td className="hidden px-6 py-4 md:table-cell">
+                                  <td className="hidden px-6 py-4 @2xl:table-cell">
                                       <span className="block h-3 w-24 rounded-full bg-workspace" />
                                   </td>
                                   <td className="px-6 py-4" />
@@ -95,6 +103,8 @@ export const ProjectTable = ({
                               const isOwner = project.access !== 'shared';
                               const canManageProject = canManage && isOwner;
                               const canOpen = view !== 'trashed';
+                              const owner = project.ownerName || (project.access === 'shared' ? 'Người khác' : 'Bạn');
+                              const modified = formatRelativeTime(project.lastModified);
 
                               return (
                               <tr
@@ -103,7 +113,8 @@ export const ProjectTable = ({
                                   className={`group transition-colors hover:bg-row-hover ${canOpen ? 'cursor-pointer' : ''}`}
                               >
                                   {/* The bar marks a row that opens on click, which a trashed one does not. */}
-                                  <td className={`px-6 py-4 ${canOpen ? 'group-hover:shadow-[inset_3px_0_0_var(--brand)]' : ''}`}>
+                                  {/* max-w-0 stops a long title stretching the table, which `truncate` alone cannot do in a table cell. */}
+                                  <td className={`max-w-0 px-6 py-4 ${canOpen ? 'group-hover:shadow-[inset_3px_0_0_var(--brand)]' : ''}`}>
                                       <div className="flex items-center gap-3">
                                           <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-chrome-line bg-band text-ink-subtle transition-colors group-hover:border-brand-line group-hover:bg-brand-soft group-hover:text-brand">
                                               <FileText className="size-[18px]" aria-hidden />
@@ -121,11 +132,16 @@ export const ProjectTable = ({
                                                   />
                                               ) : (
                                                   <>
-                                                      <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-brand">
+                                                      <p
+                                                          title={project.title}
+                                                          className="truncate text-sm font-medium text-ink transition-colors group-hover:text-brand"
+                                                      >
                                                           {project.title || "Tài liệu chưa đặt tên"}
                                                       </p>
-                                                      <p className="mt-0.5 text-xs text-ink-subtle md:hidden">
-                                                          {formatRelativeTime(project.lastModified)}
+                                                      {/* Carries the columns that are hidden for lack of room. */}
+                                                      <p className="mt-0.5 truncate text-xs text-ink-subtle @4xl:hidden">
+                                                          {owner}
+                                                          <span className="@2xl:hidden"> · {modified}</span>
                                                       </p>
                                                   </>
                                               )}
@@ -133,12 +149,12 @@ export const ProjectTable = ({
                                       </div>
                                   </td>
 
-                                  <td className="hidden px-6 py-4 text-sm text-ink-muted sm:table-cell">
-                                      {project.ownerName || (project.access === 'shared' ? 'Người khác' : 'Bạn')}
+                                  <td className="hidden px-6 py-4 text-sm text-ink-muted @4xl:table-cell">
+                                      <span title={owner} className="block w-28 truncate">{owner}</span>
                                   </td>
 
-                                  <td className="hidden px-6 py-4 text-sm text-ink-muted md:table-cell">
-                                      {formatRelativeTime(project.lastModified)}
+                                  <td className="hidden px-6 py-4 text-sm text-ink-muted @2xl:table-cell">
+                                      <span className="block w-28 truncate">{modified}</span>
                                   </td>
 
                                   <td className="px-6 py-4">

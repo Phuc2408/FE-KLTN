@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const ACCENT_BAR = "group-hover:shadow-[inset_3px_0_0_var(--brand)]";
 
-describe("ProjectTable colours", () => {
+describe("ProjectTable", () => {
     let container: HTMLDivElement;
     let root: Root;
 
@@ -43,6 +43,26 @@ describe("ProjectTable colours", () => {
         await act(async () => root.unmount());
         container.remove();
         vi.unstubAllGlobals();
+    });
+
+    it("cuts a long title instead of letting it stretch the table, and keeps it readable on hover", async () => {
+        await renderTable("all");
+
+        const title = row()?.querySelector("td p");
+
+        expect(row()?.querySelector("td")?.className).toContain("max-w-0");
+        expect(title?.className).toContain("truncate");
+        expect(title?.getAttribute("title")).toBe("Luận văn");
+    });
+
+    it("moves the owner and date under the title when their columns have no room", async () => {
+        await renderTable("all");
+
+        const details = row()?.querySelectorAll("td p")[1];
+
+        expect(details?.className).toContain("@4xl:hidden");
+        expect(details?.textContent).toContain("Bạn");
+        expect(details?.querySelector("span")?.className).toContain("@2xl:hidden");
     });
 
     it("does not reuse the table head's colour for a hovered row", async () => {
