@@ -11,5 +11,11 @@ export const projectPermissions = (role: ProjectRole) => ({
 
 export const canAccessAdmin = (role: "user" | "admin") => role === "admin";
 
+/** Display names for the account role. Project and conference roles have their own wording. */
+export const ACCOUNT_ROLE_LABELS: Record<IUser["role"], string> = {
+    user: "User",
+    admin: "Admin",
+};
+
 export const canCreateConference = (user: IUser | null | undefined): boolean =>
     user?.role === "admin" || user?.academicRole === "advisor";

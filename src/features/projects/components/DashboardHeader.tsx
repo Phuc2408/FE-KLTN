@@ -8,6 +8,7 @@ import { NotificationBell } from "@/features/conferences/components/Notification
 import { IUser } from "@/types/base.type";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import type { ProjectView } from "../types/project.type";
 import { CreateProjectMenu } from "./CreateProjectMenu";
 
@@ -114,8 +115,15 @@ export const DashboardHeader = ({
                             <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-soft-ink">
                                 {getInitials(user?.first_name, user?.last_name)}
                             </span>
-                            <span className="hidden text-[13px] font-medium text-ink sm:block">
-                                {fullName || "Tài khoản"}
+                            <span className="hidden max-w-44 text-left leading-tight sm:block">
+                                <span className="block truncate text-[13px] font-medium text-ink">
+                                    {fullName || "Tài khoản"}
+                                </span>
+                                {user && (
+                                    <span className="block truncate text-[11px] text-ink-muted">
+                                        {ACCOUNT_ROLE_LABELS[user.role]}
+                                    </span>
+                                )}
                             </span>
                         </button>
 

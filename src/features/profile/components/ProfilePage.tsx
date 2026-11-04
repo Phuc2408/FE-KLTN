@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { clientApi } from "@/lib/api-instance";
+import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { IUserProfileRes } from "@/types/user.type";
 
@@ -73,7 +74,7 @@ export default function ProfilePage() {
                         <p className="mt-3 font-semibold text-ink">{[user?.first_name, user?.last_name].filter(Boolean).join(" ")}</p>
                         <p className="mt-1 break-all text-sm text-ink-muted">{user?.email}</p>
                         <div className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted">
-                            <ShieldCheck className="size-4 text-brand" /> {user?.role === "admin" ? "Administrator" : "Member"}
+                            <ShieldCheck className="size-4 text-brand" /> {ACCOUNT_ROLE_LABELS[user?.role ?? "user"]}
                         </div>
                     </aside>
                 </div>
