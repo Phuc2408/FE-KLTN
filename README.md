@@ -22,6 +22,13 @@ This project uses `next/font` with Inter and Public Sans, including Vietnamese g
 
 ## Shared backend contracts
 
+FTISU sign-in is integrated through the gateway using a server-held provider
+session and HttpOnly cookie. The button stays disabled until the registered
+client is configured in BE. See [FTISU activation and testing](../BE-KLTN/docs/integrations/ftisu.md).
+Provider tokens and client secrets are never placed in browser storage. Local
+accounts remain available; optional FTISU direct login/student registration needs
+explicit administrator permission and backend activation.
+
 Contract review date: 2026-10-30. The shared contract directory is in the sibling
 backend repository, `E:\BE-KLTN\contracts`:
 
@@ -30,9 +37,9 @@ backend repository, `E:\BE-KLTN\contracts`:
 - [Authorization](../BE-KLTN/contracts/authorization.md): project and conference access policies.
 - [Error codes](../BE-KLTN/contracts/error-codes.md): stable backend errors and current mock differences.
 
-The project/file/compile migration is already implemented. Conference APIs and
-`academicRole` are FE/mock additions still awaiting OpenAPI schemas and backend
-implementation. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
+The project/file/compile migration is already implemented. Conference APIs still
+await OpenAPI schemas and backend implementation; FTISU-managed profiles now
+supply optional `academicRole`. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
 still intercepts `/conferences`, `/papers`, `/notifications`;
 other calls use the gateway. Review/Guideline/Reference call local mocks directly.
 
@@ -163,8 +170,8 @@ Students join conferences through an email invitation
 or a join link and cannot create conferences. A stored conference owner ID
 alone does not grant advisor powers to a student account.
 
-The real profile service must assign `academicRole` and the backend must enforce
-these permissions when conference endpoints are implemented. Email matching is
+The FTISU profile mapping assigns `academicRole` from verified LMS roles; the backend must enforce
+conference permissions when those endpoints are implemented. Email matching is
 only a fixture for the designated mock account.
 
 ## Conference submission and PDF review

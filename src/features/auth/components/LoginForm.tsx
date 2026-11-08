@@ -6,12 +6,12 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
-import { GoogleLogo } from "@/components/icons";
 import { authService } from "../services/auth.service";
 import { useNextPath, withNext } from "../hooks/useNextPath";
 import { clientApi } from "@/lib/api-instance";
 import type { IUserProfileRes } from "@/types/user.type";
 import { safeInternalPath, storeSession } from "@/lib/auth/session";
+import { FtisuSignIn } from './FtisuSignIn';
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
@@ -84,6 +84,7 @@ export default function LoginForm() {
                 </p>
             </div>
 
+            <FtisuSignIn />
             <form className="space-y-4" onSubmit={handleLogin}>
                 <Input
                     label="Email address"
@@ -143,19 +144,6 @@ export default function LoginForm() {
                     {loading ? "Signing in…" : "Sign in"}
                 </Button>
             </form>
-
-            <div className="my-6 flex items-center gap-3">
-                <span className="h-px flex-1 bg-line" />
-                <span className="text-[11px] font-medium uppercase tracking-wider text-ink-subtle">
-                    or continue with
-                </span>
-                <span className="h-px flex-1 bg-line" />
-            </div>
-
-            <Button type="button" variant="secondary" size="lg" fullWidth disabled title="Google sign-in is not configured yet">
-                <GoogleLogo />
-                Google (coming soon)
-            </Button>
 
             <p className="mt-7 text-center text-sm text-ink-muted">
                 Not a member yet?{" "}

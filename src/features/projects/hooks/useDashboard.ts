@@ -168,7 +168,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
     const handleSignOut = async () => {
         const refreshToken = getRefreshToken();
         try {
-            if (refreshToken) await authService.logout(refreshToken);
+            await authService.logout(refreshToken ?? undefined);
         } catch (error) {
             console.error('Logout request failed:', error);
         } finally {

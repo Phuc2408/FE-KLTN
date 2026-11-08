@@ -8,6 +8,7 @@ import { useNextPath, withNext } from "../hooks/useNextPath";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
+import { FtisuSignIn } from './FtisuSignIn';
 
 export default function RegisterForm() {
     const next = useNextPath();
@@ -23,6 +24,7 @@ export default function RegisterForm() {
                 </p>
             </div>
 
+            <FtisuSignIn />
             <form className="space-y-4" onSubmit={handleRegister}>
                 <div className="flex gap-3">
                     <Input
