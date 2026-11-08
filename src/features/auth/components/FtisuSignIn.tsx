@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { ftisuService, type FtisuConfiguration } from '../services/ftisu.service';
-import { useNextPath } from '../hooks/useNextPath';
+import { useNextPath, withNext } from '../hooks/useNextPath';
+import { safeInternalPath } from '@/lib/auth/session';
 
 const errors: Record<string, string> = {
     FTISU_ACCESS_DENIED: 'Bạn đã hủy hoặc từ chối đăng nhập FTISU.',
@@ -34,6 +35,6 @@ export function FtisuSignIn() {
             onClick={() => ftisuService.start(next)}>Tiếp tục với tài khoản FTISU</Button>
         {config && !config.enabled && <p className="text-xs text-ink-muted">Đăng nhập FTISU chưa sẵn sàng.</p>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        {config?.directAuthEnabled && <Link href="/auth/ftisu/direct" className="block text-center text-xs text-brand">Đăng nhập / đăng ký FTISU trực tiếp</Link>}
+        {config?.directAuthEnabled && <Link href={withNext('/auth/ftisu/direct', safeInternalPath(next))} className="block text-center text-xs text-brand">Đăng nhập / đăng ký FTISU trực tiếp</Link>}
     </div>;
 }

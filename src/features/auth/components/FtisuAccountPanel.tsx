@@ -1,12 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { ftisuService } from '../services/ftisu.service';
 
 export function FtisuAccountPanel({ roles }: { roles: string[] }) {
+    const [accountUrl, setAccountUrl] = useState<string | null>(null);
+    useEffect(() => {
+        let active = true;
+        void ftisuService.config().then(config => {
+            const url = new URL(config.accountUrl);
+            const issuer = new URL(config.issuer);
+            if (active && url.origin === issuer.origin && !url.username && !url.password &&
+                (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))) {
+                setAccountUrl(url.href);
+            }
+        }).catch(() => undefined);
+        return () => { active = false; };
+    }, []);
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{ type: 'success' | 'error' | null; text: string }>({ type: null, text: '' });
     const verify = async () => {
@@ -39,7 +52,7 @@ export function FtisuAccountPanel({ roles }: { roles: string[] }) {
         <p className="mt-2 text-sm text-ink-muted">Vai trò: {roles.join(', ') || 'Chưa có vai trò'}. Họ tên và email được đồng bộ từ FTISU LMS.</p>
         <div className="my-4 flex flex-wrap gap-3">
             <Button type="button" variant="secondary" loading={loading} onClick={() => void verify()}>Kiểm tra phiên FTISU</Button>
-            <a href="https://lms.ftisu.vn/dashboard" target="_blank" rel="noreferrer" className="self-center text-sm text-brand underline">Mở FTISU LMS</a>
+            {accountUrl && <a href={accountUrl} target="_blank" rel="noreferrer" className="self-center text-sm text-brand underline">Mở FTISU LMS</a>}
         </div>
         <form onSubmit={changePassword} className="max-w-lg space-y-3">
             <h3 className="font-semibold">Đổi mật khẩu FTISU</h3>

@@ -6,8 +6,11 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ftisuService } from '../services/ftisu.service';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { safeInternalPath } from '@/lib/auth/session';
+import { useNextPath, withNext } from '../hooks/useNextPath';
 
 export function FtisuDirectForm() {
+    const next = safeInternalPath(useNextPath());
     const [enabled, setEnabled] = useState(false);
     const [register, setRegister] = useState(false);
     const [personal, setPersonal] = useState(false);
@@ -32,7 +35,7 @@ export function FtisuDirectForm() {
             } else {
                 const user = await ftisuService.login({ email: values.email, password: values.password });
                 setUser(user);
-                window.location.assign('/dashboard');
+                window.location.assign(next);
             }
         } catch (error) {
             setMessage(typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Yêu cầu FTISU chưa hoàn tất.');
@@ -56,6 +59,6 @@ export function FtisuDirectForm() {
             <Button type="button" variant="secondary" fullWidth onClick={() => setRegister(!register)}>{register ? 'Tôi đã có tài khoản' : 'Đăng ký tài khoản FTISU'}</Button>
         </form>}
         {message && <p role="status" className="my-3 text-sm">{message}</p>}
-        <Link href="/auth/login" className="mt-4 block text-brand underline">Quay lại đăng nhập</Link>
+        <Link href={withNext('/auth/login', next)} className="mt-4 block text-brand underline">Quay lại đăng nhập</Link>
     </div>;
 }
