@@ -147,8 +147,10 @@ export default function DashboardPage() {
                 </div>
 
                 {/* `relative` keeps absolutely placed content such as the sr-only page status
-                    in this scroller; otherwise it stretches the document and adds a second scrollbar. */}
-                <div ref={contentRef} className="scrollbar-slim relative flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+                    in this scroller; otherwise it stretches the document and adds a second scrollbar.
+                    The stable gutter keeps the table equally wide whether or not a tab's list is long
+                    enough to scroll. */}
+                <div ref={contentRef} className="scrollbar-slim relative flex-1 overflow-y-auto px-5 py-6 [scrollbar-gutter:stable] sm:px-8">
                     {MOCK_MODE && (
                         <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">
                             Đang chạy ở <strong>chế độ mock</strong> — dữ liệu lưu trong trình duyệt,
