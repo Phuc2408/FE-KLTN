@@ -62,12 +62,12 @@ describe('editor sidebar', () => {
         vi.unstubAllGlobals();
     });
 
-    it('opens rename and delete at the pointer on right-click', async () => {
+    it('opens rename and delete at the pointer on right-click, none of them marked', async () => {
         const value = props();
         await render(value);
 
         await act(async () => {
-            row('main.tex').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 60 }));
+            row('main.tex').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 40, clientY: 60 }));
         });
 
         const menu = container.querySelector<HTMLElement>('[role="menu"]');
@@ -75,13 +75,25 @@ describe('editor sidebar', () => {
         expect(menu?.style.left).toBe('40px');
         expect(Array.from(menu?.querySelectorAll('[role="menuitem"]') ?? [], (item) => item.textContent))
             .toEqual(['Đổi tên', 'Xoá']);
-        expect(document.activeElement?.textContent).toBe('Đổi tên');
+        // Focus would draw the brand focus ring on "Đổi tên" before the pointer reaches it.
+        expect(menu?.contains(document.activeElement)).toBe(false);
 
         const remove = Array.from(menu!.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Xoá');
         await act(async () => remove!.click());
 
         expect(value.onDeleteNode).toHaveBeenCalledWith(expect.objectContaining({ id: 'main' }));
         expect(container.querySelector('[role="menu"]')).toBeNull();
+    });
+
+    it('moves focus into the menu when it is opened from the keyboard', async () => {
+        await render(props());
+
+        // The context-menu key and Shift+F10 report the primary button.
+        await act(async () => {
+            row('main.tex').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 0 }));
+        });
+
+        expect(document.activeElement?.textContent).toBe('Đổi tên');
     });
 
     it('leaves the browser menu alone for a viewer', async () => {

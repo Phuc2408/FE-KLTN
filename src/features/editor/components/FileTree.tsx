@@ -73,7 +73,8 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
         onSetMainEntry,
     } = props;
 
-    const [menu, setMenu] = useState<MenuPlacement | null>(null);
+    /** `fromKeyboard` moves focus into the menu; a pointer leaves it, so nothing is highlighted until hovered. */
+    const [menu, setMenu] = useState<{ placement: MenuPlacement; fromKeyboard: boolean } | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const rowButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -133,13 +134,14 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
         }
         event.preventDefault();
 
-        // The keyboard's context-menu key reports no pointer, so open under the row.
-        if (event.clientX === 0 && event.clientY === 0) {
+        // A right click reports the secondary button; the keyboard's menu key or
+        // Shift+F10 does not, and opens under the row with focus in the menu.
+        if (event.button !== 2) {
             const rect = rowButtonRef.current?.getBoundingClientRect();
-            setMenu({ x: rect ? rect.left + 24 : 0, y: rect ? rect.bottom : 0 });
+            setMenu({ placement: { x: rect ? rect.left + 24 : 0, y: rect ? rect.bottom : 0 }, fromKeyboard: true });
             return;
         }
-        setMenu({ x: event.clientX, y: event.clientY });
+        setMenu({ placement: { x: event.clientX, y: event.clientY }, fromKeyboard: false });
     };
 
     const indent = 8 + depth * 14;
@@ -221,7 +223,10 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                     <div className="relative shrink-0" ref={menuRef}>
                         <button
                             type="button"
-                            onClick={() => setMenu((current) => (current ? null : 'anchor'))}
+                            // `detail` is 0 when Enter or Space pressed the button.
+                            onClick={(event) => setMenu((current) => (
+                                current ? null : { placement: 'anchor', fromKeyboard: event.detail === 0 }
+                            ))}
                             aria-label={`Tuỳ chọn cho ${node.name}`}
                             aria-haspopup="menu"
                             aria-expanded={Boolean(menu)}
@@ -234,7 +239,11 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                         </button>
 
                         {menu && (
-                            <NodeMenu placement={menu} label={`Tuỳ chọn cho ${node.name}`}>
+                            <NodeMenu
+                                placement={menu.placement}
+                                focusFirst={menu.fromKeyboard}
+                                label={`Tuỳ chọn cho ${node.name}`}
+                            >
                                 {isTex && canSetMainEntry && !isMain && (
                                     <MenuItem icon={Star} onClick={runFromMenu(() => onSetMainEntry(node))}>
                                         Đặt làm file chính
@@ -275,10 +284,13 @@ const MENU_MARGIN = 8;
 
 function NodeMenu({
     placement,
+    focusFirst,
     label,
     children,
 }: {
     placement: MenuPlacement;
+    /** Only for a menu opened from the keyboard: focusing an item marks it as chosen. */
+    focusFirst: boolean;
     label: string;
     children: React.ReactNode;
 }) {
@@ -301,8 +313,10 @@ function NodeMenu({
     }, [placement]);
 
     useEffect(() => {
-        ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    }, []);
+        if (focusFirst) {
+            ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+        }
+    }, [focusFirst]);
 
     const moveFocus = (event: React.KeyboardEvent) => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
@@ -323,7 +337,7 @@ function NodeMenu({
             onKeyDown={moveFocus}
             style={atPoint ? { left: placement.x, top: placement.y } : undefined}
             className={cn(
-                'z-[var(--z-dropdown)] w-44 animate-fade-in overflow-hidden rounded-lg border border-line bg-surface-raised py-1 shadow-pop',
+                'z-[var(--z-dropdown)] w-44 animate-fade-in overflow-hidden rounded-lg border border-line bg-surface-raised p-1 shadow-pop',
                 atPoint ? 'fixed' : 'absolute right-0 top-full mt-1'
             )}
         >
@@ -403,10 +417,11 @@ function MenuItem({
             role="menuitem"
             onClick={onClick}
             className={cn(
-                'flex w-full cursor-pointer items-center gap-2.5 px-3 py-1.5 text-left text-[12.5px] font-medium transition-colors focus:outline-none',
+                // Keyboard focus looks like hover, not the page's brand focus ring.
+                'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[12.5px] font-medium transition-colors focus-visible:outline-none',
                 tone === 'danger'
-                    ? 'text-danger-ink hover:bg-danger-soft focus:bg-danger-soft'
-                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink focus:bg-surface-muted focus:text-ink'
+                    ? 'text-danger-ink hover:bg-danger-soft focus-visible:bg-danger-soft'
+                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:bg-surface-muted focus-visible:text-ink'
             )}
         >
             <Icon className="size-3.5" aria-hidden />
