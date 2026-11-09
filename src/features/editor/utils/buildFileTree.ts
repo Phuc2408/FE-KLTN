@@ -67,3 +67,24 @@ export const getAncestorIds = (nodes: ProjectNode[], nodeId: string): string[] =
 
     return ancestors;
 };
+
+/**
+ * Path of a node from the project root, as the backend reports it and
+ * `\includegraphics` expects it, e.g. `images/chart.png`. The root itself is
+ * not part of it.
+ */
+export const getNodePath = (nodes: ProjectNode[], nodeId: string): string | null => {
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const names: string[] = [];
+
+    let current = byId.get(nodeId);
+    if (!current || current.type === 'project') {
+        return null;
+    }
+    while (current && current.type !== 'project') {
+        names.unshift(current.name);
+        current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+
+    return names.join('/');
+};
