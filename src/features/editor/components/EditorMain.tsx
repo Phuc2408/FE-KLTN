@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
+import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
     CONFERENCE_REVIEW_ENABLED,
     RESEARCH_ASSISTANT_ENABLED,
@@ -100,6 +101,7 @@ const replaceSharedText = (text: import('yjs').Text, previous: string, next: str
 export default function EditorMain({ projectId }: EditorMainProps) {
     const { projectName, fileTree, mainFile, mainNodeId, currentUserRole, loading, refreshProject } =
         useProject(projectId);
+    const { confirm, confirmDialog } = useConfirmDialog();
 
     const [editedCode, setEditedCode] = useState<string | null>(null);
     const [isUploadingAsset, setIsUploadingAsset] = useState(false);
@@ -412,7 +414,15 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
         const label = node.type === 'folder' ? 'thư mục' : 'tệp';
-        if (!window.confirm(`Xoá ${label} "${node.name}"?${node.type === 'folder' ? '\nToàn bộ nội dung bên trong cũng bị xoá.' : ''}`)) {
+        const confirmed = await confirm({
+            title: `Xoá ${label}?`,
+            subject: node.name,
+            description: node.type === 'folder'
+                ? 'Toàn bộ nội dung bên trong cũng sẽ bị xoá. Thao tác này không hoàn tác được.'
+                : 'Thao tác này không hoàn tác được.',
+            confirmLabel: `Xoá ${label}`,
+        });
+        if (!confirmed) {
             return;
         }
 
@@ -429,7 +439,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         } catch (error) {
             console.error('Delete node failed:', error);
         }
-    }, [canEditProject, projectId, refreshProject]);
+    }, [canEditProject, confirm, projectId, refreshProject]);
 
     const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
@@ -594,7 +604,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
+        <div className="editor-shell flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
             <Header
                 filename={selectedNode?.name || mainFile?.fileName || ''}
                 projectName={projectName}
@@ -771,6 +781,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 projectTitle={projectName}
                 onClose={handleCloseSharing}
             />
+            {confirmDialog}
         </div>
     );
 }

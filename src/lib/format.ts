@@ -44,6 +44,15 @@ export const formatRelativeTime = (value?: string | number | Date | null) => {
     });
 };
 
+/** Lowercase and without Vietnamese accents, so that "hoi nghi" finds "Hội nghị". */
+export const normalizeForSearch = (value: string) =>
+    value
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/đ/gi, "d")
+        .toLowerCase()
+        .trim();
+
 /** Up to two uppercase initials for avatar chips. */
 export const getInitials = (...parts: Array<string | undefined | null>) => {
     const initials = parts

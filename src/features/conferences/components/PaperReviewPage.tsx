@@ -23,7 +23,7 @@ import { usePaperReview } from '../hooks/usePaperReview';
 import type { Paper, PaperEventType, ReviewDecision } from '../types/conference.type';
 import { approvedVersion, conferenceErrorMessage, formatDateTime, latestVersion } from '../utils/paper';
 import { CommentList } from './CommentList';
-import { ConferenceHeader } from './ConferenceHeader';
+import { BACK_TO_CONFERENCES, ConferenceHeader } from './ConferenceHeader';
 import { textareaClass } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
 
@@ -59,7 +59,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
     if (review.loading) {
         return (
             <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader />
+                <ConferenceHeader back={BACK_TO_CONFERENCES} />
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
                     <span className="sr-only">Đang tải bài</span>
@@ -71,7 +71,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
     if (!conference || !paper || !role) {
         return (
             <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader />
+                <ConferenceHeader back={BACK_TO_CONFERENCES} />
                 <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
                     <StatusMessage type="error" text={review.error ?? 'Không tìm thấy bài.'} />
                 </main>
@@ -87,7 +87,9 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
     return (
         <div className="flex h-dvh flex-col bg-canvas">
             <ConferenceHeader
-                crumbs={[{ label: conference.name, href: `/conferences/${conference.id}` }, { label: paper.title }]}
+                title={paper.title}
+                subtitle={conference.name}
+                back={{ href: `/conferences/${conference.id}`, label: 'Quay lại hội nghị' }}
             />
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-3 sm:px-8">

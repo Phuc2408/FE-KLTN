@@ -13,6 +13,7 @@ import {
     X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MOCK_MODE } from "@/lib/capabilities";
 import { getInitials } from "@/lib/format";
 import { projectPermissions } from "@/lib/permissions";
@@ -63,6 +64,7 @@ export function ShareProjectDialog({
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     const emailRef = useRef<HTMLInputElement>(null);
+    const { confirm, confirmDialog } = useConfirmDialog();
 
     const loadSharing = useCallback(async () => {
         setLoading(true);
@@ -157,7 +159,13 @@ export function ShareProjectDialog({
     };
 
     const removeMember = async (member: ProjectMember) => {
-        if (!window.confirm(`Xoá ${member.name} khỏi dự án?`)) return;
+        const confirmed = await confirm({
+            title: "Xoá thành viên?",
+            subject: member.name,
+            description: "Người này sẽ không còn truy cập được dự án.",
+            confirmLabel: "Xoá khỏi dự án",
+        });
+        if (!confirmed) return;
         setBusyId(member.id);
         setError(null);
         try {
@@ -371,6 +379,7 @@ export function ShareProjectDialog({
                     )}
                 </div>
             </div>
+            {confirmDialog}
         </div>
     );
 }
