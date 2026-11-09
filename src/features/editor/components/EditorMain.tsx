@@ -9,6 +9,7 @@ import {
     SHARING_ENABLED,
     SUPPORTS_PROJECT_ACTIONS,
 } from '@/lib/capabilities';
+import { pdfFileName } from '@/lib/format';
 import { projectPermissions } from '@/lib/permissions';
 import { projectService } from '@/features/projects/services/project.service';
 import { ShareProjectDialog } from '@/features/sharing';
@@ -704,7 +705,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         resetFileAi();
         setAiScope('project');
         setPreviewTab('assistant');
-        return scanCompiledDocument(prepareLatestPdf, `${projectName || 'document'}.pdf`);
+        return scanCompiledDocument(prepareLatestPdf, pdfFileName(projectName));
     }, [canEditProject, isCompiling, resetFileAi, scanCompiledDocument, prepareLatestPdf, projectName]);
 
     const handleScanDocument = useCallback(() => {

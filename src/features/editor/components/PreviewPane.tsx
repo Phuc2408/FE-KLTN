@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { Download, ExternalLink, FileText, GraduationCap, Sparkles } from 'lucide-react';
+import { ExternalLink, FileText, GraduationCap, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AiDetectionResult } from '@/features/ai/types/ai.type';
 import ResearchAssistantPanel from '@/features/research/components/ResearchAssistantPanel';
@@ -124,28 +124,18 @@ function PreviewPane({
                     />
                 )}
 
+                {/* Downloading lives in the header's PDF button, so it is not repeated here. */}
                 {activeTab === 'pdf' && pdfUrl && (
-                    <span className="ml-auto flex items-center gap-0.5">
-                        <a
-                            href={pdfUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Mở trong tab mới"
-                            aria-label="Mở PDF trong tab mới"
-                            className="grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
-                        >
-                            <ExternalLink className="size-4" aria-hidden />
-                        </a>
-                        <a
-                            href={pdfUrl}
-                            download
-                            title="Tải PDF"
-                            aria-label="Tải PDF"
-                            className="grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
-                        >
-                            <Download className="size-4" aria-hidden />
-                        </a>
-                    </span>
+                    <a
+                        href={pdfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Mở trong tab mới"
+                        aria-label="Mở PDF trong tab mới"
+                        className="ml-auto grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                    >
+                        <ExternalLink className="size-4" aria-hidden />
+                    </a>
                 )}
             </div>
 
