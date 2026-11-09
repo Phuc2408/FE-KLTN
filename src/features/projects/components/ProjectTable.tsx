@@ -74,8 +74,13 @@ export const ProjectTable = ({
                         <th scope="col" className="hidden px-6 py-3.5 @2xl:table-cell">
                             <span className="block w-28">Sửa lần cuối</span>
                         </th>
+                        {/* Sized for the most buttons any view shows (six 32px buttons, 4px gaps).
+                            Sized to its content, it would be wider on "Tất cả" than on the other tabs
+                            and shift every column when switching. */}
                         <th scope="col" className="px-6 py-3.5 text-right">
-                            <span className="sr-only">Hành động</span>
+                            <span className="block w-53">
+                                <span className="sr-only">Hành động</span>
+                            </span>
                         </th>
                     </tr>
                 </thead>
@@ -264,7 +269,9 @@ export const ProjectTable = ({
                     <p className="mt-4 text-sm font-semibold text-ink">
                         {isFiltered ? "Không có dự án nào khớp" : emptyTitle}
                     </p>
-                    <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-ink-muted">
+                    {/* Two lines reserved: the views' descriptions wrap differently, and the box
+                        should be the same height on every empty tab. */}
+                    <p className="mt-1.5 min-h-[2lh] max-w-xs text-[13px] leading-relaxed text-ink-muted">
                         {isFiltered
                             ? "Thử từ khoá khác, hoặc xoá ô tìm kiếm để xem tất cả."
                             : emptyDescription}
