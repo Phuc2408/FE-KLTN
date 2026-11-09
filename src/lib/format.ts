@@ -53,6 +53,21 @@ export const normalizeForSearch = (value: string) =>
         .toLowerCase()
         .trim();
 
+/**
+ * A download name for a project's PDF: the title as shown, accents and spaces
+ * kept, without the characters Windows refuses in a file name.
+ */
+export const pdfFileName = (title?: string | null) => {
+    const name = (title ?? "")
+        .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        // Windows drops a trailing dot or space, which would change the extension.
+        .replace(/[. ]+$/, "");
+
+    return `${name || "document"}.pdf`;
+};
+
 /** Up to two uppercase initials for avatar chips. */
 export const getInitials = (...parts: Array<string | undefined | null>) => {
     const initials = parts
