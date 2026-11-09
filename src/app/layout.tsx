@@ -78,7 +78,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      // globals.css scrolls smoothly, which makes Next misread the page position
+      // on a route change and land on the page content instead of the top. This
+      // lets it turn smoothing off for route changes and keep it for in-page links.
+      data-scroll-behavior="smooth"
+    >
       <body
         className={`${inter.variable} ${publicSans.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
       >

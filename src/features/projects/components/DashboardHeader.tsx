@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, FolderOpen, GraduationCap, KeyRound, LogOut, Search, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
+import { Archive, FolderOpen, GraduationCap, KeyRound, LogOut, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { NotificationBell } from "@/features/conferences/components/NotificationBell";
 import { IUser } from "@/types/base.type";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import type { ProjectView } from "../types/project.type";
 import { CreateProjectMenu } from "./CreateProjectMenu";
 
@@ -114,8 +116,15 @@ export const DashboardHeader = ({
                             <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-soft-ink">
                                 {getInitials(user?.first_name, user?.last_name)}
                             </span>
-                            <span className="hidden text-[13px] font-medium text-ink sm:block">
-                                {fullName || "Tài khoản"}
+                            <span className="hidden max-w-44 text-left leading-tight sm:block">
+                                <span className="block truncate text-[13px] font-medium text-ink">
+                                    {fullName || "Tài khoản"}
+                                </span>
+                                {user && (
+                                    <span className="block truncate text-[11px] text-ink-muted">
+                                        {ACCOUNT_ROLE_LABELS[user.role]}
+                                    </span>
+                                )}
                             </span>
                         </button>
 
@@ -206,20 +215,13 @@ export const DashboardHeader = ({
                 </div>
             </nav>
 
-            <div className="relative w-full max-w-2xl">
-                <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-ink-subtle"
-                    aria-hidden
-                />
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => onQueryChange(event.target.value)}
-                    placeholder={searchPlaceholder}
-                    aria-label="Tìm kiếm dự án"
-                    className="h-11 w-full rounded-lg border border-line-strong bg-surface pl-11 pr-4 text-sm text-ink transition-all placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-                />
-            </div>
+            <SearchInput
+                value={query}
+                onChange={onQueryChange}
+                placeholder={searchPlaceholder}
+                label="Tìm kiếm dự án"
+                className="max-w-2xl"
+            />
         </header>
     );
 };

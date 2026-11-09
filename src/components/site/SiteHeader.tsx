@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, X } from "lucide-react";
@@ -31,6 +31,54 @@ const SECTION_LABELS: ReadonlyArray<readonly [string, string]> = [
 /** Clears the 80px sticky bar the same way `scroll-mt-24` does. */
 const HEADER_OFFSET = 96;
 
+/**
+ * Browsers stop scrolling on a physical pixel, so at a fractional display scale
+ * a section scrolled to the header line can land just below it (96.26 at 150%).
+ * An exact comparison would then highlight the previous entry.
+ */
+const SCROLL_SNAP_TOLERANCE = 2;
+
+/** Longest a clicked entry stays highlighted if nothing reports the glide's end. */
+const GLIDE_TIMEOUT_MS = 1500;
+
+/** The glide has finished, or the reader has taken over the scrolling. */
+const GLIDE_END_EVENTS = ["scrollend", "wheel", "touchstart", "keydown"] as const;
+
+const SESSION_EVENTS = ["storage", "focus", "auth-session-change"] as const;
+
+const subscribeToSession = (onChange: () => void) => {
+    SESSION_EVENTS.forEach((type) => window.addEventListener(type, onChange));
+    return () => {
+        SESSION_EVENTS.forEach((type) => window.removeEventListener(type, onChange));
+    };
+};
+
+/** The server cannot see the session, so the first paint reserves the actions' space. */
+const getServerSession = () => null;
+
+/**
+ * Next ignores a link to the URL already in the address bar, so clicking the
+ * same entry again after scrolling away, or Overview on "/", would do nothing.
+ */
+const scrollIfAlreadyAtUrl = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.currentTarget.href !== window.location.href) {
+        return;
+    }
+
+    event.preventDefault();
+    const target = document.getElementById(window.location.hash.slice(1));
+
+    // Waits a frame so a closing mobile menu has already given its height back,
+    // otherwise the scroll would land short by the height of the panel.
+    requestAnimationFrame(() => {
+        if (target) {
+            target.scrollIntoView();
+        } else {
+            window.scrollTo({ top: 0 });
+        }
+    });
+};
+
 interface SiteHeaderProps {
     /** Fallback for routes that are not the landing page. */
     current?: string;
@@ -40,23 +88,37 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const pathname = usePathname();
     const [section, setSection] = useState<string | null>(null);
-    const [hasSession, setHasSession] = useState<boolean | null>(null);
+    // Each page group mounts its own header, so reading the session during render
+    // is what stops the sign-in actions blinking out on every route change.
+    const hasSession = useSyncExternalStore<boolean | null>(
+        subscribeToSession,
+        browserHasSession,
+        getServerSession
+    );
+    // The entry just clicked (`id` is null for Overview). It holds the highlight
+    // during the glide, which would otherwise light up every section it passes.
+    const [pinned, setPinned] = useState<{ id: string | null } | null>(null);
 
     useEffect(() => {
-        const syncSession = () => {
-            setHasSession(browserHasSession());
+        if (!pinned) {
+            return;
+        }
+
+        // Waits a frame so the scroll listener has read the final position first.
+        const release = () => {
+            requestAnimationFrame(() => {
+                setPinned((latest) => (latest === pinned ? null : latest));
+            });
         };
 
-        syncSession();
-        window.addEventListener("storage", syncSession);
-        window.addEventListener("focus", syncSession);
-        window.addEventListener("auth-session-change", syncSession);
+        const fallback = window.setTimeout(release, GLIDE_TIMEOUT_MS);
+        GLIDE_END_EVENTS.forEach((type) => window.addEventListener(type, release, { passive: true }));
+
         return () => {
-            window.removeEventListener("storage", syncSession);
-            window.removeEventListener("focus", syncSession);
-            window.removeEventListener("auth-session-change", syncSession);
+            window.clearTimeout(fallback);
+            GLIDE_END_EVENTS.forEach((type) => window.removeEventListener(type, release));
         };
-    }, []);
+    }, [pinned]);
 
     // The underline has to follow where the reader actually is: the hash links
     // scroll within one page, so a fixed `current` would leave it stuck on
@@ -88,7 +150,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
             let reached: string | null = null;
             for (const [id] of SECTION_LABELS) {
                 const element = document.getElementById(id);
-                if (element && element.getBoundingClientRect().top <= HEADER_OFFSET) {
+                if (element && element.getBoundingClientRect().top <= HEADER_OFFSET + SCROLL_SNAP_TOLERANCE) {
                     reached = id;
                 }
             }
@@ -114,12 +176,26 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
         };
     }, [pathname]);
 
+    const activeSection = pinned ? pinned.id : section;
     const activeLabel =
         pathname === "/"
-            ? SECTION_LABELS.find(([id]) => id === section)?.[1] ?? "Overview"
+            ? SECTION_LABELS.find(([id]) => id === activeSection)?.[1] ?? "Overview"
             : pathname.startsWith("/dashboard") || pathname.startsWith("/editor")
                 ? "My projects"
                 : current ?? null;
+
+    const followLink = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+        // Modified clicks are left alone so they can still open a new tab.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        setMenuOpen(false);
+        if (pathname === "/") {
+            setPinned({ id: href.split("#")[1] ?? null });
+        }
+        scrollIfAlreadyAtUrl(event);
+    };
 
     return (
         <header className="sticky top-0 z-[var(--z-header)] border-b border-chrome-line bg-chrome">
@@ -127,7 +203,11 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                 aria-label="Main"
                 className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-6 px-6 md:px-12"
             >
-                <Link href="/" aria-label="LaTeX Studio — FTISU Research Lab">
+                <Link
+                    href="/"
+                    aria-label="LaTeX Studio — FTISU Research Lab"
+                    onClick={(event) => followLink(event, "/")}
+                >
                     <Logo size="lg" />
                 </Link>
 
@@ -141,6 +221,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                             href={href}
                             prefetch={prefetch}
                             active={label === activeLabel}
+                            onClick={(event) => followLink(event, href)}
                         />
                     ))}
                 </div>
@@ -158,12 +239,14 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                         <>
                             <Link
                                 href="/auth/login"
+                                scroll={false}
                                 className="hidden text-sm font-medium text-chrome-ink transition-colors hover:text-brand sm:inline-flex"
                             >
                                 Sign in
                             </Link>
                             <Link
                                 href="/auth/register"
+                                scroll={false}
                                 className="hidden rounded bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90 sm:inline-flex"
                             >
                                 Get started
@@ -204,7 +287,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                                 prefetch={prefetch}
                                 active={label === activeLabel}
                                 stacked
-                                onNavigate={() => setMenuOpen(false)}
+                                onClick={(event) => followLink(event, href)}
                             />
                         ))}
 
@@ -222,6 +305,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                                 <>
                                     <Link
                                         href="/auth/login"
+                                        scroll={false}
                                         onClick={() => setMenuOpen(false)}
                                         className="flex-1 rounded border border-line-strong px-4 py-2.5 text-center font-medium text-ink transition-colors hover:border-brand"
                                     >
@@ -229,6 +313,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                                     </Link>
                                     <Link
                                         href="/auth/register"
+                                        scroll={false}
                                         onClick={() => setMenuOpen(false)}
                                         className="flex-1 rounded bg-brand px-4 py-2.5 text-center font-medium text-brand-ink transition-opacity hover:opacity-90"
                                     >
@@ -250,31 +335,33 @@ function NavLink({
     active,
     prefetch,
     stacked = false,
-    onNavigate,
+    onClick,
 }: {
     label: string;
     href: string;
     active: boolean;
     prefetch?: boolean;
     stacked?: boolean;
-    onNavigate?: () => void;
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
     // The current section is bold primary over a 2px underline; the rest stay
-    // slate until hover.
+    // slate until hover. In the row, every entry keeps the underline's box and
+    // reserves its bold width with a hidden copy of the label, so moving the
+    // highlight only changes colours and never shifts the text.
     return (
         <Link
             href={href}
             prefetch={prefetch}
             aria-current={active ? "page" : undefined}
-            onClick={onNavigate}
+            onClick={onClick}
+            data-label={label}
             className={cn(
                 "whitespace-nowrap transition-colors duration-200 hover:text-brand",
-                stacked && "py-2.5",
-                active
-                    ? stacked
-                        ? "font-bold text-brand"
-                        : "border-b-2 border-brand pb-1 font-bold text-brand"
-                    : "text-chrome-ink"
+                active ? "font-bold text-brand" : "text-chrome-ink",
+                stacked
+                    ? "py-2.5"
+                    : "inline-flex flex-col items-center border-y-2 border-t-transparent py-1 after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]",
+                !stacked && (active ? "border-b-brand" : "border-b-transparent")
             )}
         >
             {label}

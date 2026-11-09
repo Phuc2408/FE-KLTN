@@ -68,6 +68,11 @@
   --chrome-ink-subtle: #62748e; /* slate-500 — footer copy */
   --band: #f8fafc; /* slate-50 — footer + alternating sections */
 
+  /* Project dashboard. The resting surfaces stay in the chrome's slate so colour
+     is left to mean "interactive": a row turns indigo only under the pointer. */
+  --workspace: #f1f5f9; /* slate-100 — behind the content card */
+  --row-hover: #eef0ff; /* keeps --ink-subtle at 4.7:1 */
+
   --shadow-color: 228 60% 18%;
 
   /* PDF viewer chrome stays dark in both themes, like a real reader. */
@@ -144,6 +149,9 @@
   --chrome-ink-subtle: #918f9e;
   --band: #15161d;
 
+  --workspace: #111219;
+  --row-hover: rgb(192 193 255 / 0.08);
+
   --shadow-color: 228 60% 3%;
 
   --viewer: #181d34;
@@ -180,6 +188,8 @@
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
   --color-surface-raised: var(--surface-raised);
+  --color-workspace: var(--workspace);
+  --color-row-hover: var(--row-hover);
 
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -268,15 +278,6 @@
   }
 }
 
-@keyframes route-enter {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes shimmer {
   0%,
   100% {
@@ -330,6 +331,11 @@
   ::selection {
     background-color: var(--brand-soft);
     color: var(--brand-soft-ink);
+  }
+
+  /* Edge draws its own eye on password fields, beside the app's PasswordToggle. */
+  input::-ms-reveal {
+    display: none;
   }
 
   /* Keyboard focus only — pointer clicks stay clean. */
@@ -400,10 +406,12 @@
 }
 
 @layer utilities {
-  /* A restrained route transition: quick enough that navigation still feels
-     immediate, and opacity-only so fixed editor/dashboard chrome stays fixed. */
-  .route-transition {
-    animation: route-enter 0.22s ease-out both;
+  /* A restrained route transition: only the page content fades in, so the header
+     stays solid across the change. Opacity-only so fixed dialogs inside <main>
+     stay fixed. The editor is exempt because its <main> remounts on every file
+     switch, which would replay the fade each time. */
+  .route-transition main:not(.editor-shell main) {
+    animation: fade-in 0.3s ease-out;
   }
 
   /* Rule 45: keyboard users can jump past the nav straight to the content. */

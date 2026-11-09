@@ -78,13 +78,13 @@ export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, co
                 <div ref={menuRef} id={menuId} role="menu" aria-label="Tạo dự án"
                     className={cn("absolute top-full z-[var(--z-dropdown)] mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line-strong bg-surface-raised p-1.5 shadow-pop", compact ? "right-0" : "left-0")}>
                     <button type="button" role="menuitem" onClick={() => choose(onCreateBlank)}
-                        className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus:bg-canvas-accent">
+                        className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus-visible:bg-canvas-accent">
                         <FilePlus2 className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden />
                         <span><span className="block text-sm font-semibold">Dự án trống</span>
                             <span className="mt-0.5 block text-xs text-ink-muted">Bắt đầu với tệp main.tex mới</span></span>
                     </button>
                     <button type="button" role="menuitem" onClick={() => choose(onImportZip)}
-                        className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus:bg-canvas-accent">
+                        className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus-visible:bg-canvas-accent">
                         <FileArchive className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden />
                         <span><span className="block text-sm font-semibold">Nhập từ tệp ZIP</span>
                             <span className="mt-0.5 block text-xs text-ink-muted">Tải lên dự án LaTeX có sẵn</span></span>

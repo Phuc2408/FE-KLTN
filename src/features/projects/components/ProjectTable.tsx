@@ -57,36 +57,49 @@ export const ProjectTable = ({
     const openProject = (id: string) => router.push(`/editor/${id}`);
 
     return (
-        <div className="animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
-            {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways. */}
-            <div className="scrollbar-slim w-full overflow-x-auto">
+        // A container, because the sidebar makes the viewport a poor guide to the room this has.
+        <div className="@container animate-fade-in overflow-hidden rounded-xl border border-chrome-line bg-surface shadow-sm">
+            {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways.
+                `relative` also holds the sr-only column label in, which would otherwise widen the page. */}
+            <div className="scrollbar-slim relative w-full overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
                 <thead>
-                    <tr className="border-b border-line bg-canvas-accent text-[11px] font-semibold uppercase tracking-[0.05em] text-ink-muted">
-                        <th scope="col" className="px-6 py-3.5">Tên tài liệu</th>
-                        <th scope="col" className="hidden px-6 py-3.5 sm:table-cell">Chủ sở hữu</th>
-                        <th scope="col" className="hidden px-6 py-3.5 md:table-cell">Sửa lần cuối</th>
+                    <tr className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-[0.05em] text-chrome-ink">
+                        {/* The title takes whatever is left; fixed inner widths keep the other
+                            columns from shifting between pages of different content. */}
+                        <th scope="col" className="w-full px-6 py-3.5">Tên tài liệu</th>
+                        <th scope="col" className="hidden px-6 py-3.5 @4xl:table-cell">
+                            <span className="block w-28">Chủ sở hữu</span>
+                        </th>
+                        <th scope="col" className="hidden px-6 py-3.5 @2xl:table-cell">
+                            <span className="block w-28">Sửa lần cuối</span>
+                        </th>
+                        {/* Sized for the most buttons any view shows (six 32px buttons, 4px gaps).
+                            Sized to its content, it would be wider on "Tất cả" than on the other tabs
+                            and shift every column when switching. */}
                         <th scope="col" className="px-6 py-3.5 text-right">
-                            <span className="sr-only">Hành động</span>
+                            <span className="block w-53">
+                                <span className="sr-only">Hành động</span>
+                            </span>
                         </th>
                     </tr>
                 </thead>
 
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-chrome-line">
                     {loading
                         ? Array.from({ length: 4 }).map((_, index) => (
                               <tr key={index} className="animate-shimmer">
                                   <td className="px-6 py-4">
                                       <div className="flex items-center gap-3">
-                                          <span className="size-9 rounded-lg bg-canvas-accent" />
-                                          <span className="h-3.5 w-48 rounded-full bg-canvas-accent" />
+                                          <span className="size-9 rounded-lg bg-workspace" />
+                                          <span className="h-3.5 w-48 rounded-full bg-workspace" />
                                       </div>
                                   </td>
-                                  <td className="hidden px-6 py-4 sm:table-cell">
-                                      <span className="block h-3 w-16 rounded-full bg-canvas-accent" />
+                                  <td className="hidden px-6 py-4 @4xl:table-cell">
+                                      <span className="block h-3 w-16 rounded-full bg-workspace" />
                                   </td>
-                                  <td className="hidden px-6 py-4 md:table-cell">
-                                      <span className="block h-3 w-24 rounded-full bg-canvas-accent" />
+                                  <td className="hidden px-6 py-4 @2xl:table-cell">
+                                      <span className="block h-3 w-24 rounded-full bg-workspace" />
                                   </td>
                                   <td className="px-6 py-4" />
                               </tr>
@@ -95,16 +108,20 @@ export const ProjectTable = ({
                               const isOwner = project.access !== 'shared';
                               const canManageProject = canManage && isOwner;
                               const canOpen = view !== 'trashed';
+                              const owner = project.ownerName || (project.access === 'shared' ? 'Người khác' : 'Bạn');
+                              const modified = formatRelativeTime(project.lastModified);
 
                               return (
                               <tr
                                   key={project.id}
                                   onClick={() => canOpen && renamingId !== project.id && openProject(project.id)}
-                                  className={`group transition-colors hover:bg-canvas-accent ${canOpen ? 'cursor-pointer' : ''}`}
+                                  className={`group transition-colors hover:bg-row-hover ${canOpen ? 'cursor-pointer' : ''}`}
                               >
-                                  <td className="px-6 py-4">
+                                  {/* The bar marks a row that opens on click, which a trashed one does not. */}
+                                  {/* max-w-0 stops a long title stretching the table, which `truncate` alone cannot do in a table cell. */}
+                                  <td className={`max-w-0 px-6 py-4 ${canOpen ? 'group-hover:shadow-[inset_3px_0_0_var(--brand)]' : ''}`}>
                                       <div className="flex items-center gap-3">
-                                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-canvas-accent text-ink-subtle transition-colors group-hover:border-brand-line group-hover:bg-brand-soft group-hover:text-brand">
+                                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-chrome-line bg-band text-ink-subtle transition-colors group-hover:border-brand-line group-hover:bg-brand-soft group-hover:text-brand">
                                               <FileText className="size-[18px]" aria-hidden />
                                           </span>
 
@@ -120,11 +137,16 @@ export const ProjectTable = ({
                                                   />
                                               ) : (
                                                   <>
-                                                      <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-brand">
+                                                      <p
+                                                          title={project.title}
+                                                          className="truncate text-sm font-medium text-ink transition-colors group-hover:text-brand"
+                                                      >
                                                           {project.title || "Tài liệu chưa đặt tên"}
                                                       </p>
-                                                      <p className="mt-0.5 text-xs text-ink-subtle md:hidden">
-                                                          {formatRelativeTime(project.lastModified)}
+                                                      {/* Carries the columns that are hidden for lack of room. */}
+                                                      <p className="mt-0.5 truncate text-xs text-ink-subtle @4xl:hidden">
+                                                          {owner}
+                                                          <span className="@2xl:hidden"> · {modified}</span>
                                                       </p>
                                                   </>
                                               )}
@@ -132,12 +154,12 @@ export const ProjectTable = ({
                                       </div>
                                   </td>
 
-                                  <td className="hidden px-6 py-4 text-sm text-ink-muted sm:table-cell">
-                                      {project.ownerName || (project.access === 'shared' ? 'Người khác' : 'Bạn')}
+                                  <td className="hidden px-6 py-4 text-sm text-ink-muted @4xl:table-cell">
+                                      <span title={owner} className="block w-28 truncate">{owner}</span>
                                   </td>
 
-                                  <td className="hidden px-6 py-4 text-sm text-ink-muted md:table-cell">
-                                      {formatRelativeTime(project.lastModified)}
+                                  <td className="hidden px-6 py-4 text-sm text-ink-muted @2xl:table-cell">
+                                      <span className="block w-28 truncate">{modified}</span>
                                   </td>
 
                                   <td className="px-6 py-4">
@@ -236,7 +258,7 @@ export const ProjectTable = ({
 
             {!loading && projects.length === 0 && (
                 <div className="flex flex-col items-center px-6 py-20 text-center">
-                    <span className="grid size-14 place-items-center rounded-xl border border-line bg-canvas-accent text-ink-subtle">
+                    <span className="grid size-14 place-items-center rounded-xl border border-chrome-line bg-band text-ink-subtle">
                         {isFiltered ? (
                             <Search className="size-6" aria-hidden />
                         ) : (
@@ -247,7 +269,9 @@ export const ProjectTable = ({
                     <p className="mt-4 text-sm font-semibold text-ink">
                         {isFiltered ? "Không có dự án nào khớp" : emptyTitle}
                     </p>
-                    <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-ink-muted">
+                    {/* Two lines reserved: the views' descriptions wrap differently, and the box
+                        should be the same height on every empty tab. */}
+                    <p className="mt-1.5 min-h-[2lh] max-w-xs text-[13px] leading-relaxed text-ink-muted">
                         {isFiltered
                             ? "Thử từ khoá khác, hoặc xoá ô tìm kiếm để xem tất cả."
                             : emptyDescription}

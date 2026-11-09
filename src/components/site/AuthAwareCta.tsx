@@ -35,7 +35,7 @@ export function AuthAwareCta({ variant = "hero" }: { variant?: "hero" | "closing
 
     if (variant === "closing") {
         return (
-            <Link href="/auth/register" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-brand transition-opacity hover:opacity-90">
+            <Link href="/auth/register" scroll={false} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-brand transition-opacity hover:opacity-90">
                 Create an account <ArrowRight className="size-4" aria-hidden />
             </Link>
         );
@@ -43,10 +43,10 @@ export function AuthAwareCta({ variant = "hero" }: { variant?: "hero" | "closing
 
     return (
         <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/auth/register" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-brand-ink transition-opacity hover:opacity-90">
+            <Link href="/auth/register" scroll={false} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-brand-ink transition-opacity hover:opacity-90">
                 Start writing <ArrowRight className="size-4" aria-hidden />
             </Link>
-            <Link href="/auth/login" className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand">
+            <Link href="/auth/login" scroll={false} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand">
                 Sign in to your projects
             </Link>
         </div>

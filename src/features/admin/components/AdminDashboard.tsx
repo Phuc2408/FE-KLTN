@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { formatRelativeTime, getInitials } from "@/lib/format";
+import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import { adminService } from "../services/admin.service";
 import type {
     AccountRole,
@@ -214,8 +215,8 @@ export function AdminDashboard() {
                             </select>
                             <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as AccountRole | "all")} aria-label="Lọc role" className="h-10 w-full rounded border border-line-strong bg-surface px-3 text-sm outline-none focus:border-brand sm:w-auto">
                                 <option value="all">Mọi role</option>
-                                <option value="user">User</option>
-                                <option value="admin">Admin</option>
+                                <option value="user">{ACCOUNT_ROLE_LABELS.user}</option>
+                                <option value="admin">{ACCOUNT_ROLE_LABELS.admin}</option>
                             </select>
                         </div>
 
@@ -347,7 +348,7 @@ function ViewButton({ active, icon: Icon, onClick, children }: { active: boolean
 }
 
 function RoleBadge({ role }: { role: AccountRole }) {
-    return <span className={cn("inline-flex rounded px-2 py-1 text-xs font-semibold", role === "admin" ? "bg-brand-soft text-brand-soft-ink" : "bg-canvas-accent text-ink-muted")}>{role}</span>;
+    return <span className={cn("inline-flex rounded px-2 py-1 text-xs font-semibold", role === "admin" ? "bg-brand-soft text-brand-soft-ink" : "bg-canvas-accent text-ink-muted")}>{ACCOUNT_ROLE_LABELS[role]}</span>;
 }
 
 function StatusBadge({ user }: { user: AdminUser }) {
