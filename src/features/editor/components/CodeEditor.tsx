@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Compartment, EditorState } from '@codemirror/state';
 import {
     EditorView,
@@ -30,7 +30,9 @@ import { Bold, Code, Heading1, Heading2, ImageIcon, Italic, List, Loader2, Sigma
 import { cn } from '@/lib/cn';
 import type { CodeMirrorCollaborationBinding } from '@/features/collaboration';
 import { latexCompletions, latexLanguage } from '../codemirror/latex';
+import { flashRanges, referenceFlash } from '../codemirror/referenceFlash';
 import { editorTheme, latexHighlighting } from '../codemirror/theme';
+import { referenceEdits, referenceRanges, type ReferenceRename } from '../utils/fileReferences';
 import {
     ASSET_ACCEPT,
     clampToDocumentBody,
@@ -114,7 +116,27 @@ function countDocument(code: string) {
     return { lineCount, wordCount };
 }
 
+/** A renamed file or folder to highlight the references of. */
+export interface ReferenceTarget {
+    path: string;
+    target: ReferenceRename['target'];
+    /** `\graphicspath` folders of the project, for image paths written relative to them. */
+    dirs: string[];
+}
+
+/** What the page can ask of the open document. */
+export interface CodeEditorHandle {
+    /**
+     * Points references at a renamed file or folder, as one undo step, and
+     * highlights them. Returns how many references changed.
+     */
+    renameReferences(rename: ReferenceRename, dirs: string[]): number;
+    /** Highlights references, e.g. ones updated while the file was closed. */
+    flashReferences(targets: ReferenceTarget[]): number;
+}
+
 interface CodeEditorProps {
+    handleRef?: React.Ref<CodeEditorHandle>;
     code: string;
     onChange: (val: string) => void;
     onUploadAsset?: (file: File) => Promise<void>;
@@ -150,6 +172,7 @@ export default function CodeEditor({
     diagnostics = [],
     collaboration = null,
     readOnly = false,
+    handleRef,
 }: CodeEditorProps) {
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
@@ -194,6 +217,41 @@ export default function CodeEditor({
         window.localStorage.setItem(FONT_SIZE_KEY, String(size));
     };
 
+    useImperativeHandle(handleRef, () => ({
+        renameReferences(rename, dirs) {
+            const view = viewRef.current;
+            if (!view) {
+                return 0;
+            }
+
+            const edits = referenceEdits(view.state.doc.toString(), rename, dirs);
+            if (edits.length === 0) {
+                return 0;
+            }
+
+            const transaction = view.state.update({ changes: edits, userEvent: 'input.rename' });
+            view.dispatch(transaction);
+            flashRanges(view, edits.map(({ from, to }) => ({
+                from: transaction.changes.mapPos(from, -1),
+                to: transaction.changes.mapPos(to, 1),
+            })));
+            return edits.length;
+        },
+        flashReferences(targets) {
+            const view = viewRef.current;
+            if (!view) {
+                return 0;
+            }
+
+            const source = view.state.doc.toString();
+            const ranges = targets
+                .flatMap(({ path, target, dirs }) => referenceRanges(source, path, target, dirs))
+                .sort((first, second) => first.from - second.from);
+            flashRanges(view, ranges);
+            return ranges.length;
+        },
+    }), []);
+
     // ---------------------------------------------------------- create view
 
     useEffect(() => {
@@ -236,6 +294,7 @@ export default function CodeEditor({
                     latexLanguage,
                     latexHighlighting,
                     editorTheme,
+                    referenceFlash,
                     EditorView.lineWrapping,
                     editableCompartmentRef.current.of([
                         EditorState.readOnly.of(readOnly),
