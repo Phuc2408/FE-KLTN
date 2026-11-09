@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
+import { pdfFileName } from '@/lib/format';
 import type { CollaborationPeer, CollaborationStatus } from '@/features/collaboration';
 
 interface HeaderProps {
@@ -264,7 +265,8 @@ function Header({
                 {pdfUrl ? (
                     <a
                         href={pdfUrl}
-                        download
+                        // The URL is a blob: address, whose random id would become the file name.
+                        download={pdfFileName(projectName)}
                         title="Download PDF"
                         className="inline-flex h-9 cursor-pointer items-center gap-2 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
                     >
