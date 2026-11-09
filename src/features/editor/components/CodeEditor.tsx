@@ -11,6 +11,7 @@ import {
     drawSelection,
     rectangularSelection,
     crosshairCursor,
+    dropCursor,
     highlightSpecialChars,
 } from '@codemirror/view';
 import { history, historyKeymap, defaultKeymap, indentWithTab } from '@codemirror/commands';
@@ -25,12 +26,58 @@ import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap } 
 import { highlightSelectionMatches, searchKeymap, search } from '@codemirror/search';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
-import { Bold, Code, Heading1, Heading2, ImageIcon, Italic, List, Sigma, Type } from 'lucide-react';
+import { Bold, Code, Heading1, Heading2, ImageIcon, Italic, List, Loader2, Sigma, Type } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { CodeMirrorCollaborationBinding } from '@/features/collaboration';
 import { latexCompletions, latexLanguage } from '../codemirror/latex';
 import { editorTheme, latexHighlighting } from '../codemirror/theme';
+import {
+    ASSET_ACCEPT,
+    clampToDocumentBody,
+    figureSnippets,
+    graphicxInsertion,
+    hasDraggedAsset,
+    hasDraggedFiles,
+    isLatexGraphicName,
+    isUploadableAsset,
+    PROJECT_ASSET_TYPE,
+} from '../utils/assetFiles';
 import { LatexLogEntry } from '../utils/parseLatexLog';
+
+const CAPTION_OPEN = '\\caption{';
+
+/**
+ * Inserts a figure per uploaded image at the drop point, kept inside the
+ * document body and on lines of their own, plus
+ * `\usepackage{graphicx}` when the document needs it, as one undo step. The
+ * cursor lands in the last caption, ready to type.
+ */
+function insertFigures(view: EditorView, dropAt: number, paths: string[]) {
+    const { doc } = view.state;
+    const source = doc.toString();
+    const at = clampToDocumentBody(source, dropAt);
+    const line = doc.lineAt(at);
+    const text = `${at > line.from ? '\n' : ''}${figureSnippets(paths, source)}${at < line.to ? '\n' : ''}`;
+
+    const graphicx = graphicxInsertion(source);
+    const changes = [{ from: at, insert: text }];
+    let shift = 0;
+    if (graphicx) {
+        changes.unshift({ from: graphicx.at, insert: graphicx.text });
+        if (graphicx.at <= at) {
+            shift = graphicx.text.length;
+        }
+    }
+    changes.sort((first, second) => first.from - second.from);
+
+    view.dispatch({
+        changes,
+        selection: { anchor: at + shift + text.lastIndexOf(CAPTION_OPEN) + CAPTION_OPEN.length },
+        scrollIntoView: true,
+        userEvent: 'input.drop',
+    });
+    view.focus();
+}
 
 const FONT_SIZES = [12, 13, 14, 16, 18];
 const FONT_SIZE_KEY = 'kltn-editor-font-size';
@@ -71,6 +118,13 @@ interface CodeEditorProps {
     code: string;
     onChange: (val: string) => void;
     onUploadAsset?: (file: File) => Promise<void>;
+    /**
+     * Uploads images dropped onto the text and resolves to the paths to insert,
+     * leaving out files that failed. The editor inserts them where they were dropped.
+     */
+    onDropImages?: (files: File[]) => Promise<string[]>;
+    /** Explains a drop that inserts nothing, e.g. an image pdfLaTeX cannot place. */
+    onDropProblem?: (message: string) => void;
     isUploadingAsset?: boolean;
     /** Set by the outline / error panel to scroll a 1-based line into view. */
     gotoLine?: { line: number; nonce: number } | null;
@@ -88,6 +142,8 @@ export default function CodeEditor({
     code,
     onChange,
     onUploadAsset,
+    onDropImages,
+    onDropProblem,
     isUploadingAsset = false,
     gotoLine = null,
     onSelectionChange,
@@ -103,11 +159,23 @@ export default function CodeEditor({
     // Kept in refs so the editor is built once and never torn down on re-render.
     const onChangeRef = useRef(onChange);
     const onSelectionChangeRef = useRef(onSelectionChange);
+    const onDropImagesRef = useRef(onDropImages);
+    const onDropProblemRef = useRef(onDropProblem);
     onChangeRef.current = onChange;
     onSelectionChangeRef.current = onSelectionChange;
+    onDropImagesRef.current = onDropImages;
+    onDropProblemRef.current = onDropProblem;
+
+    /**
+     * Drop positions waiting for their upload, kept in step with edits made
+     * meanwhile (by the user or a collaborator) so the figure lands where it was dropped.
+     */
+    const pendingDropsRef = useRef(new Map<number, number>());
+    const nextDropIdRef = useRef(0);
 
     const [fontSize, setFontSize] = useState(13);
     const [isReady, setIsReady] = useState(false);
+    const [isFileDragOver, setIsFileDragOver] = useState(false);
 
     // The status counters are cosmetic, so they run against a deferred copy of
     // the document at low priority and never block a keystroke.
@@ -155,6 +223,7 @@ export default function CodeEditor({
                     highlightSpecialChars(),
                     highlightSelectionMatches(),
                     drawSelection(),
+                    dropCursor(),
                     rectangularSelection(),
                     crosshairCursor(),
                     ...collaborationExtensions,
@@ -182,6 +251,12 @@ export default function CodeEditor({
                         indentWithTab,
                     ]),
                     EditorView.updateListener.of((update) => {
+                        if (update.docChanged && pendingDropsRef.current.size > 0) {
+                            pendingDropsRef.current.forEach((position, dropId) => {
+                                pendingDropsRef.current.set(dropId, update.changes.mapPos(position));
+                            });
+                        }
+
                         if (update.docChanged && !collaboration) {
                             onChangeRef.current(update.state.doc.toString());
                         }
@@ -198,7 +273,84 @@ export default function CodeEditor({
         viewRef.current = view;
         setIsReady(true);
 
+        // Image drops are caught on the whole editor in the capture phase.
+        // CodeMirror's own handlers only cover the text itself, so a drop on the
+        // gutter or below the last line would be lost; and on the text, its default
+        // drop would paste the image's bytes, or a tree row's path, as text.
+        const handleDragOver = (event: DragEvent) => {
+            const fromComputer = hasDraggedFiles(event.dataTransfer) && Boolean(onDropImagesRef.current);
+            if (!fromComputer && !hasDraggedAsset(event.dataTransfer)) {
+                return;
+            }
+            event.preventDefault();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = view.state.readOnly ? 'none' : 'copy';
+            }
+            setIsFileDragOver(true);
+        };
+
+        const handleDragLeave = (event: DragEvent) => {
+            if (!view.dom.contains(event.relatedTarget as Node | null)) {
+                setIsFileDragOver(false);
+            }
+        };
+
+        const handleDrop = (event: DragEvent) => {
+            setIsFileDragOver(false);
+
+            // An image already in the project, dragged from the file tree: no upload.
+            if (hasDraggedAsset(event.dataTransfer)) {
+                event.preventDefault();
+                event.stopPropagation();
+                const path = event.dataTransfer?.getData(PROJECT_ASSET_TYPE) ?? '';
+                if (!path || view.state.readOnly) {
+                    return;
+                }
+                if (!isLatexGraphicName(path)) {
+                    onDropProblemRef.current?.(
+                        `pdfLaTeX không chèn được “${path.slice(path.lastIndexOf('/') + 1)}”: chỉ hỗ trợ PNG, JPG, PDF hoặc EPS.`
+                    );
+                    return;
+                }
+                insertFigures(view, view.posAtCoords({ x: event.clientX, y: event.clientY }, false), [path]);
+                return;
+            }
+
+            const upload = onDropImagesRef.current;
+            const images = Array.from(event.dataTransfer?.files ?? []).filter(isUploadableAsset);
+            if (!hasDraggedFiles(event.dataTransfer) || !upload || images.length === 0) {
+                return; // text drags, and text files, keep CodeMirror's behaviour
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            if (view.state.readOnly) {
+                return;
+            }
+
+            // Not precise: a drop beside or below the text takes the nearest position.
+            const at = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
+            const dropId = nextDropIdRef.current++;
+            pendingDropsRef.current.set(dropId, at);
+
+            void upload(images)
+                .then((paths) => {
+                    const position = pendingDropsRef.current.get(dropId);
+                    if (paths.length > 0 && position !== undefined && viewRef.current === view) {
+                        insertFigures(view, position, paths);
+                    }
+                })
+                .finally(() => pendingDropsRef.current.delete(dropId));
+        };
+
+        view.dom.addEventListener('dragover', handleDragOver, true);
+        view.dom.addEventListener('dragleave', handleDragLeave, true);
+        view.dom.addEventListener('drop', handleDrop, true);
+
         return () => {
+            view.dom.removeEventListener('dragover', handleDragOver, true);
+            view.dom.removeEventListener('dragleave', handleDragLeave, true);
+            view.dom.removeEventListener('drop', handleDrop, true);
             view.destroy();
             viewRef.current = null;
             setIsReady(false);
@@ -369,13 +521,19 @@ export default function CodeEditor({
                             ref={fileInputRef}
                             type="file"
                             className="hidden"
-                            accept="image/*,.pdf,.eps"
+                            accept={ASSET_ACCEPT}
                             onChange={handleFileSelected}
                         />
                     </>
                 )}
 
                 <div className="ml-auto flex items-center gap-2">
+                    {isUploadingAsset && (
+                        <span role="status" className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                            Đang tải ảnh…
+                        </span>
+                    )}
                     <label className="flex items-center gap-1 text-ink-subtle" title="Cỡ chữ">
                         <Type className="size-3.5" aria-hidden />
                         <span className="sr-only">Cỡ chữ</span>
@@ -399,11 +557,21 @@ export default function CodeEditor({
             </div>
 
             {/* CodeMirror host */}
-            <div
-                ref={hostRef}
-                className="scrollbar-slim min-h-0 flex-1 overflow-hidden"
-                style={{ ['--cm-font-size' as string]: `${fontSize}px` }}
-            />
+            <div className="relative flex min-h-0 flex-1 flex-col">
+                <div
+                    ref={hostRef}
+                    className="scrollbar-slim min-h-0 flex-1 overflow-hidden"
+                    style={{ ['--cm-font-size' as string]: `${fontSize}px` }}
+                />
+
+                {isFileDragOver && !readOnly && (
+                    <div className="pointer-events-none absolute inset-2 flex items-end justify-center rounded-lg border-2 border-dashed border-brand bg-brand-soft/20 pb-6">
+                        <span className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink shadow-pop">
+                            Thả ảnh để chèn hình tại vị trí con trỏ
+                        </span>
+                    </div>
+                )}
+            </div>
         </main>
     );
 }
