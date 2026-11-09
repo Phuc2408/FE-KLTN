@@ -12,8 +12,12 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { OutlineItem, ProjectNode } from '../types/editor.type';
+import { ASSET_ACCEPT, hasDraggedFiles } from '../utils/assetFiles';
 import { buildFileTree, getAncestorIds } from '../utils/buildFileTree';
 import FileTree from './FileTree';
+
+/** Drop target meaning the project's top level rather than a folder. */
+const ROOT_DROP = '';
 
 interface SidebarProps {
     fileTree: ProjectNode[];
@@ -33,6 +37,8 @@ interface SidebarProps {
     onCreateNode: (name: string, type: 'file' | 'folder', parentId?: string) => Promise<void>;
     onRenameNode: (nodeId: string, newName: string) => Promise<void>;
     onDeleteNode: (node: ProjectNode) => Promise<void>;
+    /** Files dragged in from the computer; `parentId` is absent for the top level. */
+    onDropFiles: (files: File[], parentId?: string) => void;
 }
 
 /**
@@ -58,11 +64,14 @@ function Sidebar({
     onCreateNode,
     onRenameNode,
     onDeleteNode,
+    onDropFiles,
 }: SidebarProps) {
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
     const [query, setQuery] = useState('');
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [draft, setDraft] = useState<{ type: 'file' | 'folder' } | null>(null);
+    /** Folder id the dragged files would land in, ROOT_DROP for the top level, null when not dragging. */
+    const [dropTarget, setDropTarget] = useState<string | null>(null);
 
     // Folders the user explicitly opened / closed. Expansion is derived from
     // these plus the path to the selected file, so no effect is needed.
@@ -133,6 +142,53 @@ function Sidebar({
         });
     };
 
+    /** The folder under the pointer: a folder row, a file's parent folder, else the top level. */
+    const folderAt = (target: EventTarget | null) => {
+        const id = (target as Element | null)?.closest?.('[data-drop-target]')?.getAttribute('data-drop-target');
+        return fileTree.some((node) => node.id === id && node.type === 'folder') ? (id as string) : ROOT_DROP;
+    };
+
+    const handleDragOver = (event: React.DragEvent) => {
+        if (!canManageNodes || !hasDraggedFiles(event.dataTransfer)) {
+            return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        const next = folderAt(event.target);
+        setDropTarget((current) => (current === next ? current : next));
+    };
+
+    const handleDragLeave = (event: React.DragEvent) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setDropTarget(null);
+        }
+    };
+
+    const handleDrop = (event: React.DragEvent) => {
+        if (!canManageNodes || !hasDraggedFiles(event.dataTransfer)) {
+            return;
+        }
+        event.preventDefault();
+        setDropTarget(null);
+
+        const files = Array.from(event.dataTransfer.files);
+        const folderId = folderAt(event.target);
+        if (folderId !== ROOT_DROP) {
+            // Show where the files went.
+            setOpened((current) => new Set(current).add(folderId));
+            setCollapsed((current) => {
+                const next = new Set(current);
+                next.delete(folderId);
+                return next;
+            });
+        }
+        if (files.length > 0) {
+            onDropFiles(files, folderId || undefined);
+        }
+    };
+
+    const dropFolderName = dropTarget ? fileTree.find((node) => node.id === dropTarget)?.name : null;
+
     const handleFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = event.target.files?.[0];
         if (!selectedFile) {
@@ -168,8 +224,17 @@ function Sidebar({
 
     return (
         <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-line bg-canvas-accent md:flex">
-            {/* FILE TREE */}
-            <div style={{ height: fileTreeHeight }} className="flex min-h-[120px] flex-col">
+            {/* FILE TREE — also the drop zone for files dragged from the computer */}
+            <div
+                style={{ height: fileTreeHeight }}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={cn(
+                    'relative flex min-h-[120px] flex-col',
+                    dropTarget === ROOT_DROP && 'bg-brand-soft/40 outline-2 -outline-offset-2 outline-dashed outline-brand'
+                )}
+            >
                 <div className="shrink-0 border-b border-line px-3 py-2.5">
                     <div className="mb-2 flex items-center justify-between">
                         <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
@@ -206,7 +271,7 @@ function Sidebar({
                                 ref={fileInputRef}
                                 type="file"
                                 className="hidden"
-                                accept="image/*,.pdf,.eps"
+                                accept={ASSET_ACCEPT}
                                 onChange={handleFileSelected}
                             />
                         </div>
@@ -250,6 +315,7 @@ function Sidebar({
                             renamingId={renamingId}
                             canSetMainEntry={canSetMainEntry}
                             canManageNodes={canManageNodes}
+                            dropTargetId={dropTarget}
                             onToggleExpand={toggleExpand}
                             onSelect={onSelectNode}
                             onStartRename={setRenamingId}
@@ -263,6 +329,12 @@ function Sidebar({
                         />
                     )}
                 </div>
+
+                {dropTarget !== null && (
+                    <p className="pointer-events-none shrink-0 border-t border-brand-line bg-brand-soft px-3 py-2 text-center text-xs font-medium text-brand-soft-ink">
+                        {dropFolderName ? `Thả để tải lên thư mục “${dropFolderName}”` : 'Thả để tải lên thư mục gốc'}
+                    </p>
+                )}
             </div>
 
             {/* VERTICAL RESIZER */}

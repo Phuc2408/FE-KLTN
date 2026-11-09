@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { FileText } from 'lucide-react';
-import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
     CONFERENCE_REVIEW_ENABLED,
     RESEARCH_ASSISTANT_ENABLED,
@@ -17,10 +16,20 @@ import { useCollaboration } from '@/features/collaboration';
 import { useAiDetector } from '@/features/ai/hooks/useAiDetector';
 import { useEditorLayout } from '../hooks/useEditor';
 import { useCompiler } from '../hooks/useCompiler';
+import { DELETE_UNDO_MS, useFileActionUndo } from '../hooks/useFileActionUndo';
 import { useOutline } from '../hooks/useOutline';
 import { useProject } from '../hooks/useProject';
 import { useProjectSourceSnapshot } from '../hooks/useProjectSourceSnapshot';
 import { editorService } from '../services/editor.service';
+import {
+    ensureGraphicxPackage,
+    hasDraggedFiles,
+    isLatexGraphic,
+    isUploadableAsset,
+    MAX_ASSET_BYTES,
+    uploadErrorMessage,
+} from '../utils/assetFiles';
+import { getAncestorIds } from '../utils/buildFileTree';
 import { saveBeforeCompile } from '../utils/saveBeforeCompile';
 import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
@@ -28,6 +37,7 @@ import Header from './Header';
 import Sidebar from './Sidebar';
 import CodeEditor from './CodeEditor';
 import CompileLogPanel from './CompileLogPanel';
+import EditorNotice, { EditorNoticeData } from './EditorNotice';
 import PreviewPane, { PreviewTab } from './PreviewPane';
 
 interface EditorMainProps {
@@ -40,19 +50,30 @@ class PdfCompilationError extends Error {
     }
 }
 
-const ensureGraphicxPackage = (latexContent: string) => {
-    if (/\\usepackage(?:\[[^\]]*\])?\{graphicx\}/.test(latexContent)) {
-        return latexContent;
-    }
+/** Ctrl+Z here belongs to the field or the text editor, not to file actions. */
+const isTextInput = (target: EventTarget | null) =>
+    target instanceof Element &&
+    Boolean(target.closest('input, textarea, select, [contenteditable="true"], .cm-editor'));
 
-    if (/\\documentclass(?:\[[^\]]*\])?\{[^}]+\}/.test(latexContent)) {
-        return latexContent.replace(
-            /(\\documentclass(?:\[[^\]]*\])?\{[^}]+\})/,
-            '$1\n\\usepackage{graphicx}'
-        );
-    }
+/** The `images` folder when the project has one; uploads that insert a figure go there. */
+const imagesFolderId = (tree: ProjectNode[]) => tree.find(
+    (node) => node.type === 'folder' && node.name.toLowerCase() === 'images'
+)?.id;
 
-    return `\\usepackage{graphicx}\n${latexContent}`;
+/** Splits dropped files into those to upload and a message for each refused one. */
+const screenFiles = (files: File[], accepts: (file: File) => boolean, refusal: (file: File) => string) => {
+    const accepted: File[] = [];
+    const refused: string[] = [];
+    files.forEach((file) => {
+        if (!accepts(file)) {
+            refused.push(refusal(file));
+        } else if (file.size > MAX_ASSET_BYTES) {
+            refused.push(`“${file.name}” lớn hơn 10 MB.`);
+        } else {
+            accepted.push(file);
+        }
+    });
+    return { accepted, refused };
 };
 
 const insertSnippetBeforeEndDocument = (latexContent: string, snippet: string) => {
@@ -101,7 +122,6 @@ const replaceSharedText = (text: import('yjs').Text, previous: string, next: str
 export default function EditorMain({ projectId }: EditorMainProps) {
     const { projectName, fileTree, mainFile, mainNodeId, currentUserRole, loading, refreshProject } =
         useProject(projectId);
-    const { confirm, confirmDialog } = useConfirmDialog();
 
     const [editedCode, setEditedCode] = useState<string | null>(null);
     const [isUploadingAsset, setIsUploadingAsset] = useState(false);
@@ -115,7 +135,29 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const [selectedText, setSelectedText] = useState('');
     const [isShareOpen, setIsShareOpen] = useState(false);
     const [aiScope, setAiScope] = useState<'file' | 'project'>('file');
+    const [notice, setNotice] = useState<EditorNoticeData | null>(null);
     const uploadedAssetPreviewMapRef = useRef<Record<string, string>>({});
+    const fileUndo = useFileActionUndo();
+    const { hiddenIds } = fileUndo;
+
+    const showNotice = useCallback((next: Omit<EditorNoticeData, 'id'>) => {
+        setNotice({ ...next, id: Date.now() });
+    }, []);
+    const dismissNotice = useCallback(() => setNotice(null), []);
+    const showDropProblem = useCallback(
+        (text: string) => showNotice({ tone: 'error', text }),
+        [showNotice]
+    );
+
+    /** The tree without nodes deleted moments ago, whose delete can still be undone. */
+    const visibleFileTree = useMemo(() => {
+        if (hiddenIds.size === 0) {
+            return fileTree;
+        }
+        return fileTree.filter((node) =>
+            !hiddenIds.has(node.id) && !getAncestorIds(fileTree, node.id).some((id) => hiddenIds.has(id))
+        );
+    }, [fileTree, hiddenIds]);
 
     useEffect(() => {
         uploadedAssetPreviewMapRef.current = uploadedAssetPreviewMap;
@@ -160,7 +202,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const selectedTextRef = useRef(selectedText);
     const compileRef = useRef(compiler.compilePdf);
     const collaborationRef = useRef(collaboration);
+    const flushDeletesRef = useRef(fileUndo.flush);
 
+    flushDeletesRef.current = fileUndo.flush;
     compileRef.current = compiler.compilePdf;
     collaborationRef.current = collaboration;
     codeRef.current = code;
@@ -187,37 +231,68 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     }, [uploadedAssetPreviewMap]);
 
     useEffect(() => {
-        if (!selectedNodeId && mainNodeId) {
+        if (!selectedNodeId && mainNodeId && visibleFileTree.some((node) => node.id === mainNodeId)) {
             setSelectedNodeId(mainNodeId);
         }
-    }, [selectedNodeId, mainNodeId]);
+    }, [selectedNodeId, mainNodeId, visibleFileTree]);
+
+    // A file dropped just outside a drop zone would otherwise make the browser
+    // open it in place of the editor.
+    useEffect(() => {
+        const keepPage = (event: DragEvent) => {
+            if (hasDraggedFiles(event.dataTransfer)) {
+                event.preventDefault();
+            }
+        };
+        window.addEventListener('dragover', keepPage);
+        window.addEventListener('drop', keepPage);
+        return () => {
+            window.removeEventListener('dragover', keepPage);
+            window.removeEventListener('drop', keepPage);
+        };
+    }, []);
+
+    const selectedNodeType = selectedNode?.type ?? null;
+
+    /**
+     * Loads a text file when a different one is opened. Keyed on the node's id
+     * rather than the node object: every tree refresh (after an upload, a rename…)
+     * builds new node objects, and reloading then would replace edits the autosave
+     * has not sent yet — such as a figure just inserted for a dropped image.
+     */
+    useEffect(() => {
+        if (!selectedNodeId || selectedNodeType !== 'file') {
+            return;
+        }
+
+        let isActive = true;
+
+        editorService.getFileContent(projectId, selectedNodeId)
+            .then((file) => {
+                if (!isActive) {
+                    return;
+                }
+
+                setSelectedFile(file);
+                setEditedCode(null);
+                setAssetPreviewCandidates([]);
+                setAssetPreviewIndex(0);
+            })
+            .catch((error) => console.error('Failed to load selected file:', error));
+
+        return () => {
+            isActive = false;
+        };
+    }, [projectId, selectedNodeId, selectedNodeType]);
 
     useEffect(() => {
-        if (!selectedNode) {
+        if (!selectedNode || selectedNode.type === 'file') {
             return;
         }
 
         let isActive = true;
 
         const loadSelectedContent = async () => {
-            if (selectedNode.type === 'file') {
-                try {
-                    const file = await editorService.getFileContent(projectId, selectedNode.id);
-                    if (!isActive) {
-                        return;
-                    }
-
-                    setSelectedFile(file);
-                    setEditedCode(null);
-                    setAssetPreviewCandidates([]);
-                    setAssetPreviewIndex(0);
-                } catch (error) {
-                    console.error('Failed to load selected file:', error);
-                }
-
-                return;
-            }
-
             if (selectedNode.type === 'asset') {
                 setSelectedFile(null);
                 setEditedCode(null);
@@ -295,6 +370,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
             throw new Error('Chưa đồng bộ được nội dung realtime. Hãy đợi kết nối lại.');
         }
+        // A file deleted moments ago must be gone from the build too.
+        await flushDeletesRef.current();
         await saveBeforeCompile(projectId, node?.type === 'file' ? currentFile : null, currentCode,
             currentCollaboration.enabled ? currentCollaboration.flush : undefined, signal);
         signal?.throwIfAborted();
@@ -317,37 +394,120 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
     }, [prepareLatestPdf, reportCompileError]);
 
+    const canChangeFiles = useCallback(() => {
+        const currentCollaboration = collaborationRef.current;
+        return Boolean(projectId) && canEditProject
+            && (!currentCollaboration.enabled || currentCollaboration.canEdit);
+    }, [canEditProject, projectId]);
+
+    /** Uploads one asset and keeps a local preview of it; the caller refreshes the tree. */
+    const uploadAssetFile = useCallback(async (file: File, parentId?: string) => {
+        const uploaded = await editorService.uploadAsset(projectId, file, parentId);
+        const localPreviewUrl = URL.createObjectURL(file);
+
+        setUploadedAssetPreviewMap((previousMap) => {
+            const existingUrl = previousMap[uploaded.nodeId];
+            if (existingUrl) {
+                URL.revokeObjectURL(existingUrl);
+            }
+
+            return {
+                ...previousMap,
+                [uploaded.nodeId]: localPreviewUrl,
+            };
+        });
+
+        return uploaded;
+    }, [projectId]);
+
+    /** Uploads files one after another; resolves to the uploaded paths and a message per failure. */
+    const uploadAll = useCallback(async (files: File[], parentId?: string) => {
+        const paths: string[] = [];
+        const failures: string[] = [];
+
+        setIsUploadingAsset(true);
+        try {
+            for (const file of files) {
+                try {
+                    paths.push((await uploadAssetFile(file, parentId)).path);
+                } catch (error) {
+                    console.error('Asset upload failed:', error);
+                    failures.push(uploadErrorMessage(error, file.name));
+                }
+            }
+            if (paths.length > 0) {
+                await refreshProject();
+            }
+        } finally {
+            setIsUploadingAsset(false);
+        }
+        return { paths, failures };
+    }, [refreshProject, uploadAssetFile]);
+
+    const reportUploads = useCallback((uploaded: number, failures: string[], where: string) => {
+        if (failures.length === 0) {
+            if (uploaded > 0) {
+                showNotice({ tone: 'info', text: `Đã tải ${uploaded} tệp lên ${where}.` });
+            }
+            return;
+        }
+        const others = failures.length > 1 ? ` (và ${failures.length - 1} tệp khác cũng lỗi)` : '';
+        const done = uploaded > 0 ? ` Đã tải lên ${uploaded} tệp.` : '';
+        showNotice({ tone: 'error', text: `${failures[0]}${others}${done}` });
+    }, [showNotice]);
+
+    /** Files dragged from the computer onto the file tree: upload only, the text is untouched. */
+    const handleDropFilesToTree = useCallback(async (files: File[], parentId?: string) => {
+        if (!canChangeFiles()) {
+            return;
+        }
+
+        const { accepted, refused } = screenFiles(
+            files,
+            isUploadableAsset,
+            (file) => `“${file.name}” không phải ảnh, PDF hay EPS nên không tải lên được.`
+        );
+        const { paths, failures } = accepted.length > 0
+            ? await uploadAll(accepted, parentId)
+            : { paths: [], failures: [] };
+
+        const folderName = parentId ? fileTreeRef.current.find((node) => node.id === parentId)?.name : null;
+        reportUploads(paths.length, [...refused, ...failures], folderName ? `thư mục “${folderName}”` : 'thư mục gốc');
+    }, [canChangeFiles, reportUploads, uploadAll]);
+
+    /** Images dropped onto the text; the editor inserts a figure for each path returned. */
+    const handleDropImagesToEditor = useCallback(async (files: File[]) => {
+        if (!canChangeFiles()) {
+            return [];
+        }
+
+        const { accepted, refused } = screenFiles(
+            files,
+            isLatexGraphic,
+            (file) => `pdfLaTeX không chèn được “${file.name}”: chỉ hỗ trợ PNG, JPG, PDF hoặc EPS.`
+        );
+        const { paths, failures } = accepted.length > 0
+            ? await uploadAll(accepted, imagesFolderId(fileTreeRef.current))
+            : { paths: [], failures: [] };
+
+        // Success needs no message: the figure appears where the image was dropped.
+        if (refused.length > 0 || failures.length > 0) {
+            reportUploads(paths.length, [...refused, ...failures], '');
+        }
+        return paths;
+    }, [canChangeFiles, reportUploads, uploadAll]);
+
     const handleUploadAsset = useCallback(async (file: File) => {
-        if (!projectId || !canEditProject) {
+        if (!canChangeFiles()) {
             return;
         }
 
         const currentCollaboration = collaborationRef.current;
-        if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
-            return;
-        }
-
-        const imagesFolderNode = fileTreeRef.current.find(
-            (node) => node.type === 'folder' && node.name.toLowerCase() === 'images'
-        );
 
         setIsUploadingAsset(true);
         try {
-            const uploaded = await editorService.uploadAsset(projectId, file, imagesFolderNode?.id);
+            const uploaded = await uploadAssetFile(file, imagesFolderId(fileTreeRef.current));
             const targetNodeId = selectedFileRef.current?.nodeId ?? mainNodeIdRef.current;
-            const localPreviewUrl = URL.createObjectURL(file);
-
-            setUploadedAssetPreviewMap((previousMap) => {
-                const existingUrl = previousMap[uploaded.nodeId];
-                if (existingUrl) {
-                    URL.revokeObjectURL(existingUrl);
-                }
-
-                return {
-                    ...previousMap,
-                    [uploaded.nodeId]: localPreviewUrl,
-                };
-            });
 
             const currentCode = currentCollaboration.enabled && currentCollaboration.binding
                 ? currentCollaboration.binding.text.toString()
@@ -368,10 +528,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             setSelectedNodeId(uploaded.nodeId);
         } catch (error) {
             console.error('Asset upload failed:', error);
+            showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name) });
         } finally {
             setIsUploadingAsset(false);
         }
-    }, [canEditProject, projectId, refreshProject]);
+    }, [canChangeFiles, projectId, refreshProject, showNotice, uploadAssetFile]);
 
     // ---------------------------------------------------------- node CRUD
 
@@ -401,45 +562,106 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
     }, [canEditProject, projectId, refreshProject]);
 
+    const fileUndoLast = fileUndo.undoLast;
+    const handleUndoFileAction = useCallback(async () => {
+        try {
+            const undone = await fileUndoLast();
+            if (undone) {
+                showNotice({ tone: 'info', text: undone });
+            }
+        } catch (error) {
+            console.error('Undo failed:', error);
+            showNotice({ tone: 'error', text: 'Không hoàn tác được thao tác này.' });
+        }
+    }, [fileUndoLast, showNotice]);
+
+    // Outside the text, Ctrl+Z undoes the latest file action.
+    const canUndoFileAction = fileUndo.canUndo;
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const isUndo = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
+                && event.key.toLowerCase() === 'z';
+            if (!isUndo || isTextInput(event.target) || !canUndoFileAction()) {
+                return;
+            }
+            event.preventDefault();
+            void handleUndoFileAction();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [canUndoFileAction, handleUndoFileAction]);
+
+    const offerUndo = useCallback((text: string, durationMs?: number) => {
+        showNotice({
+            tone: 'info',
+            text,
+            action: { label: 'Hoàn tác', run: () => void handleUndoFileAction() },
+            undoable: true,
+            durationMs,
+        });
+    }, [handleUndoFileAction, showNotice]);
+
+    const recordUndo = fileUndo.record;
     const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
         if (!canEditProject) return;
+        const oldName = fileTreeRef.current.find((node) => node.id === nodeId)?.name;
         try {
             await editorService.renameNode(projectId, nodeId, newName);
             await refreshProject();
         } catch (error) {
             console.error('Rename node failed:', error);
-        }
-    }, [canEditProject, projectId, refreshProject]);
-
-    const handleDeleteNode = useCallback(async (node: ProjectNode) => {
-        if (!canEditProject) return;
-        const label = node.type === 'folder' ? 'thư mục' : 'tệp';
-        const confirmed = await confirm({
-            title: `Xoá ${label}?`,
-            subject: node.name,
-            description: node.type === 'folder'
-                ? 'Toàn bộ nội dung bên trong cũng sẽ bị xoá. Thao tác này không hoàn tác được.'
-                : 'Thao tác này không hoàn tác được.',
-            confirmLabel: `Xoá ${label}`,
-        });
-        if (!confirmed) {
+            showNotice({
+                tone: 'error',
+                text: (error as { code?: string } | null)?.code === 'NODE_NAME_CONFLICT'
+                    ? `Đã có tệp tên “${newName}” ở thư mục này.`
+                    : `Không đổi tên được “${oldName ?? newName}”.`,
+            });
             return;
         }
 
-        try {
-            await editorService.deleteNode(projectId, node.id);
-
-            if (node.id === selectedNodeIdRef.current) {
-                setSelectedNodeId(null);
-                setSelectedFile(null);
-                setEditedCode(null);
-            }
-
-            await refreshProject();
-        } catch (error) {
-            console.error('Delete node failed:', error);
+        if (oldName && oldName !== newName) {
+            recordUndo(`Đã đổi lại tên “${oldName}”.`, async () => {
+                await editorService.renameNode(projectId, nodeId, oldName);
+                await refreshProject();
+            });
+            offerUndo(`Đã đổi tên “${oldName}” thành “${newName}”.`);
         }
-    }, [canEditProject, confirm, projectId, refreshProject]);
+    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice]);
+
+    const deleteLater = fileUndo.deleteLater;
+    const handleDeleteNode = useCallback(async (node: ProjectNode) => {
+        if (!canEditProject) return;
+        const label = node.type === 'folder' ? 'thư mục' : 'tệp';
+
+        // Leave a file that is open in the editor, also when it sits inside a deleted folder.
+        const openId = selectedNodeIdRef.current;
+        const wasOpen = openId !== null && (
+            openId === node.id || getAncestorIds(fileTreeRef.current, openId).includes(node.id)
+        );
+        if (wasOpen) {
+            setSelectedNodeId(null);
+            setSelectedFile(null);
+            setEditedCode(null);
+        }
+
+        deleteLater(node.id, {
+            undone: `Đã khôi phục ${label} “${node.name}”.`,
+            onRestore: () => {
+                if (wasOpen) setSelectedNodeId(openId);
+            },
+            commit: async () => {
+                try {
+                    await editorService.deleteNode(projectId, node.id);
+                } catch (error) {
+                    console.error('Delete node failed:', error);
+                    showNotice({ tone: 'error', text: `Không xoá được ${label} “${node.name}”, nên đã giữ lại.` });
+                    throw error;
+                }
+                await refreshProject();
+            },
+        });
+        offerUndo(`Đã xoá ${label} “${node.name}”.`, DELETE_UNDO_MS);
+    }, [canEditProject, deleteLater, offerUndo, projectId, refreshProject, showNotice]);
 
     const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
@@ -630,7 +852,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
             <div id="main-content" tabIndex={-1} className="relative flex flex-1 overflow-hidden outline-none">
                 <Sidebar
-                    fileTree={fileTree}
+                    fileTree={visibleFileTree}
                     fileTreeHeight={layout.fileTreeHeight}
                     isResizingY={layout.isResizingY}
                     startResizingY={layout.startResizingY}
@@ -647,6 +869,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onCreateNode={handleCreateNode}
                     onRenameNode={handleRenameNode}
                     onDeleteNode={handleDeleteNode}
+                    onDropFiles={handleDropFilesToTree}
                 />
 
                 {selectedNode?.type === 'asset' ? (
@@ -682,6 +905,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             code={code}
                             onChange={setEditedCode}
                             onUploadAsset={handleUploadAsset}
+                            onDropImages={handleDropImagesToEditor}
+                            onDropProblem={showDropProblem}
                             isUploadingAsset={isUploadingAsset}
                             gotoLine={gotoLine}
                             onSelectionChange={setSelectedText}
@@ -781,7 +1006,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 projectTitle={projectName}
                 onClose={handleCloseSharing}
             />
-            {confirmDialog}
+            <EditorNotice notice={notice} onDismiss={dismissNotice} />
         </div>
     );
 }
