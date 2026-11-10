@@ -272,8 +272,28 @@ describe("mock conference review workflow", () => {
 
             expect(group).toMatchObject({ name: "Nhóm A", memberEmails: [], inviteCode: expect.any(String) });
             expect(() => conferenceStore.createGroup(conference.id, "nhóm a", advisor)).toThrow("Đã có nhóm");
-            expect(() => conferenceStore.createGroup(conference.id, "Nhóm B", studentA)).toThrow(expect.objectContaining({ status: 403 }));
+            expect(() => conferenceStore.createGroup(conference.id, "Nhóm B", stranger)).toThrow(expect.objectContaining({ status: 403 }));
             expect(() => conferenceStore.createPaper(conference.id, { projectId: "p", title: "" }, studentA)).toThrow("chưa thuộc nhóm nào");
+        });
+
+        it("lets an invited student create one group, invite members, and appear in the advisor view", () => {
+            const conference = createRivf({ memberEmails: [] });
+            expect(() => conferenceStore.createGroup(conference.id, "Nhóm mới", studentA)).toThrow(
+                expect.objectContaining({ status: 403 })
+            );
+            conferenceStore.joinByInvite(conference.inviteCode!, studentA);
+            const group = conferenceStore.createGroup(conference.id, "Nhóm mới", studentA);
+            expect(group.memberEmails).toEqual([studentA.email]);
+            expect(() => conferenceStore.createGroup(conference.id, "Nhóm khác", studentA)).toThrow("đã thuộc một nhóm");
+            conferenceStore.addGroupMembers(group.id, [studentB.email], studentA);
+            conferenceStore.reload();
+            expect(conferenceStore.getConference(conference.id, advisor).groups).toEqual([
+                expect.objectContaining({ id: group.id, memberEmails: [studentA.email, studentB.email] }),
+            ]);
+            expect(conferenceStore.getConference(conference.id, studentB).groups[0].id).toBe(group.id);
+            expect(conferenceStore.listNotifications(advisor)).toEqual(expect.arrayContaining([
+                expect.objectContaining({ title: expect.stringContaining("đã tạo Nhóm mới") }),
+            ]));
         });
 
         it("hand out join links that put a student in the conference and the group", () => {

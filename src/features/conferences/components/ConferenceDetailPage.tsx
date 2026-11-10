@@ -120,6 +120,19 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         void load();
     }, [load]);
 
+    useEffect(() => {
+        const refresh = () => { void load(); };
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === null || event.key === 'kltn-mock-conferences-v1') refresh();
+        };
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', refresh);
+        return () => {
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', refresh);
+        };
+    }, [load]);
+
     const papersByGroup = useMemo(() => {
         const map = new Map<string, Paper[]>();
         papers.forEach((paper) => map.set(paper.groupId, [...(map.get(paper.groupId) ?? []), paper]));
@@ -375,10 +388,12 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
                         {isAdvisor && (
                             <div className="flex shrink-0 items-center gap-2">
-                                <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
-                                    <Users className="size-4" aria-hidden />
-                                    Tạo nhóm
-                                </Button>
+                                {groups.length > 0 && (
+                                    <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
+                                        <Users className="size-4" aria-hidden />
+                                        Tạo nhóm
+                                    </Button>
+                                )}
                                 <Button variant="secondary" onClick={() => setIsEditing(true)} className="shadow-xs">
                                     <Settings2 className="size-4" aria-hidden />
                                     Cài đặt
@@ -487,8 +502,12 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         </div>
                         <p className="mt-4 text-base font-bold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Mở link mời nhóm mà thầy/cô gửi, hoặc nhờ một bạn trong nhóm bấm “Thêm thành viên” để thêm bạn vào.
+                            Tạo nhóm của bạn rồi thêm thành viên bằng email, hoặc tham gia qua link mời nhóm.
                         </p>
+                        <Button className="mt-5 shadow-xs" onClick={() => setGroupDialog({ kind: 'create' })}>
+                            <Users className="size-4" aria-hidden />
+                            Tạo nhóm
+                        </Button>
                     </section>
                 )}
             </main>
@@ -505,7 +524,10 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         setGroupDialog(null);
                         setGroups((current) => [...current, group].sort((first, second) => first.name.localeCompare(second.name, 'vi')));
                         setExpanded((current) => new Set(current).add(group.id));
-                        report(`Đã tạo ${group.name}. Bấm “Link nhóm” để sao chép link mời gửi cho sinh viên.`);
+                        void load();
+                        report(isAdvisor
+                            ? `Đã tạo ${group.name}. Bấm “Link nhóm” để sao chép link mời gửi cho sinh viên.`
+                            : `Đã tạo ${group.name}. Bấm “Thêm thành viên” để mời các bạn vào nhóm.`);
                     }}
                 />
             )}
@@ -637,12 +659,12 @@ function AdvisorGroups({
 
     return (
         <section className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid items-center gap-3 md:grid-cols-[1fr_minmax(0,24rem)_1fr]">
                 <p className="text-[13px] text-ink-muted">
                     <strong className="text-ink">{groups.length}</strong> nhóm · <strong className="text-ink">{paperCount}</strong> bài
                     {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} chờ duyệt</strong></>}
                 </p>
-                <div className="flex flex-1 items-center justify-end gap-2 sm:max-w-sm">
+                <div className="mx-auto flex w-full max-w-sm items-center gap-2">
                     <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm nhóm, bài hoặc email…" label="Tìm nhóm hoặc bài" className="flex-1" />
                     {shown.length > 0 && !narrowing && (
                         <Button

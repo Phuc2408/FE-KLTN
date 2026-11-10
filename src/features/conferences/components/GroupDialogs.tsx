@@ -13,7 +13,7 @@ import type { Conference, ConferenceGroup, Paper } from '../types/conference.typ
 import { conferenceErrorMessage } from '../utils/paper';
 import { Modal, parseEmails } from './Modal';
 
-/** The advisor creates a group, or renames one. */
+/** A conference member creates a group, or renames their group. */
 export function GroupNameDialog({
     conference,
     group,
@@ -63,7 +63,7 @@ export function GroupNameDialog({
                 />
                 {!group && (
                     <p className="text-xs text-ink-muted">
-                        Mỗi nhóm có link mời riêng: sinh viên mở link là vào hội nghị và vào luôn nhóm.
+                        Thành viên tạo nhóm sẽ tự vào nhóm. Sau khi tạo, dùng “Thêm thành viên” để mời các bạn khác.
                     </p>
                 )}
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
