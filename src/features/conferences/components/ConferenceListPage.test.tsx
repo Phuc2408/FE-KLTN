@@ -7,6 +7,8 @@ import { conferenceService } from '../services/conference.service';
 import type { ConferenceSummary } from '../types/conference.type';
 import ConferenceListPage from './ConferenceListPage';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock('next/link', async () => {
     const { createElement: h } = await import('react');
     return { default: (props: Record<string, unknown>) => h('a', props) };

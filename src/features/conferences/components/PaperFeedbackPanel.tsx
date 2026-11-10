@@ -393,7 +393,6 @@ function AttachPaper({
     const [conferences, setConferences] = useState<ConferenceSummary[] | null>(null);
     const [conferenceId, setConferenceId] = useState('');
     const [title, setTitle] = useState('');
-    const [groupName, setGroupName] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -418,12 +417,7 @@ function AttachPaper({
         setSubmitting(true);
         setError(null);
         try {
-            await conferenceService.createPaper(conferenceId, {
-                projectId,
-                title: title || projectName,
-                groupName,
-                memberEmails: [],
-            });
+            await conferenceService.createPaper(conferenceId, { projectId, title: title || projectName });
             onAttached();
         } catch (attachError) {
             setError(conferenceErrorMessage(attachError, 'Không gắn được bài.'));
@@ -491,13 +485,7 @@ function AttachPaper({
                         placeholder={projectName}
                         className="h-10"
                     />
-                    <Input
-                        label="Tên nhóm"
-                        value={groupName}
-                        onChange={(event) => setGroupName(event.target.value)}
-                        placeholder="VD: Nhóm A"
-                        className="h-10"
-                    />
+                    <p className="text-xs text-ink-muted">Bài thuộc nhóm của bạn trong hội nghị, cả nhóm cùng thấy.</p>
                     {error && <p className="text-xs font-medium text-danger-ink">{error}</p>}
                     <Button type="submit" loading={submitting} disabled={!conferenceId}>
                         Gắn vào hội nghị

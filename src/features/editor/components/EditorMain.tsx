@@ -30,13 +30,21 @@ import {
     MAX_ASSET_BYTES,
     uploadErrorMessage,
 } from '../utils/assetFiles';
-import { getAncestorIds } from '../utils/buildFileTree';
+import { getAncestorIds, getNodePath } from '../utils/buildFileTree';
+import {
+    applyEdits,
+    graphicsDirs,
+    referenceEdits,
+    referenceTargetOf,
+    renameDirs,
+    type ReferenceRename,
+} from '../utils/fileReferences';
 import { saveBeforeCompile } from '../utils/saveBeforeCompile';
 import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
 import Header from './Header';
 import Sidebar from './Sidebar';
-import CodeEditor from './CodeEditor';
+import CodeEditor, { type CodeEditorHandle, type ReferenceTarget } from './CodeEditor';
 import CompileLogPanel from './CompileLogPanel';
 import EditorNotice, { EditorNoticeData } from './EditorNotice';
 import PreviewPane, { PreviewTab } from './PreviewPane';
@@ -204,6 +212,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const compileRef = useRef(compiler.compilePdf);
     const collaborationRef = useRef(collaboration);
     const flushDeletesRef = useRef(fileUndo.flush);
+    const editorHandleRef = useRef<CodeEditorHandle>(null);
+    /** Renamed paths whose references changed in a closed file, to highlight when it opens. */
+    const pendingFlashesRef = useRef(new Map<string, ReferenceTarget[]>());
 
     flushDeletesRef.current = fileUndo.flush;
     compileRef.current = compiler.compilePdf;
@@ -285,6 +296,19 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             isActive = false;
         };
     }, [projectId, selectedNodeId, selectedNodeType]);
+
+    // Once a file whose image references were updated while closed is shown,
+    // highlight them. The editor applied the loaded text in its own effect,
+    // which runs before this one.
+    const shownFileId = selectedFile?.nodeId === selectedNodeId ? selectedNodeId : null;
+    useEffect(() => {
+        const pending = shownFileId ? pendingFlashesRef.current.get(shownFileId) : undefined;
+        if (!shownFileId || !pending) {
+            return;
+        }
+        pendingFlashesRef.current.delete(shownFileId);
+        editorHandleRef.current?.flashReferences(pending);
+    }, [shownFileId]);
 
     useEffect(() => {
         if (!selectedNode || selectedNode.type === 'file') {
@@ -602,10 +626,67 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         });
     }, [handleUndoFileAction, showNotice]);
 
+    /**
+     * Keeps references to a renamed file or folder pointing at it in every `.tex`
+     * file: `\includegraphics`, `\input`/`\include`, `\bibliography`/`\addbibresource`
+     * and `\graphicspath`. The open file is changed in the editor, where the edit
+     * is highlighted and undoable; the others are changed on the server and
+     * highlighted when opened next.
+     */
+    const syncReferences = useCallback(async (rename: ReferenceRename) => {
+        const updated: { name: string; count: number }[] = [];
+        const failed: string[] = [];
+        const tree = fileTreeRef.current;
+        const texFiles = tree.filter((node) => node.type === 'file' && /\.tex$/i.test(node.name));
+
+        const shownId = selectedFileRef.current?.nodeId === selectedNodeIdRef.current ? selectedNodeIdRef.current : null;
+        const editor = editorHandleRef.current;
+        const editedId = editor && texFiles.some((node) => node.id === shownId) ? shownId : null;
+
+        // \graphicspath is usually set in main.tex but applies to every file it pulls
+        // in, so read all of them before deciding what an image path refers to.
+        const closed: { node: ProjectNode; file: FileContentResponse }[] = [];
+        for (const node of texFiles) {
+            if (node.id === editedId) continue;
+            try {
+                closed.push({ node, file: await editorService.getFileContent(projectId, node.id) });
+            } catch (error) {
+                console.error('Reading a file for references failed:', error);
+                failed.push(node.name);
+            }
+        }
+        const dirs = graphicsDirs([...(editedId ? [codeRef.current] : []), ...closed.map(({ file }) => file.content)]);
+        const highlight: ReferenceTarget = { path: rename.newPath, target: rename.target, dirs: renameDirs(dirs, rename) };
+
+        if (editor && editedId) {
+            const count = editor.renameReferences(rename, dirs);
+            if (count > 0) {
+                updated.push({ name: tree.find((node) => node.id === editedId)?.name ?? '', count });
+            }
+        }
+
+        for (const { node, file } of closed) {
+            const edits = referenceEdits(file.content, rename, dirs);
+            if (edits.length === 0) continue;
+            try {
+                await editorService.updateFileContent(projectId, node.id, applyEdits(file.content, edits), file.revision);
+                updated.push({ name: node.name, count: edits.length });
+                pendingFlashesRef.current.set(node.id, [...(pendingFlashesRef.current.get(node.id) ?? []), highlight]);
+            } catch (error) {
+                console.error('Updating references failed:', error);
+                failed.push(node.name);
+            }
+        }
+
+        return { updated, failed };
+    }, [projectId]);
+
     const recordUndo = fileUndo.record;
     const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
         if (!canEditProject) return;
-        const oldName = fileTreeRef.current.find((node) => node.id === nodeId)?.name;
+        const node = fileTreeRef.current.find((entry) => entry.id === nodeId);
+        const oldName = node?.name;
+        const oldPath = getNodePath(fileTreeRef.current, nodeId);
         try {
             await editorService.renameNode(projectId, nodeId, newName);
             await refreshProject();
@@ -620,14 +701,37 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             return;
         }
 
-        if (oldName && oldName !== newName) {
-            recordUndo(`Đã đổi lại tên “${oldName}”.`, async () => {
-                await editorService.renameNode(projectId, nodeId, oldName);
-                await refreshProject();
-            });
-            offerUndo(`Đã đổi tên “${oldName}” thành “${newName}”.`);
+        if (!node || !oldName || oldName === newName) {
+            return;
         }
-    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice]);
+
+        // Images, LaTeX files, bibliographies and folders are referenced by path from the text.
+        const target = referenceTargetOf(node);
+        const newPath = oldPath && (oldPath.includes('/') ? `${oldPath.slice(0, oldPath.lastIndexOf('/'))}/${newName}` : newName);
+        const rename: ReferenceRename | null = target && oldPath && newPath ? { oldPath, newPath, target } : null;
+        const { updated, failed } = rename
+            ? await syncReferences(rename)
+            : { updated: [], failed: [] };
+
+        recordUndo(`Đã đổi lại tên “${oldName}”.`, async () => {
+            await editorService.renameNode(projectId, nodeId, oldName);
+            await refreshProject();
+            if (rename) {
+                await syncReferences({ oldPath: rename.newPath, newPath: rename.oldPath, target: rename.target });
+            }
+        });
+
+        const total = updated.reduce((sum, file) => sum + file.count, 0);
+        const synced = total > 0
+            ? ` và cập nhật ${total} chỗ trong ${updated.map((file) => file.name).join(', ')}`
+            : '';
+        const missed = failed.length > 0 ? ` Không cập nhật được ${failed.join(', ')}.` : '';
+        // pdfLaTeX copes with spaces in file names, but BibTeX cannot find such a .bib.
+        const bibWarning = target === 'bib' && /\s/.test(newName)
+            ? ' Lưu ý: BibTeX không đọc được tên .bib có khoảng trắng.'
+            : '';
+        offerUndo(`Đã đổi tên “${oldName}” thành “${newName}”${synced}.${missed}${bibWarning}`);
+    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences]);
 
     const deleteLater = fileUndo.deleteLater;
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
@@ -903,6 +1007,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     <div className="flex min-w-0 flex-1 flex-col">
                         <CodeEditor
                             key={selectedNode.id}
+                            handleRef={editorHandleRef}
                             code={code}
                             onChange={setEditedCode}
                             onUploadAsset={handleUploadAsset}

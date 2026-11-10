@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, FolderOpen, GraduationCap, KeyRound, LogOut, ShieldCheck, Trash2, User as UserIcon, Users } from "lucide-react";
+import { Archive, FolderOpen, GraduationCap, Trash2, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { NotificationBell } from "@/features/conferences/components/NotificationBell";
 import { IUser } from "@/types/base.type";
-import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import type { ProjectView } from "../types/project.type";
 import { CreateProjectMenu } from "./CreateProjectMenu";
 
@@ -48,37 +46,6 @@ export const DashboardHeader = ({
     activeView,
     onViewChange,
 }: DashboardHeaderProps) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!isOpen) {
-            return;
-        }
-
-        const handlePointerDown = (event: MouseEvent) => {
-            if (!menuRef.current?.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handlePointerDown);
-        document.addEventListener("keydown", handleEscape);
-
-        return () => {
-            document.removeEventListener("mousedown", handlePointerDown);
-            document.removeEventListener("keydown", handleEscape);
-        };
-    }, [isOpen]);
-
-    const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ");
-
     return (
         <header className="flex flex-col gap-5 py-5">
             <div className="flex h-11 items-center justify-between gap-4">
@@ -105,86 +72,7 @@ export const DashboardHeader = ({
 
                     <NotificationBell />
 
-                    <div className="relative" ref={menuRef}>
-                        <button
-                            type="button"
-                            onClick={() => setIsOpen((open) => !open)}
-                            aria-haspopup="menu"
-                            aria-expanded={isOpen}
-                            className="flex cursor-pointer items-center gap-2 rounded-full p-1 pr-2 transition-colors hover:bg-canvas-accent"
-                        >
-                            <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-soft-ink">
-                                {getInitials(user?.first_name, user?.last_name)}
-                            </span>
-                            <span className="hidden max-w-44 text-left leading-tight sm:block">
-                                <span className="block truncate text-[13px] font-medium text-ink">
-                                    {fullName || "Tài khoản"}
-                                </span>
-                                {user && (
-                                    <span className="block truncate text-[11px] text-ink-muted">
-                                        {ACCOUNT_ROLE_LABELS[user.role]}
-                                    </span>
-                                )}
-                            </span>
-                        </button>
-
-                        {isOpen && (
-                            <div
-                                role="menu"
-                                className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-60 animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface-raised shadow-pop"
-                            >
-                                <div className="border-b border-line px-4 py-3">
-                                    <p className="truncate text-sm font-semibold text-ink">
-                                        {fullName || "Đã đăng nhập"}
-                                    </p>
-                                    <p className="truncate text-xs text-ink-muted">
-                                        {user?.email || "—"}
-                                    </p>
-                                </div>
-
-                                <div className="p-1.5">
-                                    {user?.role === "admin" && (
-                                        <Link
-                                            href="/admin"
-                                            role="menuitem"
-                                            className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
-                                        >
-                                            <ShieldCheck className="size-4" aria-hidden />
-                                            Trang quản trị
-                                        </Link>
-                                    )}
-                                    <Link
-                                        href="/profile"
-                                        role="menuitem"
-                                        className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
-                                    >
-                                        <UserIcon className="size-4" aria-hidden />
-                                        Hồ sơ cá nhân
-                                    </Link>
-                                    <Link
-                                        href="/auth/forgot-password"
-                                        role="menuitem"
-                                        className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
-                                    >
-                                        <KeyRound className="size-4" aria-hidden />
-                                        Đổi mật khẩu
-                                    </Link>
-                                </div>
-
-                                <div className="border-t border-line p-1.5">
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        onClick={onSignOut}
-                                        className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
-                                    >
-                                        <LogOut className="size-4" aria-hidden />
-                                        Đăng xuất
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    <AccountMenu user={user ?? undefined} onSignOut={onSignOut} />
                 </div>
             </div>
 

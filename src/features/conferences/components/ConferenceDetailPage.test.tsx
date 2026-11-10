@@ -1,0 +1,189 @@
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { editorService } from '@/features/editor/services/editor.service';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { conferenceService } from '../services/conference.service';
+import type { Conference, ConferenceDetailRes, ConferenceGroup, Paper, PaperStatus } from '../types/conference.type';
+import ConferenceDetailPage from './ConferenceDetailPage';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/link', async () => {
+    const { createElement: h } = await import('react');
+    return { default: (props: Record<string, unknown>) => h('a', props) };
+});
+vi.mock('./NotificationBell', () => ({ NotificationBell: () => null }));
+vi.mock('@/features/sharing', () => ({ ShareProjectDialog: () => null, sharingService: {} }));
+vi.mock('@/features/editor/services/editor.service', () => ({ editorService: { getProject: vi.fn() } }));
+vi.mock('../services/conference.service', () => ({
+    conferenceService: { get: vi.fn(), removePaper: vi.fn(), remindGroup: vi.fn(), addGroupMembers: vi.fn() },
+}));
+
+const SELF = 'sv1@gm.uit.edu.vn';
+const conference: Conference = {
+    id: 'rivf', name: 'RIVF 2026', description: '', website: '', deadline: null, maxPages: null,
+    templateId: 'article', templateName: 'Article', templateContent: '', inviteCode: 'conf-code',
+    advisor: { id: 'advisor', name: 'Thầy A', email: 'thay@uit.edu.vn' },
+    memberEmails: [SELF, 'sv2@gm.uit.edu.vn', 'sv3@gm.uit.edu.vn'], createdAt: '2026-11-01T00:00:00Z',
+};
+const group = (id: string, name: string, memberEmails: string[]): ConferenceGroup => ({
+    id, conferenceId: 'rivf', name, memberEmails, inviteCode: `code-${id}`, createdAt: '2026-11-01T00:00:00Z',
+});
+const paper = (id: string, groupId: string, status: PaperStatus, title = `Bài ${id}`): Paper => ({
+    id, conferenceId: 'rivf', groupId, projectId: `project-${id}`, title, groupName: groupId, memberEmails: [],
+    status, versions: [], comments: [], history: [], approvedVersionId: null,
+    createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z',
+});
+
+describe('ConferenceDetailPage', () => {
+    let container: HTMLDivElement;
+    let root: Root;
+
+    const renderPage = async (detail: Omit<ConferenceDetailRes, 'conference'>) => {
+        useAuthStore.setState({ user: { id: 'u', first_name: 'An', last_name: 'Nguyễn', email: SELF, role: 'user' } });
+        vi.mocked(conferenceService.get).mockResolvedValue({ conference, ...detail });
+        await act(async () => root.render(createElement(ConferenceDetailPage, { conferenceId: 'rivf' })));
+    };
+    const text = () => container.textContent ?? '';
+    const button = (label: string) =>
+        [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === label)!;
+    // A pointer click has a click count; element.click() would look like a key press.
+    const pointerClick = (element: Element) =>
+        act(async () => element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })));
+    const openMenu = async (label: string) => {
+        await pointerClick(container.querySelector(`button[aria-label="${label}"]`)!);
+        return [...document.querySelectorAll<HTMLButtonElement>(`[role="menu"][aria-label="${label}"] [role="menuitem"]`)];
+    };
+
+    beforeEach(() => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        push.mockReset();
+        // Set per test: the config restores mocks after each one.
+        vi.mocked(editorService.getProject).mockResolvedValue({ currentUserRole: 'owner' } as Awaited<ReturnType<typeof editorService.getProject>>);
+        container = document.createElement('div');
+        document.body.appendChild(container);
+        root = createRoot(container);
+    });
+
+    afterEach(async () => {
+        await act(async () => root.unmount());
+        container.remove();
+        useAuthStore.setState({ user: null });
+        vi.unstubAllGlobals();
+    });
+
+    describe('for a student', () => {
+        const mine = group('g1', 'Nhóm A', [SELF, 'sv2@gm.uit.edu.vn']);
+
+        it('shows their group with its papers; a row opens the editor', async () => {
+            await renderPage({ groups: [mine], papers: [paper('p1', 'g1', 'draft')], ungroupedEmails: ['sv3@gm.uit.edu.vn'], currentUserRole: 'student' });
+
+            expect(text()).toContain('Nhóm của bạn');
+            expect(text()).toContain('Nhóm A');
+            expect(text()).toContain('sv2@gm.uit.edu.vn');
+            expect(text()).not.toContain('Mở editor');
+
+            await act(async () => container.querySelector('tbody tr td:nth-child(3)')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+            expect(push).toHaveBeenCalledWith('/editor/project-p1');
+        });
+
+        it('manages papers from the row menu, and adds classmates without a group', async () => {
+            await renderPage({ groups: [mine], papers: [paper('p1', 'g1', 'approved')], ungroupedEmails: ['sv3@gm.uit.edu.vn'], currentUserRole: 'student' });
+
+            const items = await openMenu('Tuỳ chọn Bài p1');
+            expect(items.map((item) => item.textContent)).toEqual(['Đổi tên bài', 'Chia sẻ project', 'Gỡ khỏi hội nghị']);
+            expect(items[2].disabled).toBe(true);
+            expect(items).not.toContain(document.activeElement);
+
+            await act(async () => button('Thêm thành viên').click());
+            // Anyone by e-mail, or a classmate who joined without a group.
+            expect(document.querySelector('input[placeholder^="ban1@"]')).not.toBeNull();
+            expect(document.body.textContent).toContain('Hoặc chọn sinh viên đã vào hội nghị, chưa có nhóm');
+            expect(document.body.textContent).toContain('sv3@gm.uit.edu.vn');
+
+            await act(async () => button('Huỷ').click());
+            const groupItems = await openMenu('Tuỳ chọn Nhóm A');
+            expect(groupItems.map((item) => item.textContent)).toEqual(['Đổi tên nhóm', 'Rời nhóm']);
+        });
+
+        it('explains how to get into a group when they have none', async () => {
+            await renderPage({ groups: [], papers: [], ungroupedEmails: [SELF], currentUserRole: 'student' });
+
+            expect(text()).toContain('Bạn chưa thuộc nhóm nào trong hội nghị này');
+            expect(text()).not.toContain('Thêm bài');
+        });
+    });
+
+    describe('for the advisor', () => {
+        const groups = [
+            group('g1', 'Nhóm A', ['sv1@gm.uit.edu.vn']),
+            group('g2', 'Nhóm B', ['sv2@gm.uit.edu.vn']),
+            group('g3', 'Nhóm C', []),
+            group('g4', 'Nhóm D', ['sv3@gm.uit.edu.vn']),
+        ];
+        const papers = [
+            paper('p1', 'g1', 'draft'),
+            paper('p2', 'g2', 'submitted', 'Bài chờ duyệt'),
+            paper('p3', 'g4', 'changes_requested', 'Bài cần sửa'),
+            paper('p4', 'g4', 'approved'),
+        ];
+        const render = () => renderPage({ groups, papers, ungroupedEmails: [], currentUserRole: 'advisor' });
+        // Each group's open/close toggle controls its body; "…" menus also carry aria-expanded.
+        const groupToggles = () => [...container.querySelectorAll<HTMLButtonElement>('button[aria-controls^="group-"]')];
+        const sectionNames = () => groupToggles().map((toggle) => toggle.querySelector('.font-bold')?.textContent);
+
+        it('lists groups most pressing first, opening only those awaiting review', async () => {
+            await render();
+
+            expect(text()).toContain('4 nhóm · 4 bài · 1 chờ duyệt');
+            expect(sectionNames()).toEqual(['Nhóm B', 'Nhóm D', 'Nhóm A', 'Nhóm C']);
+            const toggles = groupToggles();
+            expect(toggles.map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false']);
+            expect(text()).toContain('Bài chờ duyệt');
+            expect(text()).not.toContain('Bài cần sửa');
+
+            await act(async () => toggles[1].click());
+            expect(text()).toContain('Bài cần sửa');
+        });
+
+        it('narrows to groups with matching papers by status or search', async () => {
+            await render();
+
+            await act(async () => button('Cần sửa (1)').click());
+            expect(sectionNames()).toEqual(['Nhóm D']);
+            expect(text()).toContain('Bài cần sửa');
+            expect(text()).not.toContain('Bài p4');
+
+            await act(async () => button('Tất cả (4)').click());
+            const search = container.querySelector<HTMLInputElement>('input[aria-label="Tìm nhóm hoặc bài"]')!;
+            await act(async () => {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'sv1@');
+                search.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            expect(sectionNames()).toEqual(['Nhóm A']);
+        });
+
+        it('opens the review page from a row and manages each group', async () => {
+            const writeText = vi.fn().mockResolvedValue(undefined);
+            vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+            vi.mocked(conferenceService.remindGroup).mockResolvedValue({ notified: 1 });
+            await render();
+
+            await act(async () => container.querySelector('tbody tr')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+            expect(push).toHaveBeenCalledWith('/conferences/rivf/papers/p2');
+
+            await act(async () => button('Link nhóm').click());
+            expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/conferences/join/code-g2`);
+
+            const items = await openMenu('Tuỳ chọn Nhóm B');
+            expect(items.map((item) => item.textContent)).toEqual([
+                'Thêm thành viên', 'Đổi tên nhóm', 'Nhắc nhóm', 'Tạo link nhóm mới', 'Xoá nhóm',
+            ]);
+            expect(items[4].disabled).toBe(true);
+            await act(async () => items[2].click());
+            expect(conferenceService.remindGroup).toHaveBeenCalledWith('rivf', 'g2');
+            expect(text()).toContain('Đã gửi nhắc nhở cho Nhóm B.');
+        });
+    });
+});

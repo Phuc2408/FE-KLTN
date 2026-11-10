@@ -1,9 +1,10 @@
-import { act, createElement } from 'react';
+import { act, createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { undo } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROJECT_ASSET_TYPE } from '../utils/assetFiles';
-import CodeEditor from './CodeEditor';
+import CodeEditor, { type CodeEditorHandle } from './CodeEditor';
 
 const SOURCE = '\\documentclass{article}\n\\begin{document}\nHello\n\\end{document}';
 const AFTER_HELLO = SOURCE.indexOf('Hello') + 'Hello'.length;
@@ -113,6 +114,35 @@ describe('code editor image drop', () => {
         });
         expect(onChange).toHaveBeenCalledOnce();
         expect(onDropProblem).toHaveBeenCalledWith(expect.stringContaining('“anim.gif”'));
+    });
+
+    it('renames image references as one undo step and highlights them', async () => {
+        const source = '\\begin{document}\n\\includegraphics{images/chart.png}\nx\n\\includegraphics[scale=2]{images/chart}\n\\end{document}';
+        const onChange = vi.fn();
+        const handle = createRef<CodeEditorHandle>();
+        await act(async () => root.render(createElement(CodeEditor, { code: source, onChange, handleRef: handle })));
+
+        let count = 0;
+        await act(async () => {
+            count = handle.current!.renameReferences(
+                { oldPath: 'images/chart.png', newPath: 'images/Kết quả.png', target: 'graphics' },
+                []
+            );
+        });
+
+        expect(count).toBe(2);
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(onChange.mock.calls[0][0]).toBe(
+            '\\begin{document}\n\\includegraphics{images/Kết quả.png}\nx\n\\includegraphics[scale=2]{images/Kết quả}\n\\end{document}'
+        );
+        const flashed = Array.from(container.querySelectorAll('.cm-reference-flash'), (element) => element.textContent);
+        expect(flashed).toEqual(['images/Kết quả.png', 'images/Kết quả']);
+
+        const view = EditorView.findFromDOM(container.querySelector('.cm-editor') as HTMLElement)!;
+        await act(async () => {
+            undo(view);
+        });
+        expect(view.state.doc.toString()).toBe(source);
     });
 
     it('inserts nothing when the uploads fail, and leaves non-image drops to CodeMirror', async () => {
