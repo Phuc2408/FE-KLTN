@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Download, MessageSquareText } from 'lucide-react';
+import { Download, FileText, MessageSquareText } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { formatRelativeTime } from '@/lib/format';
@@ -27,19 +27,19 @@ export function PaperTable({ papers, isAdvisor, actionsFor, downloadingId, onDow
     return (
         <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px] lg:min-w-[680px]">
-                <thead className="border-b border-line text-[11.5px] uppercase tracking-wide text-ink-subtle">
+                <thead className="border-b border-line bg-surface-muted/60 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
                     <tr>
-                        <th className="px-4 py-2.5 font-semibold">Bài</th>
-                        <th className="hidden px-4 py-2.5 font-semibold md:table-cell">Trạng thái</th>
-                        <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Bản mới nhất</th>
-                        <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Góp ý mở</th>
-                        <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Cập nhật</th>
-                        <th className="hidden px-4 py-2.5 md:table-cell">
+                        <th className="px-4 py-3">Bài viết</th>
+                        <th className="hidden px-4 py-3 md:table-cell">Trạng thái</th>
+                        <th className="hidden px-4 py-3 lg:table-cell">Bản mới nhất</th>
+                        <th className="hidden px-4 py-3 lg:table-cell">Góp ý mở</th>
+                        <th className="hidden px-4 py-3 lg:table-cell">Cập nhật</th>
+                        <th className="hidden px-4 py-3 text-right md:table-cell">
                             <span className="sr-only">Thao tác</span>
                         </th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-line/80 bg-surface">
                     {papers.map((paper) => (
                         <PaperRow
                             key={paper.id}
@@ -97,7 +97,7 @@ function PaperRow({
                 <Button
                     size="sm"
                     variant={paper.status === 'completed' ? 'secondary' : 'primary'}
-                    className="whitespace-nowrap"
+                    className="whitespace-nowrap shadow-xs"
                     onClick={onDownload}
                     loading={downloading}
                 >
@@ -109,9 +109,9 @@ function PaperRow({
                 <Link
                     href={reviewHref}
                     className={cn(
-                        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded px-3 text-[13px] font-medium transition-opacity',
+                        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition-all shadow-xs',
                         isAdvisor && paper.status === 'submitted'
-                            ? 'bg-brand text-brand-ink hover:opacity-90'
+                            ? 'bg-brand text-brand-ink hover:opacity-95 ring-2 ring-brand-ring/20'
                             : 'border border-line-strong bg-surface text-ink hover:border-brand hover:bg-canvas-accent'
                     )}
                 >
@@ -127,40 +127,51 @@ function PaperRow({
         <tr
             onClick={openRow}
             title={isAdvisor ? 'Mở trang duyệt bài' : 'Mở editor'}
-            className="group cursor-pointer align-top transition-colors hover:bg-surface-muted/60"
+            className="group cursor-pointer align-middle transition-colors hover:bg-surface-muted/60"
         >
             {/* The bar marks the row as one target, like the dashboard's project rows. */}
-            <td className="px-4 py-3 group-hover:shadow-[inset_3px_0_0_var(--brand)]">
-                <Link href={openHref} className="font-semibold text-ink [overflow-wrap:anywhere] group-hover:text-brand">
-                    {paper.title}
-                </Link>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
-                    <PaperStatusBadge status={paper.status} />
+            <td className="px-4 py-3.5 group-hover:shadow-[inset_3px_0_0_var(--brand)]">
+                <div className="flex items-start gap-2.5">
+                    <FileText className="mt-0.5 size-4 shrink-0 text-ink-subtle group-hover:text-brand transition-colors" aria-hidden />
+                    <div className="min-w-0">
+                        <Link href={openHref} className="font-semibold text-ink [overflow-wrap:anywhere] group-hover:text-brand transition-colors">
+                            {paper.title}
+                        </Link>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
+                            <PaperStatusBadge status={paper.status} />
+                        </div>
+                        <p className="mt-1 text-[11.5px] text-ink-subtle lg:hidden">
+                            {latest ? `v${latest.number}` : 'Chưa gửi bản nào'}
+                            {openComments > 0 && ` · ${openComments} góp ý mở`} · {formatRelativeTime(paper.updatedAt)}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 md:hidden">{actions}</div>
+                    </div>
                 </div>
-                <p className="mt-1 text-[11.5px] text-ink-subtle lg:hidden">
-                    {latest ? `v${latest.number}` : 'Chưa gửi bản nào'}
-                    {openComments > 0 && ` · ${openComments} góp ý mở`} · {formatRelativeTime(paper.updatedAt)}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 md:hidden">{actions}</div>
             </td>
-            <td className="hidden px-4 py-3 md:table-cell">
+            <td className="hidden px-4 py-3.5 md:table-cell">
                 <PaperStatusBadge status={paper.status} />
             </td>
-            <td className="hidden px-4 py-3 tabular-nums text-ink-muted lg:table-cell">
-                {latest ? `v${latest.number}` : '—'}
+            <td className="hidden px-4 py-3.5 tabular-nums text-ink-muted lg:table-cell">
+                {latest ? (
+                    <span className="inline-flex items-center rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-[11.5px] font-medium text-ink">
+                        v{latest.number}
+                    </span>
+                ) : (
+                    <span className="text-ink-subtle">—</span>
+                )}
             </td>
-            <td className="hidden px-4 py-3 lg:table-cell">
+            <td className="hidden px-4 py-3.5 lg:table-cell">
                 {openComments > 0 ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-danger-ink">
-                        <MessageSquareText className="size-3.5" aria-hidden />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft/70 px-2 py-0.5 text-xs font-semibold text-danger-ink">
+                        <MessageSquareText className="size-3" aria-hidden />
                         {openComments}
                     </span>
                 ) : (
-                    <span className="text-ink-subtle">0</span>
+                    <span className="text-xs text-ink-subtle">0</span>
                 )}
             </td>
-            <td className="hidden px-4 py-3 text-ink-muted lg:table-cell">{formatRelativeTime(paper.updatedAt)}</td>
-            <td className="hidden px-4 py-3 md:table-cell">
+            <td className="hidden px-4 py-3.5 text-xs text-ink-muted lg:table-cell">{formatRelativeTime(paper.updatedAt)}</td>
+            <td className="hidden px-4 py-3.5 md:table-cell">
                 <div className="flex flex-wrap items-center justify-end gap-1.5">{actions}</div>
             </td>
         </tr>

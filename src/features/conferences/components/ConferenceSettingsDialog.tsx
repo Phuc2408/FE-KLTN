@@ -127,10 +127,10 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                             <label
                                 key={option.id}
                                 className={cn(
-                                    'flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors',
+                                    'flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-all',
                                     templateId === option.id
-                                        ? 'border-brand bg-brand-soft/50'
-                                        : 'border-line-strong hover:border-ink-subtle'
+                                        ? 'border-brand bg-brand-soft/50 ring-2 ring-brand-ring/20 shadow-xs'
+                                        : 'border-line-strong hover:border-brand-line hover:bg-canvas-accent/40'
                                 )}
                             >
                                 <input

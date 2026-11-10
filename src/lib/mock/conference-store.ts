@@ -513,18 +513,26 @@ export const conferenceStore = {
     // ------------------------------------------------------------------ groups
 
     createGroup(conferenceId: string, name: string, user: IUser): ConferenceGroup {
-        requireAdvisor(conferenceId, user, "Chỉ người hướng dẫn mới tạo được nhóm.");
+        const { conference, role } = requireConference(conferenceId, user);
+        const self = normalizeEmail(user.email);
+        if (role === "student" && groupOfMember(conferenceId, self)) {
+            throw new Error("Bạn đã thuộc một nhóm trong hội nghị này.");
+        }
         const group: StoredGroup = {
             id: uid(),
             conferenceId,
             name: cleanGroupName(conferenceId, name),
-            memberEmails: [],
+            memberEmails: role === "student" ? [self] : [],
             inviteCode: inviteCode(),
             createdAt: new Date().toISOString(),
         };
         load().groups.push(group);
+        if (role === "student") {
+            notify([conference.advisor.email], `${toPerson(user).name} đã tạo ${group.name}`,
+                `${self} đã tạo nhóm trong ${conference.name}.`, `/conferences/${conferenceId}`);
+        }
         persist();
-        return groupForRole(group, "advisor");
+        return groupForRole(group, role);
     },
 
     /** The advisor or any member renames the group. */

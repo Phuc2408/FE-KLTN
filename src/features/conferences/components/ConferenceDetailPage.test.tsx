@@ -79,6 +79,8 @@ describe('ConferenceDetailPage', () => {
         it('shows their group with its papers; a row opens the editor', async () => {
             await renderPage({ groups: [mine], papers: [paper('p1', 'g1', 'draft')], ungroupedEmails: ['sv3@gm.uit.edu.vn'], currentUserRole: 'student' });
 
+            expect(container.querySelector('main h1')?.textContent).toBe(conference.name);
+            expect(container.querySelector('header')?.textContent).not.toContain(conference.name);
             expect(text()).toContain('Nhóm của bạn');
             expect(text()).toContain('Nhóm A');
             expect(text()).toContain('sv2@gm.uit.edu.vn');

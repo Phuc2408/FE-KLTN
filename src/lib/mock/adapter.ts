@@ -519,6 +519,7 @@ const readSettings = (body: Record<string, unknown>) => ({
 });
 
 async function handleConferences({ method, segments, body, config }: MockContext) {
+    conferenceStore.reload();
     const user = conferenceUser();
     const [root, id, sub, subId, leaf] = segments;
 

@@ -16,49 +16,55 @@ export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Quay l�
 export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Quay lại danh sách hội nghị' };
 
 interface ConferenceHeaderProps {
-    title?: string;
-    subtitle?: string;
     back?: BackLink;
 }
 
 /**
- * Chrome band shared by the conference pages, laid out like the editor header:
- * back button, lab mark, then the page's name. With no breadcrumb, the back
- * button is how a reader moves up, so each page points it at its parent.
+ * Frame of the conference pages, built like the dashboard's: the header stays
+ * put and only the content below it scrolls. A page that scrolled as a whole
+ * would grow a scrollbar beside the header once it got long, pushing the bell
+ * and the account menu off the spot they hold on the dashboard.
  */
-export function ConferenceHeader({
-    title = 'Hội nghị',
-    subtitle = 'FTISU · LaTeX Studio',
-    back = BACK_TO_PROJECTS,
-}: ConferenceHeaderProps) {
+export function ConferencePage({
+    back,
+    scrollRef,
+    children,
+}: {
+    back?: BackLink;
+    /** The scrolling area, e.g. to return to the top when the page changes. */
+    scrollRef?: React.Ref<HTMLDivElement>;
+    children: React.ReactNode;
+}) {
     return (
-        <header className="sticky top-0 z-[var(--z-header)] border-b border-chrome-line bg-chrome">
-            <div className="flex h-14 items-center justify-between gap-4 px-3 sm:px-4">
-                <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+            <ConferenceHeader back={back} />
+            <div ref={scrollRef} className="scrollbar-slim relative min-h-0 flex-1 overflow-y-auto">
+                {children}
+            </div>
+        </div>
+    );
+}
+
+/** Navigation and account controls; each page owns its title in the main content. */
+export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderProps) {
+    return (
+        <header className="sticky top-0 z-[var(--z-header)] shrink-0 border-b border-chrome-line bg-chrome/95 backdrop-blur-md py-5 shadow-2xs transition-all duration-200">
+            <div className="flex h-11 w-full items-center justify-between gap-4 px-5 sm:px-8">
+                <div className="flex min-w-0 items-center gap-4">
                     <Link
                         href={back.href}
                         aria-label={back.label}
                         title={back.label}
-                        className="grid size-8 shrink-0 place-items-center rounded text-chrome-ink transition-colors hover:bg-canvas-accent hover:text-brand"
+                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-line/60 bg-surface text-ink-muted shadow-2xs transition-all hover:border-brand-line hover:bg-canvas-accent hover:text-brand hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line"
                     >
                         <ChevronLeft className="size-5" aria-hidden />
                     </Link>
-
-                    <Logo size="sm" markOnly className="shrink-0" />
-
-                    <div className="ml-1 hidden min-w-0 flex-col leading-tight sm:flex">
-                        <span title={title} className="truncate text-[13px] font-semibold text-ink">
-                            {title}
-                        </span>
-                        <span title={subtitle} className="truncate text-[11px] text-ink-subtle">
-                            {subtitle}
-                        </span>
-                    </div>
+                    <Logo size="md" className="hidden shrink-0 lg:flex" />
                 </div>
 
+                {/* Same padding and spacing as the dashboard header, so the account sits in the same place. */}
                 <div className="flex shrink-0 items-center gap-2">
                     <NotificationBell />
-                    {/* The same account menu as the dashboard: name, role, profile and sign-out. */}
                     <AccountMenu />
                 </div>
             </div>
