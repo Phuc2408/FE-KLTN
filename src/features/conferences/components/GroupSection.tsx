@@ -67,16 +67,16 @@ export function GroupSection({
     const bodyId = `group-${group.id}`;
 
     return (
-        <section className="rounded-xl border border-line-strong bg-surface shadow-card">
-            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:flex-nowrap">
+        <section className="overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-xs transition-all duration-200 hover:border-brand/60 hover:shadow-card">
+            <div className="flex flex-wrap items-center gap-2.5 px-4 py-3 sm:flex-nowrap">
                 <button
                     type="button"
                     onClick={onToggle}
                     aria-expanded={expanded}
                     aria-controls={bodyId}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-surface-muted"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-surface-muted"
                 >
-                    <ChevronRight className={cn('size-4 shrink-0 text-ink-subtle transition-transform', expanded && 'rotate-90')} aria-hidden />
+                    <ChevronRight className={cn('size-4 shrink-0 text-ink-subtle transition-transform duration-200', expanded && 'rotate-90 text-brand')} aria-hidden />
                     <span className="min-w-0">
                         <span className="block truncate text-sm font-bold text-ink">{group.name}</span>
                         <span className="block text-xs text-ink-muted">
@@ -88,8 +88,8 @@ export function GroupSection({
                     </span>
                 </button>
 
-                <div className="flex shrink-0 items-center gap-1">
-                    <Button size="sm" variant="secondary" onClick={onCopyLink} title="Sao chép link mời vào nhóm này">
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <Button size="sm" variant="secondary" onClick={onCopyLink} title="Sao chép link mời vào nhóm này" className="shadow-xs">
                         <Link2 className="size-3.5" aria-hidden />
                         Link nhóm
                     </Button>
@@ -118,13 +118,13 @@ export function GroupSection({
             </div>
 
             {expanded && (
-                <div id={bodyId} className="border-t border-line">
-                    <div className="flex flex-wrap items-center gap-1.5 px-4 py-3">
+                <div id={bodyId} className="border-t border-line bg-surface">
+                    <div className="flex flex-wrap items-center gap-1.5 px-5 py-3">
                         {group.memberEmails.length === 0 ? (
                             <span className="text-xs text-ink-subtle">Chưa có thành viên. Gửi “Link nhóm” cho sinh viên.</span>
                         ) : (
                             group.memberEmails.map((email) => (
-                                <span key={email} className="inline-flex max-w-full items-center gap-1 rounded-full border border-line-strong bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs text-ink">
+                                <span key={email} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs font-medium text-ink shadow-2xs">
                                     <span className="truncate">{email}</span>
                                     <button
                                         type="button"
@@ -145,7 +145,7 @@ export function GroupSection({
                             <PaperTable papers={papers} isAdvisor {...table} />
                         </div>
                     ) : (
-                        <p className="border-t border-line px-4 py-4 text-[13px] text-ink-muted">
+                        <p className="border-t border-line px-5 py-5 text-[13px] text-ink-muted">
                             {allPapers.length === 0 ? 'Nhóm chưa có bài nào.' : 'Không có bài nào của nhóm ở trạng thái này.'}
                         </p>
                     )}

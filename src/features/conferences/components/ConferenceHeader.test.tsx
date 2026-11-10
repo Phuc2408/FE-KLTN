@@ -55,15 +55,14 @@ describe('ConferenceHeader', () => {
 
         expect(links().map((link) => link.getAttribute('href'))).toEqual(['/dashboard']);
         expect(links()[0].getAttribute('aria-label')).toBe('Quay lại Dự án');
-        expect(container.textContent).toContain('Hội nghị');
+        expect(links()[0].textContent).toBe('');
+        expect(container.querySelector('h1')).toBeNull();
     });
 
     it('offers only the back button for moving up, with no breadcrumb trail', async () => {
         await act(async () =>
             root.render(
                 createElement(ConferenceHeader, {
-                    title: 'Bài báo A',
-                    subtitle: 'RIVF 2026',
                     back: { href: '/conferences/c1', label: 'Quay lại hội nghị' },
                 })
             )
@@ -71,14 +70,14 @@ describe('ConferenceHeader', () => {
 
         expect(links().map((link) => link.getAttribute('href'))).toEqual(['/conferences/c1']);
         expect(container.querySelector('nav')).toBeNull();
-        expect(container.textContent).toContain('Bài báo A');
-        expect(container.textContent).toContain('RIVF 2026');
+        expect(links()[0].textContent).toBe('');
     });
 
-    it('names the back link for screen readers, since it has no text', async () => {
+    it('labels the icon-only back button for screen readers and its tooltip', async () => {
         await act(async () => root.render(createElement(ConferenceHeader, { back: BACK_TO_CONFERENCES })));
 
         expect(links()[0].getAttribute('aria-label')).toBe('Quay lại danh sách hội nghị');
+        expect(links()[0].getAttribute('title')).toBe('Quay lại danh sách hội nghị');
         expect(links()[0].textContent).toBe('');
     });
 });

@@ -13,6 +13,7 @@ import {
     ExternalLink,
     FileCode2,
     FilePlus2,
+    GraduationCap,
     Link2,
     Loader2,
     PencilLine,
@@ -50,7 +51,7 @@ import {
     saveBlob,
 } from '../utils/paper';
 import { createProjectFromTemplate } from '../utils/project';
-import { BACK_TO_CONFERENCES, ConferenceHeader } from './ConferenceHeader';
+import { BACK_TO_CONFERENCES, ConferencePage } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
 import { AddGroupMembersDialog, EditPaperDialog, GroupNameDialog } from './GroupDialogs';
 import { GroupSection } from './GroupSection';
@@ -288,27 +289,25 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     if (loading) {
         return (
-            <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader back={BACK_TO_CONFERENCES} />
+            <ConferencePage back={BACK_TO_CONFERENCES}>
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
                     <span className="sr-only">Đang tải hội nghị</span>
                 </div>
-            </div>
+            </ConferencePage>
         );
     }
 
     if (!conference || !role) {
         return (
-            <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader back={BACK_TO_CONFERENCES} />
+            <ConferencePage back={BACK_TO_CONFERENCES}>
                 <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
                     <StatusMessage type="error" text={error ?? 'Không tìm thấy hội nghị.'} />
                     <Link href="/conferences" className="mt-4 inline-block text-sm font-semibold text-brand">
                         ← Về danh sách hội nghị
                     </Link>
                 </main>
-            </div>
+            </ConferencePage>
         );
     }
 
@@ -317,88 +316,111 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     const myGroup = isAdvisor ? null : groups.find((group) => group.memberEmails.includes(selfEmail)) ?? null;
 
     return (
-        <div className="min-h-dvh bg-canvas">
-            <ConferenceHeader title={conference.name} back={BACK_TO_CONFERENCES} />
-
+        <ConferencePage back={BACK_TO_CONFERENCES}>
             <main id="main-content" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0">
-                        <h1 className="font-display text-[26px] font-bold tracking-tight text-ink">{conference.name}</h1>
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-muted">
-                            <span className={cn('inline-flex items-center gap-1.5', deadline.overdue && 'text-danger-ink')}>
-                                <CalendarClock className="size-4" aria-hidden />
-                                Deadline: {deadline.label}
-                                {deadline.daysLeft !== null &&
-                                    (deadline.overdue ? ' · đã qua' : ` · còn ${deadline.daysLeft} ngày`)}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                                <UserRound className="size-4" aria-hidden />
-                                Hướng dẫn: {conference.advisor.name}
-                            </span>
-                            {conference.website && (
-                                <a
-                                    href={conference.website}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+                {/* Conference Hero Header: Solid white card with high contrast against the canvas background */}
+                <div className="rounded-2xl border border-line-strong bg-surface p-6 sm:p-8 shadow-card">
+                    <div className="flex flex-wrap items-start justify-between gap-5">
+                        <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-semibold text-ink-muted">
+                                    <GraduationCap className="size-3.5 text-brand" aria-hidden />
+                                    Hội nghị khoa học
+                                </span>
+                                <span
+                                    className={cn(
+                                        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border',
+                                        isAdvisor
+                                            ? 'bg-accent-soft text-accent-soft-ink border-accent-line/40'
+                                            : 'bg-surface-muted text-ink-muted border-line'
+                                    )}
                                 >
-                                    Website <ExternalLink className="size-3.5" aria-hidden />
-                                </a>
+                                    {isAdvisor ? 'Bạn hướng dẫn' : 'Tác giả'}
+                                </span>
+                            </div>
+
+                            <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink [overflow-wrap:anywhere]">
+                                {conference.name}
+                            </h1>
+
+                            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-ink-muted">
+                                <span className={cn('inline-flex items-center gap-1.5 font-medium', deadline.overdue && 'text-danger-ink')}>
+                                    <CalendarClock className="size-4 text-ink-subtle" aria-hidden />
+                                    Deadline: {deadline.label}
+                                    {deadline.daysLeft !== null &&
+                                        (deadline.overdue ? ' · đã qua' : ` · còn ${deadline.daysLeft} ngày`)}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <UserRound className="size-4 text-ink-subtle" aria-hidden />
+                                    Hướng dẫn: <strong className="font-semibold text-ink">{conference.advisor.name}</strong>
+                                </span>
+                                {conference.website && (
+                                    <a
+                                        href={conference.website}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                                    >
+                                        Website <ExternalLink className="size-3.5" aria-hidden />
+                                    </a>
+                                )}
+                            </div>
+
+                            {conference.description && (
+                                <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+                                    {conference.description}
+                                </p>
                             )}
                         </div>
-                        {conference.description && (
-                            <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm text-ink-muted [overflow-wrap:anywhere]">
-                                {conference.description}
-                            </p>
+
+                        {isAdvisor && (
+                            <div className="flex shrink-0 items-center gap-2">
+                                <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
+                                    <Users className="size-4" aria-hidden />
+                                    Tạo nhóm
+                                </Button>
+                                <Button variant="secondary" onClick={() => setIsEditing(true)} className="shadow-xs">
+                                    <Settings2 className="size-4" aria-hidden />
+                                    Cài đặt
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    onClick={() => void deleteConference()}
+                                    aria-label="Xoá hội nghị"
+                                    title="Xoá hội nghị"
+                                    className="text-danger-ink hover:bg-danger-soft hover:text-danger-ink"
+                                >
+                                    <Trash2 className="size-4" aria-hidden />
+                                </Button>
+                            </div>
                         )}
                     </div>
 
-                    {isAdvisor && (
-                        <div className="flex gap-2">
-                            <Button onClick={() => setGroupDialog({ kind: 'create' })}>
-                                <Users className="size-4" aria-hidden />
-                                Tạo nhóm
-                            </Button>
-                            <Button variant="secondary" onClick={() => setIsEditing(true)}>
-                                <Settings2 className="size-4" aria-hidden />
-                                Cài đặt
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                onClick={() => void deleteConference()}
-                                aria-label="Xoá hội nghị"
-                                title="Xoá hội nghị"
+                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-[12.5px]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 font-medium text-ink shadow-2xs">
+                            <FileCode2 className="size-3.5 text-brand" aria-hidden />
+                            Template: <strong>{conference.templateName}</strong>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 font-medium text-ink shadow-2xs">
+                            <Ruler className="size-3.5 text-brand" aria-hidden />
+                            {conference.maxPages ? `Tối đa ${conference.maxPages} trang` : 'Không giới hạn số trang'}
+                        </span>
+                        {conference.templateContent && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    saveBlob(
+                                        new Blob([fillTemplate(conference.templateContent, conference.name)], { type: 'text/x-tex' }),
+                                        'main.tex'
+                                    )
+                                }
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand/30 bg-surface px-3 py-1 text-xs font-semibold text-brand transition-colors hover:bg-canvas-accent shadow-2xs"
                             >
-                                <Trash2 className="size-4" aria-hidden />
-                            </Button>
-                        </div>
-                    )}
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center gap-2 text-[12.5px]">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1 text-ink">
-                        <FileCode2 className="size-3.5 text-brand" aria-hidden />
-                        Template: <strong>{conference.templateName}</strong>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1 text-ink">
-                        <Ruler className="size-3.5 text-brand" aria-hidden />
-                        {conference.maxPages ? `Tối đa ${conference.maxPages} trang` : 'Không giới hạn số trang'}
-                    </span>
-                    {conference.templateContent && (
-                        <button
-                            type="button"
-                            onClick={() =>
-                                saveBlob(
-                                    new Blob([fillTemplate(conference.templateContent, conference.name)], { type: 'text/x-tex' }),
-                                    'main.tex'
-                                )
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 font-medium text-brand hover:underline"
-                        >
-                            <Download className="size-3.5" aria-hidden />
-                            Tải template .tex
-                        </button>
-                    )}
+                                <Download className="size-3.5" aria-hidden />
+                                Tải template .tex
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <StatusMessage
@@ -408,7 +430,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 />
 
                 {isAdvisor ? (
-                    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+                    <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
                         <AdvisorGroups
                             groups={groups}
                             papersByGroup={papersByGroup}
@@ -446,7 +468,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         />
                     </div>
                 ) : myGroup ? (
-                    <div className="mt-6">
+                    <div className="mt-8">
                         <MyGroupCard
                             group={myGroup}
                             papers={papersByGroup.get(myGroup.id) ?? []}
@@ -459,10 +481,12 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         />
                     </div>
                 ) : (
-                    <section className="mt-6 rounded-xl border border-line-strong bg-surface px-6 py-12 text-center shadow-card">
-                        <Users className="mx-auto size-8 text-ink-subtle" aria-hidden />
-                        <p className="mt-3 text-sm font-semibold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
-                        <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
+                    <section className="mt-8 rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center shadow-card">
+                        <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-line bg-canvas-accent text-brand shadow-2xs">
+                            <Users className="size-7" aria-hidden />
+                        </div>
+                        <p className="mt-4 text-base font-bold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
+                        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
                             Mở link mời nhóm mà thầy/cô gửi, hoặc nhờ một bạn trong nhóm bấm “Thêm thành viên” để thêm bạn vào.
                         </p>
                     </section>
@@ -543,7 +567,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             )}
 
             {confirmDialog}
-        </div>
+        </ConferencePage>
     );
 }
 
@@ -635,7 +659,7 @@ function AdvisorGroups({
                 </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-1">
+            <div className="mt-4 flex flex-wrap items-center gap-1.5">
                 {STATUS_FILTERS.map((value) => (
                     <button
                         key={value}
@@ -643,8 +667,10 @@ function AdvisorGroups({
                         onClick={() => onFilterChange(value)}
                         aria-pressed={filter === value}
                         className={cn(
-                            'cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium transition-colors',
-                            filter === value ? 'bg-brand-soft text-brand-soft-ink' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                            'cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all shadow-2xs',
+                            filter === value
+                                ? 'bg-brand text-brand-ink shadow-xs ring-2 ring-brand-ring/25'
+                                : 'border border-slate-200 bg-surface text-slate-600 hover:border-slate-300 hover:text-slate-900'
                         )}
                     >
                         {value === 'all' ? `Tất cả (${allPapers.length})` : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
@@ -654,19 +680,21 @@ function AdvisorGroups({
 
             <div className="mt-4 grid gap-3">
                 {groups.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
-                        <Users className="mx-auto size-8 text-ink-subtle" aria-hidden />
-                        <p className="mt-3 text-sm font-semibold text-ink">Chưa có nhóm nào</p>
-                        <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
+                    <div className="rounded-2xl border border-dashed border-slate-300 bg-surface px-6 py-14 text-center shadow-xs">
+                        <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-slate-200 bg-slate-100 text-brand shadow-2xs">
+                            <Users className="size-7" aria-hidden />
+                        </div>
+                        <p className="mt-4 text-base font-bold text-ink">Chưa có nhóm nào</p>
+                        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
                             Tạo nhóm rồi gửi link mời của từng nhóm cho sinh viên: mở link là vào hội nghị và vào luôn nhóm.
                         </p>
-                        <Button className="mt-4" onClick={onCreateGroup}>
+                        <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
                             <Users className="size-4" aria-hidden />
                             Tạo nhóm
                         </Button>
                     </div>
                 ) : shown.length === 0 ? (
-                    <p className="rounded-xl border border-line-strong bg-surface px-6 py-10 text-center text-[13px] text-ink-muted">
+                    <p className="rounded-2xl border border-slate-200 bg-surface px-6 py-10 text-center text-[13px] text-ink-muted shadow-2xs">
                         Không có nhóm hay bài nào khớp.
                     </p>
                 ) : (
@@ -743,7 +771,7 @@ function MembersPanel({
     };
 
     return (
-        <aside className="h-fit rounded-xl border border-line-strong bg-surface p-4 shadow-card">
+        <aside className="h-fit rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs">
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                 <Link2 className="size-4 text-brand" aria-hidden />
                 Link mời vào hội nghị
@@ -751,27 +779,27 @@ function MembersPanel({
             <p className="mt-1 text-xs text-ink-muted">
                 Vào hội nghị nhưng chưa vào nhóm nào. Để xếp thẳng vào nhóm, dùng “Link nhóm” ở từng nhóm.
             </p>
-            <div className="mt-2 flex gap-1.5">
+            <div className="mt-3 flex gap-1.5">
                 <input
                     readOnly
                     value={inviteUrl}
                     aria-label="Link mời vào hội nghị"
                     onFocus={(event) => event.currentTarget.select()}
-                    className="h-9 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-muted px-2.5 font-mono text-[11.5px] text-ink-muted"
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-[11.5px] text-ink-muted focus:border-brand focus:outline-none"
                 />
-                <Button size="sm" className="h-9" onClick={() => void copyLink()} aria-label="Sao chép link">
+                <Button size="sm" className="h-9 shadow-xs" onClick={() => void copyLink()} aria-label="Sao chép link">
                     {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
                 </Button>
-                <Button size="sm" variant="secondary" className="h-9" onClick={regenerate} disabled={busy} aria-label="Tạo link mới" title="Tạo link mới">
+                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={regenerate} disabled={busy} aria-label="Tạo link mới" title="Tạo link mới">
                     <RefreshCw className="size-4" aria-hidden />
                 </Button>
             </div>
 
-            <h2 className="mt-5 flex items-center gap-2 border-t border-line pt-4 text-sm font-bold text-ink">
+            <h2 className="mt-6 flex items-center gap-2 border-t border-slate-200 pt-5 text-sm font-bold text-ink">
                 <Users className="size-4 text-brand" aria-hidden />
                 Sinh viên ({conference.memberEmails.length})
                 {ungroupedEmails.length > 0 && (
-                    <span className="ml-auto rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn-ink">
+                    <span className="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 shadow-2xs">
                         {ungroupedEmails.length} chưa có nhóm
                     </span>
                 )}
@@ -786,25 +814,30 @@ function MembersPanel({
                     aria-label="Email sinh viên"
                     className="h-9"
                 />
-                <Button type="submit" size="sm" className="h-9 shrink-0" loading={busy} aria-label="Thêm sinh viên">
+                <Button type="submit" size="sm" className="h-9 shrink-0 shadow-xs" loading={busy} aria-label="Thêm sinh viên">
                     {!busy && <UserRoundPlus className="size-4" aria-hidden />}
                 </Button>
             </form>
             {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
 
-            <ul className="mt-3 max-h-96 divide-y divide-line overflow-y-auto">
+            <ul className="mt-4 max-h-96 divide-y divide-slate-100 overflow-y-auto pr-1">
                 {conference.memberEmails.map((email) => (
-                    <li key={email} className="flex items-center gap-2 py-2 text-[13px] text-ink">
-                        <span className="min-w-0 flex-1 truncate">{email}</span>
+                    <li key={email} className="flex items-center gap-2.5 py-2.5 text-[13px] text-ink">
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-700 uppercase">
+                            {email[0]}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">{email}</span>
                         {ungrouped.has(email) && (
-                            <span className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[10.5px] font-semibold text-warn-ink">Chưa có nhóm</span>
+                            <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
+                                Chưa có nhóm
+                            </span>
                         )}
                         <button
                             type="button"
                             disabled={busy}
                             onClick={() => void save(conference.memberEmails.filter((item) => item !== email))}
                             aria-label={`Xoá ${email}`}
-                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
+                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                         >
                             <Trash2 className="size-3.5" aria-hidden />
                         </button>
