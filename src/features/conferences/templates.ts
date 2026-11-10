@@ -19,6 +19,7 @@ export const LATEX_TEMPLATES: LatexTemplate[] = [
         name: 'IEEE Conference',
         description: 'IEEEtran, hai cột — RIVF, ATC, KSE…',
         content: `\\documentclass[conference]{IEEEtran}
+\\usepackage[T5]{fontenc}
 \\usepackage{cite}
 \\usepackage{amsmath,amssymb}
 \\usepackage{graphicx}
@@ -65,6 +66,7 @@ Bắt đầu viết ở đây.
         name: 'Springer LNCS',
         description: 'llncs, một cột — các hội nghị xuất bản trong LNCS',
         content: `\\documentclass[runningheads]{llncs}
+\\usepackage[T5]{fontenc}
 \\usepackage{amsmath,amssymb}
 \\usepackage{graphicx}
 
@@ -104,6 +106,7 @@ Bắt đầu viết ở đây.
         name: 'Article (cơ bản)',
         description: 'Lớp article chuẩn, dùng khi hội nghị chưa có template',
         content: `\\documentclass[11pt]{article}
+\\usepackage[T5]{fontenc}
 \\usepackage{amsmath,amssymb}
 \\usepackage{graphicx}
 
@@ -131,5 +134,24 @@ Bắt đầu viết ở đây.
 
 export const DEFAULT_TEMPLATE = LATEX_TEMPLATES[0];
 
+const DOCUMENT_CLASS = /\\documentclass(?:\[[^\]]*\])?\{[^}]+\}/;
+/** Already set up for Vietnamese: T5 fonts, the vietnam package, or a Unicode engine. */
+const HAS_VIETNAMESE_SETUP = /\\usepackage\[[^\]]*\bT5\b[^\]]*\]\{fontenc\}|\\usepackage(?:\[[^\]]*\])?\{vietnam\}|\\usepackage(?:\[[^\]]*\])?\{fontspec\}|%\s*!TEX\s+(?:TS-)?program\s*=\s*(?:xe|lua)latex/i;
+
+/**
+ * pdfLaTeX's default encoding has no glyphs for letters such as ệ or ả, so a
+ * template with Vietnamese placeholders, or a Vietnamese title, would not
+ * compile. Conferences created before the templates carried T5 keep their old
+ * copy, so it is added here when missing.
+ */
+export const withVietnameseFonts = (source: string) => {
+    const documentClass = DOCUMENT_CLASS.exec(source);
+    if (!documentClass || HAS_VIETNAMESE_SETUP.test(source)) {
+        return source;
+    }
+    const at = documentClass.index + documentClass[0].length;
+    return `${source.slice(0, at)}\n\\usepackage[T5]{fontenc}${source.slice(at)}`;
+};
+
 export const fillTemplate = (content: string, title: string) =>
-    content.replaceAll('{{TITLE}}', title.trim() || 'Untitled Paper');
+    withVietnameseFonts(content.replaceAll('{{TITLE}}', title.trim() || 'Untitled Paper'));
