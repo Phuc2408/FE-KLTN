@@ -160,7 +160,12 @@ accounts are students, including existing sessions. The mock sign-in accepts
 any non-empty password (use `123` for the demo accounts). The student demo
 accounts are `sv1@gm.uit.edu.vn` and `sv2@gm.uit.edu.vn`.
 Students join conferences through an email invitation
-or a join link and cannot create conferences. A stored conference owner ID
+or a join link and cannot create conferences. Once joined, a student without a
+group can create one and automatically becomes its first member. Group members
+can add classmates by email; the advisor sees the group and its membership.
+Conference data still uses browser localStorage, so this visibility is limited
+to accounts in the same browser profile and origin; it does not sync across devices.
+A stored conference owner ID
 alone does not grant advisor powers to a student account.
 
 The real profile service must assign `academicRole` and the backend must enforce
