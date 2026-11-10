@@ -27,12 +27,18 @@ const createRivf = (overrides: { deadline?: string | null; maxPages?: number | n
         advisor
     );
 
-const createPaperA = (conferenceId: string) =>
-    conferenceStore.createPaper(
-        conferenceId,
-        { projectId: "project-a", title: "Paper A", groupName: "Nhóm A", memberEmails: [] },
-        studentA
-    );
+/** The advisor creates a group and puts the students in it. */
+const createGroup = (conferenceId: string, name: string, members: IUser[]) => {
+    const group = conferenceStore.createGroup(conferenceId, name, advisor);
+    return members.length > 0
+        ? conferenceStore.addGroupMembers(group.id, members.map((member) => member.email), advisor)
+        : group;
+};
+
+const createPaperA = (conferenceId: string) => {
+    createGroup(conferenceId, "Nhóm A", [studentA]);
+    return conferenceStore.createPaper(conferenceId, { projectId: "project-a", title: "Paper A" }, studentA);
+};
 
 describe("mock conference review workflow", () => {
     beforeEach(() => {
@@ -178,12 +184,8 @@ describe("mock conference review workflow", () => {
 
     it("keeps groups apart and reserves decisions for the advisor", () => {
         const conference = createRivf();
-        const paper = conferenceStore.createPaper(
-            conference.id,
-            { projectId: "project-a", title: "Paper A", groupName: "Nhóm A", memberEmails: ["outsider@x.com"] },
-            studentA
-        );
-        expect(paper.memberEmails).toEqual(["sv1@gm.uit.edu.vn"]);
+        const paper = createPaperA(conference.id);
+        expect(paper).toMatchObject({ groupName: "Nhóm A", memberEmails: ["sv1@gm.uit.edu.vn"] });
 
         expect(conferenceStore.getConference(conference.id, studentB).papers).toHaveLength(0);
         expect(conferenceStore.getConference(conference.id, advisor).papers).toHaveLength(1);
@@ -229,8 +231,173 @@ describe("mock conference review workflow", () => {
 
     it("refuses to attach one project to two papers", () => {
         const conference = createRivf();
-        const input = { projectId: "project-a", title: "", groupName: "", memberEmails: [] };
+        createGroup(conference.id, "Nhóm A", [studentA]);
+        createGroup(conference.id, "Nhóm B", [studentB]);
+        const input = { projectId: "project-a", title: "" };
         conferenceStore.createPaper(conference.id, input, studentA);
         expect(() => conferenceStore.createPaper(conference.id, input, studentB)).toThrow("đã được gắn");
+    });
+
+    it("lets the group rename its paper", () => {
+        const conference = createRivf();
+        const paper = createPaperA(conference.id);
+
+        expect(conferenceStore.updatePaper(paper.id, { title: "  Paper A v2 " }, studentA).title).toBe("Paper A v2");
+        expect(() => conferenceStore.updatePaper(paper.id, { title: " " }, studentA)).toThrow("không được để trống");
+        expect(() => conferenceStore.updatePaper(paper.id, { title: "X" }, advisor)).toThrow(expect.objectContaining({ status: 403 }));
+    });
+
+    it("lets the group withdraw a paper until it is approved, and the advisor at any time", () => {
+        const conference = createRivf();
+        const draft = createPaperA(conference.id);
+        const { version } = conferenceStore.submitVersion(draft.id, pdf(), "", studentA, BEFORE_DEADLINE);
+
+        expect(conferenceStore.removePaper(draft.id, studentA)).toEqual({ removedFileIds: [version.id] });
+        expect(conferenceStore.getConference(conference.id, advisor).papers).toEqual([]);
+        expect(conferenceStore.listNotifications(advisor)[0]).toMatchObject({ title: "Bài “Paper A” đã bị gỡ" });
+
+        const approved = conferenceStore.createPaper(conference.id, { projectId: "project-b", title: "Paper B" }, studentA);
+        conferenceStore.submitVersion(approved.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        conferenceStore.review(approved.id, "approved", "", advisor);
+        expect(() => conferenceStore.removePaper(approved.id, studentA)).toThrow(expect.objectContaining({ status: 403 }));
+
+        conferenceStore.removePaper(approved.id, advisor);
+        expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({ title: "Bài “Paper B” đã bị gỡ" });
+    });
+
+    describe("groups", () => {
+        it("are created by the advisor with distinct names, and only a member can add a paper", () => {
+            const conference = createRivf();
+            const group = conferenceStore.createGroup(conference.id, " Nhóm A ", advisor);
+
+            expect(group).toMatchObject({ name: "Nhóm A", memberEmails: [], inviteCode: expect.any(String) });
+            expect(() => conferenceStore.createGroup(conference.id, "nhóm a", advisor)).toThrow("Đã có nhóm");
+            expect(() => conferenceStore.createGroup(conference.id, "Nhóm B", studentA)).toThrow(expect.objectContaining({ status: 403 }));
+            expect(() => conferenceStore.createPaper(conference.id, { projectId: "p", title: "" }, studentA)).toThrow("chưa thuộc nhóm nào");
+        });
+
+        it("hand out join links that put a student in the conference and the group", () => {
+            const conference = createRivf({ memberEmails: [] });
+            const groupA = conferenceStore.createGroup(conference.id, "Nhóm A", advisor);
+            const groupB = conferenceStore.createGroup(conference.id, "Nhóm B", advisor);
+
+            expect(conferenceStore.getInvite(groupA.inviteCode!, stranger)).toMatchObject({ groupName: "Nhóm A", alreadyMember: false });
+            conferenceStore.joinByInvite(groupA.inviteCode!, stranger);
+
+            const detail = conferenceStore.getConference(conference.id, stranger);
+            expect(detail.currentUserRole).toBe("student");
+            // A student sees only their own group, without its join code.
+            expect(detail.groups).toEqual([expect.objectContaining({ name: "Nhóm A", memberEmails: [stranger.email], inviteCode: null })]);
+            expect(conferenceStore.getInvite(groupA.inviteCode!, stranger).alreadyMember).toBe(true);
+            expect(() => conferenceStore.joinByInvite(groupB.inviteCode!, stranger)).toThrow("Bạn đã thuộc Nhóm A");
+
+            conferenceStore.regenerateGroupInvite(groupA.id, advisor);
+            expect(() => conferenceStore.joinByInvite(groupA.inviteCode!, studentA)).toThrow("không hợp lệ");
+        });
+
+        it("let members add people by e-mail, bringing newcomers into the conference, and only leave themselves", () => {
+            const conference = createRivf();
+            const group = createGroup(conference.id, "Nhóm A", [studentA]);
+            const paper = conferenceStore.createPaper(conference.id, { projectId: "project-a", title: "Paper A" }, studentA);
+            expect(conferenceStore.getConference(conference.id, studentA).ungroupedEmails).toEqual([studentB.email]);
+
+            // Someone outside the conference joins it on the way, without the advisor.
+            conferenceStore.addGroupMembers(group.id, [stranger.email], studentA);
+            expect(conferenceStore.getConference(conference.id, stranger).currentUserRole).toBe("student");
+            expect(conferenceStore.getPaper(paper.id, stranger).paper.title).toBe("Paper A");
+            expect(conferenceStore.listNotifications(advisor)[0]).toMatchObject({ title: "Nhóm A thêm 1 người vào RIVF 2026" });
+            expect(() => conferenceStore.addGroupMembers(group.id, [advisor.email], studentA)).toThrow("Người hướng dẫn");
+
+            createGroup(conference.id, "Nhóm B", [studentB]);
+            expect(() => conferenceStore.addGroupMembers(group.id, [studentB.email], studentA)).toThrow("đã thuộc Nhóm B");
+            conferenceStore.removeGroupMember(conferenceStore.getConference(conference.id, studentB).groups[0].id, studentB.email, studentB);
+
+            conferenceStore.addGroupMembers(group.id, [studentB.email], studentA);
+            // The group's papers follow its members.
+            expect(conferenceStore.getPaper(paper.id, studentB).paper.memberEmails).toEqual([studentA.email, stranger.email, studentB.email]);
+            expect(conferenceStore.listNotifications(studentB)[0]).toMatchObject({ title: "Bạn được thêm vào Nhóm A" });
+
+            expect(() => conferenceStore.removeGroupMember(group.id, studentA.email, studentB)).toThrow(expect.objectContaining({ status: 403 }));
+            conferenceStore.removeGroupMember(group.id, studentB.email, studentB);
+            expect(() => conferenceStore.getPaper(paper.id, studentB)).toThrow();
+
+            conferenceStore.addGroupMembers(group.id, [studentB.email], advisor);
+            conferenceStore.removeGroupMember(group.id, studentB.email, advisor);
+            expect(conferenceStore.getConference(conference.id, advisor).ungroupedEmails).toEqual([studentB.email]);
+        });
+
+        it("are renamed by the advisor or a member into their papers, and kept while they have papers", () => {
+            const conference = createRivf();
+            const paper = createPaperA(conference.id);
+            const group = conferenceStore.getConference(conference.id, advisor).groups[0];
+
+            conferenceStore.renameGroup(group.id, "Nhóm Alpha", advisor);
+            expect(conferenceStore.getPaper(paper.id, studentA).paper.groupName).toBe("Nhóm Alpha");
+            expect(conferenceStore.renameGroup(group.id, "Nhóm Beta", studentA).name).toBe("Nhóm Beta");
+            expect(() => conferenceStore.renameGroup(group.id, "X", studentB)).toThrow(expect.objectContaining({ status: 403 }));
+
+            expect(() => conferenceStore.deleteGroup(group.id, advisor)).toThrow("còn 1 bài");
+            conferenceStore.removePaper(paper.id, advisor);
+            conferenceStore.deleteGroup(group.id, advisor);
+            expect(conferenceStore.getConference(conference.id, advisor).groups).toEqual([]);
+        });
+
+        it("leave with a student taken out of the conference", () => {
+            const conference = createRivf();
+            const group = createGroup(conference.id, "Nhóm A", [studentA, studentB]);
+
+            conferenceStore.setMembers(conference.id, [studentB.email], advisor);
+            expect(conferenceStore.getConference(conference.id, advisor).groups[0].memberEmails).toEqual([studentB.email]);
+            expect(group.id).toBe(conferenceStore.getConference(conference.id, studentB).groups[0].id);
+        });
+
+        it("tell each member which of their projects are papers, and where", () => {
+            const conference = createRivf();
+            const paper = createPaperA(conference.id);
+
+            expect(conferenceStore.listPaperLinks(studentA)).toEqual([{
+                projectId: "project-a",
+                paperId: paper.id,
+                paperTitle: "Paper A",
+                status: "draft",
+                conferenceId: conference.id,
+                conferenceName: "RIVF 2026",
+                groupName: "Nhóm A",
+            }]);
+            // Outside the group, the paper stays hidden.
+            expect(conferenceStore.listPaperLinks(studentB)).toEqual([]);
+        });
+
+        it("can be reminded by the advisor only, quoting the deadline", () => {
+            const conference = createRivf();
+            const group = createGroup(conference.id, "Nhóm A", [studentA]);
+
+            expect(conferenceStore.remindGroup(group.id, "", advisor)).toEqual({ notified: 1 });
+            expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({
+                title: "Nhắc nhở: Nhóm A",
+                body: expect.stringContaining("Hạn nộp: 2026-12-01"),
+            });
+            expect(() => conferenceStore.remindGroup(group.id, "", studentA)).toThrow(expect.objectContaining({ status: 403 }));
+        });
+
+        it("are built from the group names of papers saved before groups existed", () => {
+            const now = "2026-11-01T00:00:00.000Z";
+            const legacyPaper = (id: string, groupName: string, memberEmails: string[]) => ({
+                id, conferenceId: "c1", projectId: `project-${id}`, title: id, groupName, memberEmails,
+                status: "draft", versions: [], comments: [], history: [], approvedVersionId: null, createdAt: now, updatedAt: now,
+            });
+            const conference = { ...createRivf(), id: "c1" };
+            localStorage.setItem("kltn-mock-conferences-v1", JSON.stringify({
+                conferences: [conference],
+                papers: [legacyPaper("p1", "Nhóm A", [studentA.email]), legacyPaper("p2", "Nhóm A", [studentB.email])],
+                notifications: [],
+            }));
+            conferenceStore.reload();
+
+            const { groups, papers } = conferenceStore.getConference("c1", advisor);
+            expect(groups).toEqual([expect.objectContaining({ name: "Nhóm A", memberEmails: [studentA.email, studentB.email] })]);
+            expect(papers.map((paper) => paper.groupId)).toEqual([groups[0].id, groups[0].id]);
+            expect(papers.every((paper) => paper.memberEmails.length === 2)).toBe(true);
+        });
     });
 });

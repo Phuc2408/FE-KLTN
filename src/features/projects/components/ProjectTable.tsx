@@ -8,6 +8,7 @@ import {
     Copy,
     FileText,
     FolderOpen,
+    GraduationCap,
     Pencil,
     RotateCcw,
     Search,
@@ -15,6 +16,7 @@ import {
     UserRoundPlus,
 } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format";
+import type { PaperLink } from "@/features/conferences/types/conference.type";
 import { IProject, ProjectView } from "../types/project.type";
 
 interface ProjectTableProps {
@@ -33,6 +35,8 @@ interface ProjectTableProps {
     emptyTitle?: string;
     emptyDescription?: string;
     view: ProjectView;
+    /** Projects that are conference papers, by project id. */
+    paperLinks?: Map<string, PaperLink>;
 }
 
 export const ProjectTable = ({
@@ -50,6 +54,7 @@ export const ProjectTable = ({
     emptyTitle = "Chưa có dự án nào",
     emptyDescription = "Tạo tài liệu đầu tiên và nó sẽ xuất hiện ở đây.",
     view,
+    paperLinks,
 }: ProjectTableProps) => {
     const router = useRouter();
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -110,6 +115,7 @@ export const ProjectTable = ({
                               const canOpen = view !== 'trashed';
                               const owner = project.ownerName || (project.access === 'shared' ? 'Người khác' : 'Bạn');
                               const modified = formatRelativeTime(project.lastModified);
+                              const paper = paperLinks?.get(project.id);
 
                               return (
                               <tr
@@ -143,6 +149,15 @@ export const ProjectTable = ({
                                                       >
                                                           {project.title || "Tài liệu chưa đặt tên"}
                                                       </p>
+                                                      {paper && (
+                                                          <p
+                                                              title={`Bài của ${paper.groupName} ở hội nghị ${paper.conferenceName}`}
+                                                              className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink-subtle"
+                                                          >
+                                                              <GraduationCap className="size-3.5 shrink-0" aria-hidden />
+                                                              <span className="truncate">{paper.conferenceName}</span>
+                                                          </p>
+                                                      )}
                                                       {/* Carries the columns that are hidden for lack of room. */}
                                                       <p className="mt-0.5 truncate text-xs text-ink-subtle @4xl:hidden">
                                                           {owner}
