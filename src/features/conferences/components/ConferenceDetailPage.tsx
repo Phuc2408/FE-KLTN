@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import {
     CalendarClock,
     Check,
+    ChevronsDownUp,
+    ChevronsUpDown,
     Copy,
     Download,
     ExternalLink,
@@ -13,11 +15,11 @@ import {
     FilePlus2,
     Link2,
     Loader2,
-    MessageSquareText,
     PencilLine,
     RefreshCw,
     Ruler,
     Settings2,
+    Share2,
     Trash2,
     UserRound,
     UserRoundPlus,
@@ -26,53 +28,85 @@ import {
 import { Button } from '@/components/ui/Button';
 import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
+import { SearchInput } from '@/components/ui/SearchInput';
 import { StatusMessage } from '@/components/ui/StatusMessage';
+import { SHARING_ENABLED } from '@/lib/capabilities';
 import { cn } from '@/lib/cn';
-import { formatRelativeTime } from '@/lib/format';
+import { normalizeForSearch } from '@/lib/format';
 import { projectService } from '@/features/projects/services/project.service';
 import type { IProject } from '@/features/projects/types/project.type';
+import { ShareProjectDialog } from '@/features/sharing';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
 import { fillTemplate } from '../templates';
-import type { Conference, ConferenceRole, Paper, PaperStatus } from '../types/conference.type';
+import type { Conference, ConferenceGroup, ConferenceRole, Paper, PaperStatus } from '../types/conference.type';
 import {
     approvedVersion,
     conferenceErrorMessage,
     deleteConferenceConfirmation,
     finalFileName,
     formatDeadline,
-    latestVersion,
-    openCommentCount,
     PAPER_STATUS_META,
     saveBlob,
 } from '../utils/paper';
 import { createProjectFromTemplate } from '../utils/project';
 import { BACK_TO_CONFERENCES, ConferenceHeader } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
+import { AddGroupMembersDialog, EditPaperDialog, GroupNameDialog } from './GroupDialogs';
+import { GroupSection } from './GroupSection';
 import { Modal, parseEmails } from './Modal';
-import { PaperStatusBadge } from './PaperStatusBadge';
+import { MyGroupCard } from './MyGroupCard';
+import type { PaperAction } from './PaperActionsMenu';
 
 type StatusFilter = 'all' | PaperStatus;
+
+const STATUS_FILTERS: StatusFilter[] = ['all', 'submitted', 'changes_requested', 'approved', 'completed', 'draft'];
+
+/** Groups waiting on the advisor come first, then the rest by name. */
+const urgency = (papers: Paper[]) =>
+    papers.some((paper) => paper.status === 'submitted') ? 0
+        : papers.some((paper) => paper.status === 'changes_requested') ? 1
+            : 2;
 
 export default function ConferenceDetailPage({ conferenceId }: { conferenceId: string }) {
     const router = useRouter();
     const [conference, setConference] = useState<Conference | null>(null);
+    const [groups, setGroups] = useState<ConferenceGroup[]>([]);
     const [papers, setPapers] = useState<Paper[]>([]);
+    const [ungroupedEmails, setUngroupedEmails] = useState<string[]>([]);
     const [role, setRole] = useState<ConferenceRole | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
     const [filter, setFilter] = useState<StatusFilter>('all');
+    const [query, setQuery] = useState('');
+    /** Groups the advisor opened; null until the first load picks a default. */
+    const [expanded, setExpanded] = useState<Set<string> | null>(null);
     const [isAddingPaper, setIsAddingPaper] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
+    const [groupDialog, setGroupDialog] = useState<{ kind: 'create' } | { kind: 'rename' | 'members'; group: ConferenceGroup } | null>(null);
+    const [editingPaper, setEditingPaper] = useState<Paper | null>(null);
+    const [sharingPaper, setSharingPaper] = useState<Paper | null>(null);
+    const { user } = useAuthStore();
     const { confirm, confirmDialog } = useConfirmDialog();
+    const selfEmail = user?.email.trim().toLowerCase() ?? '';
 
     const load = useCallback(async () => {
         try {
             const detail = await conferenceService.get(conferenceId);
             setConference(detail.conference);
+            setGroups(detail.groups);
             setPapers(detail.papers);
+            setUngroupedEmails(detail.ungroupedEmails);
             setRole(detail.currentUserRole);
+            // Open what needs the advisor; with only a few groups, open them all.
+            setExpanded((current) => current ?? new Set(
+                detail.groups
+                    .filter((group) => detail.groups.length <= 3
+                        || detail.papers.some((paper) => paper.groupId === group.id && paper.status === 'submitted'))
+                    .map((group) => group.id)
+            ));
             setError(null);
         } catch (loadError) {
             setError(conferenceErrorMessage(loadError, 'Không tải được hội nghị.'));
@@ -85,11 +119,23 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         void load();
     }, [load]);
 
-    const visiblePapers = useMemo(
-        () => (filter === 'all' ? papers : papers.filter((paper) => paper.status === filter)),
-        [filter, papers]
-    );
-    const attachedProjectIds = useMemo(() => papers.map((paper) => paper.projectId), [papers]);
+    const papersByGroup = useMemo(() => {
+        const map = new Map<string, Paper[]>();
+        papers.forEach((paper) => map.set(paper.groupId, [...(map.get(paper.groupId) ?? []), paper]));
+        return map;
+    }, [papers]);
+
+    const report = (message: string) => {
+        setError(null);
+        setNotice(message);
+    };
+    const fail = (failure: unknown, fallback: string) => {
+        setNotice(null);
+        setError(conferenceErrorMessage(failure, fallback));
+    };
+
+    const replaceGroup = (next: ConferenceGroup) =>
+        setGroups((current) => current.map((item) => (item.id === next.id ? next : item)));
 
     const downloadFinal = async (paper: Paper) => {
         const version = approvedVersion(paper);
@@ -104,9 +150,128 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 setPapers((current) => current.map((item) => (item.id === completed.id ? completed : item)));
             }
         } catch (downloadError) {
-            setError(conferenceErrorMessage(downloadError, 'Không tải được bản final.'));
+            fail(downloadError, 'Không tải được bản final.');
         } finally {
             setDownloadingId(null);
+        }
+    };
+
+    const removePaper = async (paper: Paper) => {
+        const confirmed = await confirm({
+            title: 'Gỡ bài khỏi hội nghị?',
+            subject: paper.title,
+            description: 'Các bản PDF đã gửi, góp ý và lịch sử duyệt của bài sẽ bị xoá. Project LaTeX vẫn giữ nguyên trong danh sách dự án.',
+            confirmLabel: 'Gỡ bài',
+        });
+        if (!confirmed) return;
+
+        try {
+            await conferenceService.removePaper(paper.id);
+            setPapers((current) => current.filter((item) => item.id !== paper.id));
+            report(`Đã gỡ “${paper.title}” khỏi hội nghị.`);
+        } catch (removeError) {
+            fail(removeError, 'Không gỡ được bài.');
+        }
+    };
+
+    const paperActions = (paper: Paper): PaperAction[] => {
+        if (role === 'advisor') {
+            return [{ label: 'Gỡ bài khỏi hội nghị', icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
+        }
+        const approved = paper.status === 'approved' || paper.status === 'completed';
+        return [
+            { label: 'Đổi tên bài', icon: PencilLine, onSelect: () => setEditingPaper(paper) },
+            ...(SHARING_ENABLED ? [{ label: 'Chia sẻ project', icon: Share2, onSelect: () => setSharingPaper(paper) }] : []),
+            {
+                label: 'Gỡ khỏi hội nghị',
+                icon: Trash2,
+                tone: 'danger',
+                onSelect: () => void removePaper(paper),
+                disabledReason: approved ? 'Bài đã được duyệt, chỉ người hướng dẫn mới gỡ được.' : undefined,
+            },
+        ];
+    };
+
+    const table = { actionsFor: paperActions, downloadingId, onDownload: (paper: Paper) => void downloadFinal(paper) };
+
+    // ---------------------------------------------------------------- groups
+
+    const copyGroupLink = async (group: ConferenceGroup) => {
+        if (!group.inviteCode) return;
+        try {
+            await navigator.clipboard.writeText(`${window.location.origin}/conferences/join/${group.inviteCode}`);
+            report(`Đã sao chép link mời vào ${group.name}. Sinh viên mở link là vào hội nghị và vào luôn nhóm.`);
+        } catch {
+            setError('Không sao chép được link, hãy thử lại.');
+        }
+    };
+
+    const regenerateGroupLink = async (group: ConferenceGroup) => {
+        const confirmed = await confirm({
+            title: 'Tạo link nhóm mới?',
+            subject: group.name,
+            description: 'Link cũ của nhóm sẽ không dùng được nữa. Thành viên hiện tại vẫn ở trong nhóm.',
+            confirmLabel: 'Tạo link mới',
+        });
+        if (!confirmed || !conference) return;
+        try {
+            replaceGroup(await conferenceService.regenerateGroupInvite(conference.id, group.id));
+            report(`Đã tạo link mới cho ${group.name}.`);
+        } catch (regenerateError) {
+            fail(regenerateError, 'Không tạo được link mới.');
+        }
+    };
+
+    const remindGroup = async (group: ConferenceGroup) => {
+        if (!conference) return;
+        try {
+            await conferenceService.remindGroup(conference.id, group.id);
+            report(`Đã gửi nhắc nhở cho ${group.name}.`);
+        } catch (remindError) {
+            fail(remindError, 'Không gửi được nhắc nhở.');
+        }
+    };
+
+    const deleteGroup = async (group: ConferenceGroup) => {
+        const confirmed = await confirm({
+            title: 'Xoá nhóm?',
+            subject: group.name,
+            description: 'Thành viên của nhóm vẫn ở trong hội nghị, chuyển sang “chưa có nhóm”. Link mời của nhóm sẽ không dùng được nữa.',
+            confirmLabel: 'Xoá nhóm',
+        });
+        if (!confirmed || !conference) return;
+        try {
+            await conferenceService.deleteGroup(conference.id, group.id);
+            await load();
+            report(`Đã xoá ${group.name}.`);
+        } catch (deleteError) {
+            fail(deleteError, 'Không xoá được nhóm.');
+        }
+    };
+
+    /** The advisor takes anyone out; a student only leaves. */
+    const removeMember = async (group: ConferenceGroup, email: string) => {
+        const leaving = email === selfEmail;
+        const confirmed = await confirm(leaving
+            ? {
+                title: 'Rời nhóm?',
+                subject: group.name,
+                description: 'Bạn sẽ không thấy các bài của nhóm trong hội nghị nữa. Quyền vào các project vẫn giữ cho tới khi chủ project gỡ.',
+                confirmLabel: 'Rời nhóm',
+            }
+            : {
+                title: 'Bỏ khỏi nhóm?',
+                subject: email,
+                description: `Bạn ấy vẫn ở trong hội nghị nhưng không còn thấy các bài của ${group.name}.`,
+                confirmLabel: 'Bỏ khỏi nhóm',
+            });
+        if (!confirmed || !conference) return;
+        try {
+            await conferenceService.removeGroupMember(conference.id, group.id, email);
+            await load();
+            report(leaving ? `Bạn đã rời ${group.name}.` : `Đã bỏ ${email} khỏi ${group.name}.`);
+        } catch (removeError) {
+            fail(removeError, 'Không cập nhật được nhóm.');
         }
     };
 
@@ -117,7 +282,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             await conferenceService.remove(conference.id);
             router.push('/conferences');
         } catch (deleteError) {
-            setError(conferenceErrorMessage(deleteError));
+            fail(deleteError, 'Không xoá được hội nghị.');
         }
     };
 
@@ -149,10 +314,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     const isAdvisor = role === 'advisor';
     const deadline = formatDeadline(conference.deadline);
-    const counts = papers.reduce<Record<PaperStatus, number>>(
-        (result, paper) => ({ ...result, [paper.status]: result[paper.status] + 1 }),
-        { draft: 0, submitted: 0, changes_requested: 0, approved: 0, completed: 0 }
-    );
+    const myGroup = isAdvisor ? null : groups.find((group) => group.memberEmails.includes(selfEmail)) ?? null;
 
     return (
         <div className="min-h-dvh bg-canvas">
@@ -191,29 +353,26 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         )}
                     </div>
 
-                    <div className="flex gap-2">
-                        {isAdvisor ? (
-                            <>
-                                <Button variant="secondary" onClick={() => setIsEditing(true)}>
-                                    <Settings2 className="size-4" aria-hidden />
-                                    Cài đặt
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => void deleteConference()}
-                                    aria-label="Xoá hội nghị"
-                                    title="Xoá hội nghị"
-                                >
-                                    <Trash2 className="size-4" aria-hidden />
-                                </Button>
-                            </>
-                        ) : (
-                            <Button onClick={() => setIsAddingPaper(true)}>
-                                <FilePlus2 className="size-4" aria-hidden />
-                                Thêm bài của nhóm
+                    {isAdvisor && (
+                        <div className="flex gap-2">
+                            <Button onClick={() => setGroupDialog({ kind: 'create' })}>
+                                <Users className="size-4" aria-hidden />
+                                Tạo nhóm
                             </Button>
-                        )}
-                    </div>
+                            <Button variant="secondary" onClick={() => setIsEditing(true)}>
+                                <Settings2 className="size-4" aria-hidden />
+                                Cài đặt
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                onClick={() => void deleteConference()}
+                                aria-label="Xoá hội nghị"
+                                title="Xoá hội nghị"
+                            >
+                                <Trash2 className="size-4" aria-hidden />
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2 text-[12.5px]">
@@ -230,9 +389,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                             type="button"
                             onClick={() =>
                                 saveBlob(
-                                    new Blob([fillTemplate(conference.templateContent, conference.name)], {
-                                        type: 'text/x-tex',
-                                    }),
+                                    new Blob([fillTemplate(conference.templateContent, conference.name)], { type: 'text/x-tex' }),
                                     'main.tex'
                                 )
                             }
@@ -244,83 +401,139 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                     )}
                 </div>
 
-                <StatusMessage type={error ? 'error' : null} text={error ?? undefined} className="mt-6" />
+                <StatusMessage
+                    type={error ? 'error' : notice ? 'success' : null}
+                    text={error ?? notice ?? undefined}
+                    className="mt-6"
+                />
 
-                <div className={cn('mt-6 grid grid-cols-[minmax(0,1fr)] gap-6', isAdvisor && 'xl:grid-cols-[minmax(0,1fr)_300px]')}>
-                    <section className="min-w-0 rounded-xl border border-line-strong bg-surface shadow-card">
-                        <div className="flex flex-wrap items-center gap-1 border-b border-line px-4 py-3">
-                            {(['all', 'submitted', 'changes_requested', 'approved', 'completed', 'draft'] as const).map((value) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    onClick={() => setFilter(value)}
-                                    className={cn(
-                                        'cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium transition-colors',
-                                        filter === value
-                                            ? 'bg-brand-soft text-brand-soft-ink'
-                                            : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-                                    )}
-                                >
-                                    {value === 'all'
-                                        ? `Tất cả (${papers.length})`
-                                        : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
-                                </button>
-                            ))}
-                        </div>
-
-                        {visiblePapers.length === 0 ? (
-                            <p className="px-6 py-14 text-center text-[13px] text-ink-muted">
-                                {papers.length === 0
-                                    ? isAdvisor
-                                        ? 'Chưa có nhóm nào gắn bài. Mời sinh viên bằng email hoặc gửi link mời ở khung bên phải.'
-                                        : 'Nhóm bạn chưa có bài nào. Bấm “Thêm bài của nhóm” để tạo project từ template của hội nghị.'
-                                    : 'Không có bài nào ở trạng thái này.'}
-                            </p>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-[13px] lg:min-w-[720px]">
-                                    <thead className="border-b border-line text-[11.5px] uppercase tracking-wide text-ink-subtle">
-                                        <tr>
-                                            <th className="px-4 py-2.5 font-semibold">Bài / nhóm</th>
-                                            <th className="hidden px-4 py-2.5 font-semibold md:table-cell">Trạng thái</th>
-                                            <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Phiên bản</th>
-                                            <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Góp ý mở</th>
-                                            <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Cập nhật</th>
-                                            <th className="hidden px-4 py-2.5 md:table-cell" />
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-line">
-                                        {visiblePapers.map((paper) => (
-                                            <PaperRow
-                                                key={paper.id}
-                                                paper={paper}
-                                                isAdvisor={isAdvisor}
-                                                downloading={downloadingId === paper.id}
-                                                onDownload={() => void downloadFinal(paper)}
-                                            />
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
+                {isAdvisor ? (
+                    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+                        <AdvisorGroups
+                            groups={groups}
+                            papersByGroup={papersByGroup}
+                            paperCount={papers.length}
+                            filter={filter}
+                            onFilterChange={setFilter}
+                            query={query}
+                            onQueryChange={setQuery}
+                            expanded={expanded ?? new Set()}
+                            onExpandedChange={setExpanded}
+                            renderGroup={(group, visiblePapers, isOpen, toggle) => (
+                                <GroupSection
+                                    key={group.id}
+                                    group={group}
+                                    papers={visiblePapers}
+                                    allPapers={papersByGroup.get(group.id) ?? []}
+                                    expanded={isOpen}
+                                    onToggle={toggle}
+                                    onCopyLink={() => void copyGroupLink(group)}
+                                    onAddMembers={() => setGroupDialog({ kind: 'members', group })}
+                                    onRename={() => setGroupDialog({ kind: 'rename', group })}
+                                    onRemind={() => void remindGroup(group)}
+                                    onRegenerateLink={() => void regenerateGroupLink(group)}
+                                    onDelete={() => void deleteGroup(group)}
+                                    onRemoveMember={(email) => void removeMember(group, email)}
+                                    table={table}
+                                />
+                            )}
+                            onCreateGroup={() => setGroupDialog({ kind: 'create' })}
+                        />
+                        <MembersPanel
+                            conference={conference}
+                            ungroupedEmails={ungroupedEmails}
+                            onChange={() => void load()}
+                        />
+                    </div>
+                ) : myGroup ? (
+                    <div className="mt-6">
+                        <MyGroupCard
+                            group={myGroup}
+                            papers={papersByGroup.get(myGroup.id) ?? []}
+                            selfEmail={selfEmail}
+                            onAddMembers={() => setGroupDialog({ kind: 'members', group: myGroup })}
+                            onRename={() => setGroupDialog({ kind: 'rename', group: myGroup })}
+                            onLeave={() => void removeMember(myGroup, selfEmail)}
+                            onAddPaper={() => setIsAddingPaper(true)}
+                            table={table}
+                        />
+                    </div>
+                ) : (
+                    <section className="mt-6 rounded-xl border border-line-strong bg-surface px-6 py-12 text-center shadow-card">
+                        <Users className="mx-auto size-8 text-ink-subtle" aria-hidden />
+                        <p className="mt-3 text-sm font-semibold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
+                        <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
+                            Mở link mời nhóm mà thầy/cô gửi, hoặc nhờ một bạn trong nhóm bấm “Thêm thành viên” để thêm bạn vào.
+                        </p>
                     </section>
-
-                    {isAdvisor && <MembersPanel conference={conference} onChange={setConference} />}
-                </div>
+                )}
             </main>
 
             {isEditing && (
-                <ConferenceSettingsDialog
+                <ConferenceSettingsDialog conference={conference} onClose={() => setIsEditing(false)} onSaved={setConference} />
+            )}
+
+            {groupDialog?.kind === 'create' && (
+                <GroupNameDialog
                     conference={conference}
-                    onClose={() => setIsEditing(false)}
-                    onSaved={setConference}
+                    onClose={() => setGroupDialog(null)}
+                    onSaved={(group) => {
+                        setGroupDialog(null);
+                        setGroups((current) => [...current, group].sort((first, second) => first.name.localeCompare(second.name, 'vi')));
+                        setExpanded((current) => new Set(current).add(group.id));
+                        report(`Đã tạo ${group.name}. Bấm “Link nhóm” để sao chép link mời gửi cho sinh viên.`);
+                    }}
+                />
+            )}
+            {groupDialog?.kind === 'rename' && (
+                <GroupNameDialog
+                    conference={conference}
+                    group={groupDialog.group}
+                    onClose={() => setGroupDialog(null)}
+                    onSaved={() => {
+                        setGroupDialog(null);
+                        void load();
+                        report('Đã đổi tên nhóm.');
+                    }}
+                />
+            )}
+            {groupDialog?.kind === 'members' && (
+                <AddGroupMembersDialog
+                    conference={conference}
+                    group={groupDialog.group}
+                    groupPapers={papersByGroup.get(groupDialog.group.id) ?? []}
+                    candidates={ungroupedEmails}
+                    isAdvisor={isAdvisor}
+                    onClose={() => setGroupDialog(null)}
+                    onSaved={(_, message) => {
+                        setGroupDialog(null);
+                        void load();
+                        report(message);
+                    }}
                 />
             )}
 
-            {isAddingPaper && (
+            {editingPaper && (
+                <EditPaperDialog
+                    paper={editingPaper}
+                    onClose={() => setEditingPaper(null)}
+                    onSaved={(saved) => {
+                        setEditingPaper(null);
+                        setPapers((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+                        report('Đã đổi tên bài.');
+                    }}
+                />
+            )}
+
+            {sharingPaper && (
+                <ShareProjectDialog open projectId={sharingPaper.projectId} projectTitle={sharingPaper.title} onClose={() => setSharingPaper(null)} />
+            )}
+
+            {isAddingPaper && myGroup && (
                 <AddPaperDialog
                     conference={conference}
-                    attachedProjectIds={attachedProjectIds}
+                    group={myGroup}
+                    attachedProjectIds={papers.map((paper) => paper.projectId)}
                     onClose={() => setIsAddingPaper(false)}
                     onCreated={() => {
                         setIsAddingPaper(false);
@@ -334,125 +547,162 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     );
 }
 
-function PaperRow({
-    paper,
-    isAdvisor,
-    downloading,
-    onDownload,
+/**
+ * The advisor's view: every group, most pressing first, each collapsed to a
+ * summary line until opened. Searching or filtering by status narrows the
+ * groups and opens those that match.
+ */
+function AdvisorGroups({
+    groups,
+    papersByGroup,
+    paperCount,
+    filter,
+    onFilterChange,
+    query,
+    onQueryChange,
+    expanded,
+    onExpandedChange,
+    renderGroup,
+    onCreateGroup,
 }: {
-    paper: Paper;
-    isAdvisor: boolean;
-    downloading: boolean;
-    onDownload: () => void;
+    groups: ConferenceGroup[];
+    papersByGroup: Map<string, Paper[]>;
+    paperCount: number;
+    filter: StatusFilter;
+    onFilterChange: (filter: StatusFilter) => void;
+    query: string;
+    onQueryChange: (query: string) => void;
+    expanded: Set<string>;
+    onExpandedChange: (expanded: Set<string>) => void;
+    renderGroup: (group: ConferenceGroup, papers: Paper[], isOpen: boolean, toggle: () => void) => React.ReactNode;
+    onCreateGroup: () => void;
 }) {
-    const latest = latestVersion(paper);
-    const openComments = openCommentCount(paper);
-    const reviewHref = `/conferences/${paper.conferenceId}/papers/${paper.id}`;
-
-    // Below md the columns collapse: status and actions move under the title.
-    const actions = (
-        <>
-            {(paper.status === 'approved' || paper.status === 'completed') && (
-                <Button
-                    size="sm"
-                    variant={paper.status === 'completed' ? 'secondary' : 'primary'}
-                    className="whitespace-nowrap"
-                    onClick={onDownload}
-                    loading={downloading}
-                >
-                    {!downloading && <Download className="size-3.5" aria-hidden />}
-                    Tải final
-                </Button>
-            )}
-            {!isAdvisor && (
-                <Link
-                    href={`/editor/${paper.projectId}`}
-                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:bg-canvas-accent"
-                >
-                    <PencilLine className="size-3.5" aria-hidden />
-                    Mở editor
-                </Link>
-            )}
-            {latest && (
-                <Link
-                    href={reviewHref}
-                    className={cn(
-                        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded px-3 text-[13px] font-medium transition-opacity',
-                        isAdvisor && paper.status === 'submitted'
-                            ? 'bg-brand text-brand-ink hover:opacity-90'
-                            : 'border border-line-strong bg-surface text-ink hover:border-brand hover:bg-canvas-accent'
-                    )}
-                >
-                    <MessageSquareText className="size-3.5" aria-hidden />
-                    {isAdvisor && paper.status === 'submitted' ? 'Duyệt bài' : 'Xem góp ý'}
-                </Link>
-            )}
-        </>
+    const term = normalizeForSearch(query);
+    const narrowing = filter !== 'all' || term.length > 0;
+    const allPapers = [...papersByGroup.values()].flat();
+    const pending = allPapers.filter((paper) => paper.status === 'submitted').length;
+    const counts = allPapers.reduce<Record<PaperStatus, number>>(
+        (result, paper) => ({ ...result, [paper.status]: result[paper.status] + 1 }),
+        { draft: 0, submitted: 0, changes_requested: 0, approved: 0, completed: 0 }
     );
 
+    const shown = groups
+        .map((group) => {
+            const groupPapers = papersByGroup.get(group.id) ?? [];
+            const byStatus = filter === 'all' ? groupPapers : groupPapers.filter((paper) => paper.status === filter);
+            if (!term) {
+                return { group, papers: byStatus, matches: filter === 'all' || byStatus.length > 0 };
+            }
+            // A match on the group itself (name or member) keeps all of its papers.
+            const groupMatches = normalizeForSearch(group.name).includes(term)
+                || group.memberEmails.some((email) => email.includes(term));
+            const papersMatching = groupMatches ? byStatus : byStatus.filter((paper) => normalizeForSearch(paper.title).includes(term));
+            return { group, papers: papersMatching, matches: (groupMatches && filter === 'all') || papersMatching.length > 0 };
+        })
+        .filter(({ matches }) => matches)
+        .sort((first, second) =>
+            urgency(papersByGroup.get(first.group.id) ?? []) - urgency(papersByGroup.get(second.group.id) ?? [])
+            || first.group.name.localeCompare(second.group.name, 'vi'));
+
+    const allOpen = shown.length > 0 && shown.every(({ group }) => expanded.has(group.id));
+    const toggle = (groupId: string) => {
+        const next = new Set(expanded);
+        if (next.has(groupId)) next.delete(groupId); else next.add(groupId);
+        onExpandedChange(next);
+    };
+
     return (
-        <tr className="align-top transition-colors hover:bg-surface-muted/60">
-            <td className="px-4 py-3">
-                <Link href={reviewHref} className="font-semibold text-ink hover:text-brand">
-                    {paper.title}
-                </Link>
-                <p className="mt-0.5 text-[12px] text-ink-muted [overflow-wrap:anywhere]">
-                    {paper.groupName} · {paper.memberEmails.join(', ')}
+        <section className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[13px] text-ink-muted">
+                    <strong className="text-ink">{groups.length}</strong> nhóm · <strong className="text-ink">{paperCount}</strong> bài
+                    {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} chờ duyệt</strong></>}
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
-                    <PaperStatusBadge status={paper.status} />
+                <div className="flex flex-1 items-center justify-end gap-2 sm:max-w-sm">
+                    <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm nhóm, bài hoặc email…" label="Tìm nhóm hoặc bài" className="flex-1" />
+                    {shown.length > 0 && !narrowing && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-9 shrink-0"
+                            onClick={() => onExpandedChange(allOpen ? new Set() : new Set(shown.map(({ group }) => group.id)))}
+                            title={allOpen ? 'Thu gọn tất cả' : 'Mở tất cả'}
+                            aria-label={allOpen ? 'Thu gọn tất cả nhóm' : 'Mở tất cả nhóm'}
+                        >
+                            {allOpen ? <ChevronsDownUp className="size-4" aria-hidden /> : <ChevronsUpDown className="size-4" aria-hidden />}
+                        </Button>
+                    )}
                 </div>
-                <p className="mt-1.5 text-[11.5px] text-ink-subtle lg:hidden">
-                    {latest ? `v${latest.number}` : 'Chưa gửi bản nào'}
-                    {openComments > 0 && ` · ${openComments} góp ý mở`} · {formatRelativeTime(paper.updatedAt)}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 md:hidden">{actions}</div>
-            </td>
-            <td className="hidden px-4 py-3 md:table-cell">
-                <PaperStatusBadge status={paper.status} />
-            </td>
-            <td className="hidden px-4 py-3 tabular-nums text-ink-muted lg:table-cell">
-                {latest ? `v${latest.number}` : '—'}
-            </td>
-            <td className="hidden px-4 py-3 lg:table-cell">
-                {openComments > 0 ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-danger-ink">
-                        <MessageSquareText className="size-3.5" aria-hidden />
-                        {openComments}
-                    </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-1">
+                {STATUS_FILTERS.map((value) => (
+                    <button
+                        key={value}
+                        type="button"
+                        onClick={() => onFilterChange(value)}
+                        aria-pressed={filter === value}
+                        className={cn(
+                            'cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium transition-colors',
+                            filter === value ? 'bg-brand-soft text-brand-soft-ink' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                        )}
+                    >
+                        {value === 'all' ? `Tất cả (${allPapers.length})` : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
+                    </button>
+                ))}
+            </div>
+
+            <div className="mt-4 grid gap-3">
+                {groups.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
+                        <Users className="mx-auto size-8 text-ink-subtle" aria-hidden />
+                        <p className="mt-3 text-sm font-semibold text-ink">Chưa có nhóm nào</p>
+                        <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
+                            Tạo nhóm rồi gửi link mời của từng nhóm cho sinh viên: mở link là vào hội nghị và vào luôn nhóm.
+                        </p>
+                        <Button className="mt-4" onClick={onCreateGroup}>
+                            <Users className="size-4" aria-hidden />
+                            Tạo nhóm
+                        </Button>
+                    </div>
+                ) : shown.length === 0 ? (
+                    <p className="rounded-xl border border-line-strong bg-surface px-6 py-10 text-center text-[13px] text-ink-muted">
+                        Không có nhóm hay bài nào khớp.
+                    </p>
                 ) : (
-                    <span className="text-ink-subtle">0</span>
+                    shown.map(({ group, papers }) =>
+                        renderGroup(group, papers, narrowing || expanded.has(group.id), () => toggle(group.id))
+                    )
                 )}
-            </td>
-            <td className="hidden px-4 py-3 text-ink-muted lg:table-cell">{formatRelativeTime(paper.updatedAt)}</td>
-            <td className="hidden px-4 py-3 md:table-cell">
-                <div className="flex flex-wrap items-center justify-end gap-1.5">{actions}</div>
-            </td>
-        </tr>
+            </div>
+        </section>
     );
 }
 
 function MembersPanel({
     conference,
+    ungroupedEmails,
     onChange,
 }: {
     conference: Conference;
-    onChange: (conference: Conference) => void;
+    ungroupedEmails: string[];
+    onChange: () => void;
 }) {
     const [draft, setDraft] = useState('');
     const [busy, setBusy] = useState(false);
     const [copied, setCopied] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const inviteUrl =
-        conference.inviteCode && typeof window !== 'undefined'
-            ? `${window.location.origin}/conferences/join/${conference.inviteCode}`
-            : '';
+    const [inviteCode, setInviteCode] = useState(conference.inviteCode);
+    const inviteUrl = inviteCode && typeof window !== 'undefined' ? `${window.location.origin}/conferences/join/${inviteCode}` : '';
+    const ungrouped = new Set(ungroupedEmails);
 
     const run = async (action: () => Promise<Conference>) => {
         setBusy(true);
         setError(null);
         try {
-            onChange(await action());
+            const saved = await action();
+            setInviteCode(saved.inviteCode);
+            onChange();
             return true;
         } catch (saveError) {
             setError(conferenceErrorMessage(saveError));
@@ -496,29 +746,23 @@ function MembersPanel({
         <aside className="h-fit rounded-xl border border-line-strong bg-surface p-4 shadow-card">
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                 <Link2 className="size-4 text-brand" aria-hidden />
-                Link mời
+                Link mời vào hội nghị
             </h2>
-            <p className="mt-1 text-xs text-ink-muted">Gửi link này cho sinh viên; họ đăng nhập rồi bấm tham gia.</p>
+            <p className="mt-1 text-xs text-ink-muted">
+                Vào hội nghị nhưng chưa vào nhóm nào. Để xếp thẳng vào nhóm, dùng “Link nhóm” ở từng nhóm.
+            </p>
             <div className="mt-2 flex gap-1.5">
                 <input
                     readOnly
                     value={inviteUrl}
-                    aria-label="Link mời"
+                    aria-label="Link mời vào hội nghị"
                     onFocus={(event) => event.currentTarget.select()}
                     className="h-9 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-muted px-2.5 font-mono text-[11.5px] text-ink-muted"
                 />
                 <Button size="sm" className="h-9" onClick={() => void copyLink()} aria-label="Sao chép link">
                     {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
                 </Button>
-                <Button
-                    size="sm"
-                    variant="secondary"
-                    className="h-9"
-                    onClick={regenerate}
-                    disabled={busy}
-                    aria-label="Tạo link mới"
-                    title="Tạo link mới"
-                >
+                <Button size="sm" variant="secondary" className="h-9" onClick={regenerate} disabled={busy} aria-label="Tạo link mới" title="Tạo link mới">
                     <RefreshCw className="size-4" aria-hidden />
                 </Button>
             </div>
@@ -526,10 +770,13 @@ function MembersPanel({
             <h2 className="mt-5 flex items-center gap-2 border-t border-line pt-4 text-sm font-bold text-ink">
                 <Users className="size-4 text-brand" aria-hidden />
                 Sinh viên ({conference.memberEmails.length})
+                {ungroupedEmails.length > 0 && (
+                    <span className="ml-auto rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn-ink">
+                        {ungroupedEmails.length} chưa có nhóm
+                    </span>
+                )}
             </h2>
-            <p className="mt-1 text-xs text-ink-muted">
-                Hoặc thêm trực tiếp bằng email — người được thêm sẽ nhận thông báo.
-            </p>
+            <p className="mt-1 text-xs text-ink-muted">Thêm bằng email — người được thêm sẽ nhận thông báo.</p>
 
             <form onSubmit={add} className="mt-3 flex gap-2">
                 <Input
@@ -545,16 +792,19 @@ function MembersPanel({
             </form>
             {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
 
-            <ul className="mt-3 divide-y divide-line">
+            <ul className="mt-3 max-h-96 divide-y divide-line overflow-y-auto">
                 {conference.memberEmails.map((email) => (
                     <li key={email} className="flex items-center gap-2 py-2 text-[13px] text-ink">
                         <span className="min-w-0 flex-1 truncate">{email}</span>
+                        {ungrouped.has(email) && (
+                            <span className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[10.5px] font-semibold text-warn-ink">Chưa có nhóm</span>
+                        )}
                         <button
                             type="button"
                             disabled={busy}
                             onClick={() => void save(conference.memberEmails.filter((item) => item !== email))}
                             aria-label={`Xoá ${email}`}
-                            className="grid size-7 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
+                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                         >
                             <Trash2 className="size-3.5" aria-hidden />
                         </button>
@@ -567,24 +817,23 @@ function MembersPanel({
 
 function AddPaperDialog({
     conference,
+    group,
     attachedProjectIds,
     onClose,
     onCreated,
 }: {
     conference: Conference;
+    group: ConferenceGroup;
     attachedProjectIds: string[];
     onClose: () => void;
     onCreated: () => void;
 }) {
     const router = useRouter();
-    const { user } = useAuthStore();
     const hasTemplate = Boolean(conference.templateContent);
     const [mode, setMode] = useState<'template' | 'existing'>(hasTemplate ? 'template' : 'existing');
     const [projects, setProjects] = useState<IProject[] | null>(null);
     const [projectId, setProjectId] = useState('');
     const [title, setTitle] = useState('');
-    const [groupName, setGroupName] = useState('');
-    const [teammates, setTeammates] = useState<string[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -606,9 +855,6 @@ function AddPaperDialog({
             });
     }, [attachedProjectIds, mode, projects]);
 
-    const selfEmail = user?.email.toLowerCase() ?? '';
-    const otherMembers = conference.memberEmails.filter((email) => email !== selfEmail);
-
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
         setSubmitting(true);
@@ -619,8 +865,6 @@ function AddPaperDialog({
             await conferenceService.createPaper(conference.id, {
                 projectId: targetProjectId,
                 title: title || projects?.find((project) => project.id === projectId)?.title || '',
-                groupName,
-                memberEmails: teammates,
             });
 
             if (mode === 'template') {
@@ -635,18 +879,10 @@ function AddPaperDialog({
     };
 
     const modeClass = (active: boolean) =>
-        cn(
-            'flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5',
-            active ? 'border-brand bg-brand-soft/50' : 'border-line-strong'
-        );
+        cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5', active ? 'border-brand bg-brand-soft/50' : 'border-line-strong');
 
     return (
-        <Modal
-            title="Thêm bài của nhóm"
-            subtitle={conference.name}
-            icon={<FilePlus2 className="size-[18px]" aria-hidden />}
-            onClose={onClose}
-        >
+        <Modal title="Thêm bài của nhóm" subtitle={`${group.name} · ${conference.name}`} icon={<FilePlus2 className="size-[18px]" aria-hidden />} onClose={onClose}>
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <fieldset className="grid gap-2">
                     {hasTemplate && (
@@ -704,9 +940,7 @@ function AddPaperDialog({
                                 </option>
                             ))}
                         </select>
-                        {projects?.length === 0 && (
-                            <span className="text-xs text-ink-subtle">Không còn project nào để gắn.</span>
-                        )}
+                        {projects?.length === 0 && <span className="text-xs text-ink-subtle">Không còn project nào để gắn.</span>}
                     </label>
                 )}
 
@@ -718,53 +952,15 @@ function AddPaperDialog({
                     placeholder={mode === 'template' ? 'VD: Vietnamese AI-Text Detection' : 'Mặc định lấy theo tên project'}
                     maxLength={200}
                 />
-                <Input
-                    label="Tên nhóm"
-                    value={groupName}
-                    onChange={(event) => setGroupName(event.target.value)}
-                    placeholder="VD: Nhóm A"
-                    maxLength={80}
-                />
-
-                {otherMembers.length > 0 && (
-                    <fieldset>
-                        <legend className="text-sm font-semibold text-ink-muted">Thành viên cùng nhóm</legend>
-                        <div className="mt-2 grid gap-1.5">
-                            {otherMembers.map((email) => (
-                                <label key={email} className="flex min-w-0 cursor-pointer items-center gap-2 text-[13px] text-ink">
-                                    <input
-                                        type="checkbox"
-                                        checked={teammates.includes(email)}
-                                        onChange={(event) =>
-                                            setTeammates((current) =>
-                                                event.target.checked
-                                                    ? [...current, email]
-                                                    : current.filter((item) => item !== email)
-                                            )
-                                        }
-                                        className="shrink-0 accent-[var(--color-brand)]"
-                                    />
-                                    <span className="min-w-0 break-all">{email}</span>
-                                </label>
-                            ))}
-                        </div>
-                        <p className="mt-1.5 text-xs text-ink-subtle">
-                            Nhớ chia sẻ project cho các bạn này để cùng chỉnh sửa.
-                        </p>
-                    </fieldset>
-                )}
+                <p className="text-xs text-ink-subtle">
+                    Bài thuộc {group.name}, cả nhóm cùng thấy. Nhớ chia sẻ project cho các bạn trong nhóm để cùng chỉnh sửa.
+                </p>
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
 
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>
-                        Huỷ
-                    </Button>
-                    <Button
-                        type="submit"
-                        loading={submitting}
-                        disabled={mode === 'existing' ? !projectId : !title.trim()}
-                    >
+                    <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
+                    <Button type="submit" loading={submitting} disabled={mode === 'existing' ? !projectId : !title.trim()}>
                         {mode === 'template' ? 'Tạo và mở editor' : 'Thêm bài'}
                     </Button>
                 </div>

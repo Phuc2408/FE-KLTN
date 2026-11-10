@@ -90,11 +90,29 @@ export interface PaperEvent {
     versionNumber: number | null;
 }
 
+/**
+ * A team of students inside one conference. The advisor creates groups and
+ * sends each its own join link; members can add classmates who joined the
+ * conference but have no group yet. A student is in at most one group per
+ * conference, and the group's papers belong to all of its members.
+ */
+export interface ConferenceGroup {
+    id: string;
+    conferenceId: string;
+    name: string;
+    memberEmails: string[];
+    /** Secret part of the group's join link. Only returned to the advisor. */
+    inviteCode: string | null;
+    createdAt: string;
+}
+
 export interface Paper {
     id: string;
     conferenceId: string;
+    groupId: string;
     projectId: string;
     title: string;
+    /** The group's name and members, kept in step with the group. */
     groupName: string;
     memberEmails: string[];
     status: PaperStatus;
@@ -121,11 +139,14 @@ export interface CreateConferenceInput extends ConferenceSettingsInput {
     memberEmails: string[];
 }
 
+/** A paper always belongs to its author's group. */
 export interface CreatePaperInput {
     projectId: string;
     title: string;
-    groupName: string;
-    memberEmails: string[];
+}
+
+export interface UpdatePaperInput {
+    title: string;
 }
 
 export interface CreateCommentInput {
@@ -148,7 +169,11 @@ export interface ConferenceListRes {
 
 export interface ConferenceDetailRes {
     conference: Conference;
+    /** Every group for the advisor; a student sees only their own. */
+    groups: ConferenceGroup[];
     papers: Paper[];
+    /** Students of the conference who are in no group, e.g. to add to one. */
+    ungroupedEmails: string[];
     currentUserRole: ConferenceRole;
 }
 
@@ -156,6 +181,21 @@ export interface PaperDetailRes {
     conference: Conference;
     paper: Paper;
     currentUserRole: ConferenceRole;
+}
+
+/** A project of the caller that is a paper in a conference. */
+export interface PaperLink {
+    projectId: string;
+    paperId: string;
+    paperTitle: string;
+    status: PaperStatus;
+    conferenceId: string;
+    conferenceName: string;
+    groupName: string;
+}
+
+export interface PaperLinkListRes {
+    links: PaperLink[];
 }
 
 export interface PaperByProjectRes {
@@ -170,6 +210,8 @@ export interface ConferenceInvite {
     advisorName: string;
     deadline: string | null;
     alreadyMember: boolean;
+    /** Set when the link is a group's: joining also puts you in this group. */
+    groupName: string | null;
 }
 
 export interface AppNotification {

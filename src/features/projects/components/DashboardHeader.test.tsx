@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { IUser } from "@/types/base.type";
 import { DashboardHeader } from "./DashboardHeader";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("next/link", async () => {
     const { createElement: h } = await import("react");
     return { default: (props: Record<string, unknown>) => h("a", props) };

@@ -55,6 +55,7 @@ export default function DashboardPage() {
         creating,
         creationStatus,
         confirmDialog,
+        paperLinks,
         handleCreateProject,
         handleImportProject,
         handleDeleteProject,
@@ -184,6 +185,7 @@ export default function DashboardPage() {
                         onShare={SHARING_ENABLED ? setSharingProject : undefined}
                         isFiltered={query.trim().length > 0}
                         view={activeView}
+                        paperLinks={paperLinks}
                         emptyTitle={currentView.empty}
                         emptyDescription={currentView.description}
                     />

@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PaperLink } from "@/features/conferences/types/conference.type";
 import type { IProject, ProjectView } from "../types/project.type";
 import { ProjectTable } from "./ProjectTable";
 
@@ -12,7 +13,7 @@ describe("ProjectTable", () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    const renderTable = (view: ProjectView) =>
+    const renderTable = (view: ProjectView, paperLinks?: Map<string, PaperLink>) =>
         act(async () =>
             root.render(
                 createElement(ProjectTable, {
@@ -26,6 +27,7 @@ describe("ProjectTable", () => {
                     onTrash: () => {},
                     onRestore: () => {},
                     view,
+                    paperLinks,
                 })
             )
         );
@@ -63,6 +65,21 @@ describe("ProjectTable", () => {
         expect(details?.className).toContain("@4xl:hidden");
         expect(details?.textContent).toContain("Bạn");
         expect(details?.querySelector("span")?.className).toContain("@2xl:hidden");
+    });
+
+    it("names the conference of a project that is a paper, in a small grey line", async () => {
+        await renderTable("all");
+        expect(row()?.textContent).not.toContain("RIVF");
+
+        await renderTable("all", new Map([["1", {
+            projectId: "1", paperId: "p", paperTitle: "Bài A", status: "draft",
+            conferenceId: "c", conferenceName: "RIVF 2026", groupName: "Nhóm A",
+        }]]));
+        const line = [...(row()?.querySelectorAll("td p") ?? [])].find((item) => item.textContent?.includes("RIVF 2026"));
+
+        expect(line?.className).toContain("text-ink-subtle");
+        expect(line?.className).toContain("text-xs");
+        expect(line?.getAttribute("title")).toBe("Bài của Nhóm A ở hội nghị RIVF 2026");
     });
 
     it("does not reuse the table head's colour for a hovered row", async () => {
