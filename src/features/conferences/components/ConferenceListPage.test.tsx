@@ -86,6 +86,9 @@ describe('ConferenceListPage create button', () => {
     it('tells a student how to join instead of offering to create one', async () => {
         await renderPage(account({ academicRole: 'student' }));
 
+        expect(container.querySelector('main h1')?.textContent).toBe('Hội nghị');
+        expect(container.querySelector('header')?.textContent).not.toContain('Hội nghị');
+        expect(container.querySelector('main')?.textContent).not.toContain('FTISU Research Lab');
         expect(createButtons()).toHaveLength(0);
         expect(container.textContent).toContain('Bạn cần được giảng viên mời');
     });
@@ -137,8 +140,13 @@ describe('ConferenceListPage search and pagination', () => {
             field.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
+    // jsdom has no Element.scrollTo; the page scrolls its own frame, not the window.
+    const frameScrollTo = vi.fn();
+
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        frameScrollTo.mockReset();
+        HTMLElement.prototype.scrollTo = frameScrollTo;
         vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
         container = document.createElement('div');
         document.body.appendChild(container);
@@ -161,7 +169,10 @@ describe('ConferenceListPage search and pagination', () => {
         await goToPage('Trang 2');
 
         expect(cardNames()).toEqual(['Hội nghị 13']);
-        expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+        // Back to the top of the frame below the header, which the window does not scroll.
+        expect(frameScrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+        expect(frameScrollTo.mock.contexts[0]).toBe(container.querySelector('header + .overflow-y-auto'));
+        expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
     it('still shows page 1 when everything fits', async () => {
