@@ -1,4 +1,4 @@
-import axios, { type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { mockDelay } from "./config";
 import { mockStore } from "./store";
 import { detectAiText } from "./ai";
@@ -104,23 +104,6 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     }
 
     return fail(404, `No mock handler for ${method.toUpperCase()} /${path}`);
-};
-
-/**
- * Endpoints the gateway does not serve yet. Outside mock mode they are still
- * answered by the mock so the demo features keep working; remove an entry once
- * the backend implements it.
- */
-const PENDING_ENDPOINTS = [/^[a-z]+ (conferences|papers|notifications)(\/|$)/];
-
-const networkAdapter = axios.getAdapter(axios.defaults.adapter);
-
-/** Real transport for everything except `PENDING_ENDPOINTS`. */
-export const pendingEndpointAdapter: AxiosAdapter = (config) => {
-    const key = `${(config.method ?? "get").toLowerCase()} ${normalizePath(config)}`;
-    return PENDING_ENDPOINTS.some((pattern) => pattern.test(key))
-        ? mockAdapter(config)
-        : networkAdapter(config);
 };
 
 // ---------------------------------------------------------------- auth
@@ -501,10 +484,7 @@ async function handleAi({ method, path, body, config }: MockContext) {
 
 // ---------------------------------------------------------- conferences
 
-/**
- * Conferences are served by the mock even against the real gateway, so the
- * caller is whoever the app is signed in as, not the mock identity.
- */
+/** Whoever the app is signed in as, falling back on the mock identity. */
 const conferenceUser = () => useAuthStore.getState().user ?? getMockUser();
 
 const readSettings = (body: Record<string, unknown>) => ({

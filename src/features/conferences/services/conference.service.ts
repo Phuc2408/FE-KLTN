@@ -22,10 +22,9 @@ import type {
 /**
  * Contract for the conference review workflow.
  *
- * None of these endpoints exist on the gateway yet: `/conferences`, `/papers`
- * and `/notifications` are listed in `PENDING_ENDPOINTS` (lib/mock/adapter.ts),
- * so the mock answers them even when the rest of the app talks to the real
- * backend. The backend should also e-mail what it now only notifies in-app.
+ * Served by project-service through the gateway (`/conferences`, `/papers`,
+ * `/notifications`), and by `lib/mock/conference-store.ts` in mock mode.
+ * Notifications are in-app only: the backend sends no e-mail yet.
  */
 export const conferenceService = {
     list: () => clientApi.get<void, ConferenceListRes>("/conferences"),

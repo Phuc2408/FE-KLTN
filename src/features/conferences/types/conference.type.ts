@@ -160,6 +160,8 @@ export interface CreateCommentInput {
 
 export const MAX_COMMENT_IMAGES = 4;
 export const MAX_COMMENT_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Raster formats only, as the backend accepts: an SVG can carry script. */
+export const COMMENT_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 export type ReviewDecision = 'changes_requested' | 'approved';
 

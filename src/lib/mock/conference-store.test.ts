@@ -219,7 +219,11 @@ describe("mock conference review workflow", () => {
         ).toThrow("tối đa 4 ảnh");
         expect(() =>
             conferenceStore.addComment(paper.id, { ...at, text: "x" }, [{ ...screenshot, mimeType: "application/pdf" }], advisor)
-        ).toThrow("file ảnh");
+        ).toThrow("PNG, JPEG, GIF hoặc WebP");
+        // An SVG is an image, but one that can carry script.
+        expect(() =>
+            conferenceStore.addComment(paper.id, { ...at, text: "x" }, [{ ...screenshot, mimeType: "image/svg+xml" }], advisor)
+        ).toThrow("PNG, JPEG, GIF hoặc WebP");
         expect(() =>
             conferenceStore.addComment(paper.id, { ...at, text: "x" }, [{ ...screenshot, size: 6 * 1024 * 1024 }], advisor)
         ).toThrow("5MB");
