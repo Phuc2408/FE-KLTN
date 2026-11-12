@@ -30,11 +30,11 @@ backend repository, `E:\BE-KLTN\contracts`:
 - [Authorization](../BE-KLTN/contracts/authorization.md): project and conference access policies.
 - [Error codes](../BE-KLTN/contracts/error-codes.md): stable backend errors and current mock differences.
 
-The project/file/compile migration is already implemented. Conference APIs and
-`academicRole` are FE/mock additions still awaiting OpenAPI schemas and backend
-implementation. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
-still intercepts `/conferences`, `/papers`, `/notifications`;
-other calls use the gateway. Review/Guideline/Reference call local mocks directly.
+The project/file/compile migration is already implemented, and project-service
+now serves the conference workflow (`/conferences`, `/papers`, `/notifications`),
+whose OpenAPI schemas are still pending. With `NEXT_PUBLIC_USE_MOCK=false`, every
+API call goes to the gateway; with `true`, the browser mock answers them all.
+Review/Guideline/Reference call local mocks directly in both modes.
 
 Compile monitoring follows the same queued/running job until the backend reports
 success, failure or cancellation, or a request fails/the editor unmounts. It has
@@ -219,7 +219,7 @@ Project-scoped AI requires owner/editor rights. The detector does not rewrite te
 
 With `NEXT_PUBLIC_USE_MOCK=true` the AI fixture is labeled as simulated; TXT upload
 is available in the mock, while PDF extraction needs the real backend. Real AI
-requests never use the pending-endpoint mock. Model weights and calibration must
+requests always go to the gateway. Model weights and calibration must
 be provisioned for the AI service before real inference can run.
 
 The opt-in `src/features/ai/services/ai.e2e.test.ts` suite uses a running gateway
