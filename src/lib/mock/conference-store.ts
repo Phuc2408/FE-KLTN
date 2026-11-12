@@ -1,6 +1,7 @@
 import type { IUser } from "@/types/base.type";
 import { canCreateConference } from "@/lib/permissions";
 import {
+    COMMENT_IMAGE_TYPES,
     MAX_COMMENT_IMAGE_BYTES,
     MAX_COMMENT_IMAGES,
     type AppNotification,
@@ -864,8 +865,8 @@ export const conferenceStore = {
         if (images.length > MAX_COMMENT_IMAGES) {
             throw new Error(`Mỗi góp ý đính kèm tối đa ${MAX_COMMENT_IMAGES} ảnh.`);
         }
-        if (images.some((image) => !image.mimeType.startsWith("image/"))) {
-            throw new Error("Chỉ đính kèm được file ảnh.");
+        if (images.some((image) => !COMMENT_IMAGE_TYPES.includes(image.mimeType))) {
+            throw new Error("Chỉ đính kèm được ảnh PNG, JPEG, GIF hoặc WebP.");
         }
         if (images.some((image) => image.size > MAX_COMMENT_IMAGE_BYTES)) {
             throw new Error(`Mỗi ảnh tối đa ${MAX_COMMENT_IMAGE_BYTES / 1024 / 1024}MB.`);
