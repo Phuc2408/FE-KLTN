@@ -28,13 +28,15 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
 import type { ConferenceSummary } from '../types/conference.type';
 import { conferenceErrorMessage, deleteConferenceConfirmation, formatDeadline } from '../utils/paper';
-import { ConferencePage } from './ConferenceHeader';
+import { ConferenceContent, ConferencePage } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 /** Fills whole rows in the one, two and three column layouts. */
 const CONFERENCES_PER_PAGE = 12;
 
 export default function ConferenceListPage() {
+    const { administration } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
     const canCreate = canCreateConference(user);
     const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
@@ -66,8 +68,8 @@ export default function ConferenceListPage() {
 
     const changePage = (nextPage: number) => {
         setPage(nextPage);
-        // The page scrolls inside its frame, not the window.
-        scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+        if (administration) window.scrollTo({ top: 0, behavior: 'instant' });
+        else scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     const load = useCallback(async () => {
@@ -111,7 +113,7 @@ export default function ConferenceListPage() {
 
     return (
         <ConferencePage scrollRef={scrollRef}>
-            <main id="main-content" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+            <ConferenceContent>
                 {/* Hero Header: Solid white card with high contrast against the canvas background */}
                 <div className="rounded-2xl border border-line-strong bg-surface p-6 sm:p-8 shadow-card">
                     <div className="flex flex-wrap items-start justify-between gap-5">
@@ -121,10 +123,10 @@ export default function ConferenceListPage() {
                                 Quản lý Hội nghị & Nghiên cứu
                             </div>
                             <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-                                Hội nghị
+                                {administration ? 'Quản lý hội nghị' : 'Hội nghị'}
                             </h1>
                             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                                Viết bài, gửi thầy/cô góp ý ngay trên PDF, sửa và nhận bản final - không cần gửi mail qua lại.
+                                {administration ? 'Tạo hội nghị, quản lý nhóm sinh viên, phân công giảng viên và theo dõi tiến độ duyệt bài.' : 'Viết bài, gửi thầy/cô góp ý ngay trên PDF, sửa và nhận bản final - không cần gửi mail qua lại.'}
                             </p>
                         </div>
                         {canCreate && (
@@ -211,7 +213,7 @@ export default function ConferenceListPage() {
                         </div>
                     </>
                 )}
-            </main>
+            </ConferenceContent>
 
             {canCreate && isCreating && <ConferenceSettingsDialog onClose={() => setIsCreating(false)} />}
             {editing && (
@@ -242,6 +244,7 @@ function ConferenceCard({
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const { basePath } = useConferenceWorkspace();
     const deadline = formatDeadline(conference.deadline);
     const isAdvisor = conference.currentUserRole === 'advisor';
     const canManage = conference.currentUserRole === 'admin';
@@ -254,7 +257,7 @@ function ConferenceCard({
                     title={conference.name}
                     className="line-clamp-2 min-w-0 font-display text-lg font-bold leading-snug text-ink [overflow-wrap:anywhere] group-hover:text-brand transition-colors"
                 >
-                    <Link href={`/conferences/${conference.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
+                    <Link href={`${basePath}/${conference.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
                         {conference.name}
                     </Link>
                 </h2>

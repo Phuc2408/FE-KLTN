@@ -23,7 +23,8 @@ import { usePaperReview } from '../hooks/usePaperReview';
 import type { Paper, PaperEventType, ReviewDecision } from '../types/conference.type';
 import { approvedVersion, conferenceErrorMessage, formatDateTime, latestVersion } from '../utils/paper';
 import { CommentList } from './CommentList';
-import { BACK_TO_CONFERENCES, ConferenceHeader, ConferencePage } from './ConferenceHeader';
+import { BACK_TO_CONFERENCES, ConferenceContent, ConferenceHeader, ConferencePage } from './ConferenceHeader';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 import { textareaClass } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
 import { canReviewConference } from '@/lib/permissions';
@@ -41,6 +42,7 @@ const PdfReviewer = dynamic(() => import('./PdfReviewer'), {
 type SideTab = 'comments' | 'history';
 
 export default function PaperReviewPage({ paperId }: { paperId: string }) {
+    const { administration } = useConferenceWorkspace();
     const searchParams = useSearchParams();
     const { user } = useAuthStore();
     const review = usePaperReview(paperId);
@@ -72,9 +74,9 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
     if (!conference || !paper || !role) {
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
-                <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+                <ConferenceContent className="py-16">
                     <StatusMessage type="error" text={review.error ?? 'Không tìm thấy bài.'} />
-                </main>
+                </ConferenceContent>
             </ConferencePage>
         );
     }
@@ -89,7 +91,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
         // On wide screens the PDF and the comments fit the screen and scroll on their own,
         // so the page never grows a scrollbar beside the header. Stacked on a narrow
         // screen they need the page to scroll.
-        <div className="flex h-dvh flex-col bg-canvas lg:overflow-hidden">
+        <div className={cn('flex flex-col bg-canvas lg:overflow-hidden', administration ? 'h-[calc(100dvh-8rem)] min-h-[32rem]' : 'h-dvh')}>
             <ConferenceHeader
                 back={{ href: `/conferences/${conference.id}`, label: 'Quay lại hội nghị' }}
             />

@@ -14,6 +14,7 @@ import { CUSTOM_TEMPLATE_ID, DEFAULT_TEMPLATE, LATEX_TEMPLATES } from '../templa
 import type { Conference } from '../types/conference.type';
 import { conferenceErrorMessage } from '../utils/paper';
 import { fieldLabelClass, Modal, parseEmails, textareaClass } from './Modal';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 interface ConferenceSettingsDialogProps {
     /** Edits this conference; omitted = create a new one. */
@@ -24,6 +25,7 @@ interface ConferenceSettingsDialogProps {
 
 export function ConferenceSettingsDialog({ conference, onClose, onSaved }: ConferenceSettingsDialogProps) {
     const router = useRouter();
+    const { basePath } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
     const canManage = canCreateConference(user);
     const isEdit = Boolean(conference);
@@ -85,7 +87,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                 onClose();
             } else {
                 const created = await conferenceService.create({ ...settings, memberEmails: parseEmails(emails), reviewerEmails: reviewers });
-                router.push(`/conferences/${created.id}`);
+                router.push(`${basePath}/${created.id}`);
             }
         } catch (saveError) {
             setError(conferenceErrorMessage(saveError, 'Không lưu được hội nghị.'));

@@ -6,6 +6,7 @@ import type { IUser } from '@/types/base.type';
 import { conferenceService } from '../services/conference.service';
 import type { ConferenceSummary } from '../types/conference.type';
 import ConferenceListPage from './ConferenceListPage';
+import { AdminConferenceWorkspace } from './ConferenceWorkspace';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -121,11 +122,23 @@ describe('ConferenceListPage search and pagination', () => {
 
     const manyConferences = (count: number) => Array.from({ length: count }, (_, index) => conference(index + 1));
 
-    const renderPage = async (conferences: ConferenceSummary[]) => {
-        useAuthStore.setState({ user: account({}) });
+    const renderPage = async (conferences: ConferenceSummary[], administration = false) => {
+        useAuthStore.setState({ user: account({ role: administration ? 'admin' : 'user' }) });
         vi.mocked(conferenceService.list).mockResolvedValue({ conferences } as Awaited<ReturnType<typeof conferenceService.list>>);
-        await act(async () => root.render(createElement(ConferenceListPage)));
+        await act(async () => root.render(administration
+            ? createElement(AdminConferenceWorkspace, null, createElement(ConferenceListPage))
+            : createElement(ConferenceListPage)));
     };
+
+    it('keeps conference management in the Admin console without adding a user header or main landmark', async () => {
+        await renderPage([conference(1)], true);
+
+        expect(container.querySelector('h1')?.textContent).toBe('Quản lý hội nghị');
+        expect(container.querySelector('h2 a')?.getAttribute('href')).toBe('/admin/conferences/c1');
+        expect(container.querySelector('header')).toBeNull();
+        expect(container.querySelector('main')).toBeNull();
+        expect(container.textContent).toContain('Tạo hội nghị');
+    });
 
     const cardNames = () => [...container.querySelectorAll('h2')].map((heading) => heading.textContent);
     const searchField = () => container.querySelector<HTMLInputElement>('input[type="search"]');

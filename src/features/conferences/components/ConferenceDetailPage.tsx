@@ -51,7 +51,8 @@ import {
     saveBlob,
 } from '../utils/paper';
 import { createProjectFromTemplate } from '../utils/project';
-import { BACK_TO_CONFERENCES, ConferencePage } from './ConferenceHeader';
+import { BACK_TO_CONFERENCES, ConferenceContent, ConferencePage } from './ConferenceHeader';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
 import { AddGroupMembersDialog, EditPaperDialog, GroupNameDialog } from './GroupDialogs';
 import { GroupSection } from './GroupSection';
@@ -71,6 +72,7 @@ const urgency = (papers: Paper[]) =>
 
 export default function ConferenceDetailPage({ conferenceId }: { conferenceId: string }) {
     const router = useRouter();
+    const { basePath } = useConferenceWorkspace();
     const [conference, setConference] = useState<Conference | null>(null);
     const [groups, setGroups] = useState<ConferenceGroup[]>([]);
     const [papers, setPapers] = useState<Paper[]>([]);
@@ -293,7 +295,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
         try {
             await conferenceService.remove(conference.id);
-            router.push('/conferences');
+            router.push(basePath);
         } catch (deleteError) {
             fail(deleteError, 'Không xoá được hội nghị.');
         }
@@ -313,12 +315,12 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     if (!conference || !role) {
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
-                <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+                <ConferenceContent className="py-16">
                     <StatusMessage type="error" text={error ?? 'Không tìm thấy hội nghị.'} />
-                    <Link href="/conferences" className="mt-4 inline-block text-sm font-semibold text-brand">
+                    <Link href={basePath} className="mt-4 inline-block text-sm font-semibold text-brand">
                         ← Về danh sách hội nghị
                     </Link>
-                </main>
+                </ConferenceContent>
             </ConferencePage>
         );
     }
@@ -330,7 +332,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     return (
         <ConferencePage back={BACK_TO_CONFERENCES}>
-            <main id="main-content" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+            <ConferenceContent>
                 {/* Conference Hero Header: Solid white card with high contrast against the canvas background */}
                 <div className="rounded-2xl border border-line-strong bg-surface p-6 sm:p-8 shadow-card">
                     <div className="flex flex-wrap items-start justify-between gap-5">
@@ -507,7 +509,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         </p>
                     </section>
                 )}
-            </main>
+            </ConferenceContent>
 
             {isEditing && (
                 <ConferenceSettingsDialog conference={conference} onClose={() => setIsEditing(false)} onSaved={setConference} />
