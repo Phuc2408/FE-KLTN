@@ -658,12 +658,12 @@ function AdvisorGroups({
 
     return (
         <section className="min-w-0">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3">
                 <p className="shrink-0 text-[13px] text-ink-muted">
                     <strong className="text-ink">{groups.length}</strong> nhóm · <strong className="text-ink">{paperCount}</strong> bài
                     {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} chờ duyệt</strong></>}
                 </p>
-                <div className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:max-w-md">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-md">
                     <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm nhóm, bài hoặc email…" label="Tìm nhóm hoặc bài" className="min-w-0 flex-1" />
                     {shown.length > 0 && !narrowing && (
                         <Button
