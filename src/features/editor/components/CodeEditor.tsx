@@ -31,6 +31,18 @@ import { cn } from '@/lib/cn';
 import type { CodeMirrorCollaborationBinding } from '@/features/collaboration';
 import { latexCompletions, latexLanguage } from '../codemirror/latex';
 import { flashRanges, referenceFlash } from '../codemirror/referenceFlash';
+import {
+    academicMarks,
+    addAcademicMarks,
+    findAcademicMark,
+    keepAcademicMarks,
+    locate,
+    setAcademicInline,
+    setAcademicMarks,
+    setActiveAcademicMark,
+    type MarkRange,
+} from '../codemirror/academicMarks';
+import { useAcademicMarksStore, type AcademicMark } from '@/stores/useAcademicMarksStore';
 import { editorTheme, latexHighlighting } from '../codemirror/theme';
 import { referenceEdits, referenceRanges, type ReferenceRename } from '../utils/fileReferences';
 import {
@@ -295,6 +307,10 @@ export default function CodeEditor({
                     latexHighlighting,
                     editorTheme,
                     referenceFlash,
+                    academicMarks(
+                        (key) => useAcademicMarksStore.getState().pickMark(key),
+                        (key, action) => useAcademicMarksStore.getState().requestAction(key, action),
+                    ),
                     EditorView.lineWrapping,
                     editableCompartmentRef.current.of([
                         EditorState.readOnly.of(readOnly),
@@ -473,6 +489,74 @@ export default function CodeEditor({
         // Depends only on `gotoLine`: a fresh request is what moves the cursor.
         view.focus();
     }, [gotoLine]);
+
+    // ------------------------------------------------- academic reviewer marks
+
+    useEffect(() => {
+        const view = viewRef.current;
+        if (!view || !isReady) {
+            return;
+        }
+
+        /** The marks of the analysed source, placed where their sentences are now. */
+        const placed = (marks: AcademicMark[], keys: string[]): MarkRange[] => {
+            const doc = view.state.doc.toString();
+            const open = new Set(keys);
+            return marks.flatMap((mark) => {
+                if (!open.has(mark.key)) return [];
+                const at = locate(doc, mark.from, mark.text);
+                return at === null ? [] : [{ key: mark.key, from: at, to: at + mark.text.length }];
+            });
+        };
+
+        type MarksState = ReturnType<typeof useAcademicMarksStore.getState>;
+        // The inline view draws its suggestions on the marks, so it shows them even with the highlight turned off.
+        const shown = (state: MarksState) => state.visible || state.mode === 'inline';
+
+        const apply = (state: MarksState, previous?: MarksState) => {
+            const effects = [];
+            const fresh = !previous || previous.runId !== state.runId || shown(previous) !== shown(state);
+            if (fresh) {
+                effects.push(setAcademicMarks.of(shown(state) ? placed(state.marks, state.openKeys) : []));
+            } else if (shown(state) && (previous.marks !== state.marks || previous.openKeys !== state.openKeys)) {
+                // Drop the accepted or dismissed sentences; add new results and sentences reopened by an undo.
+                effects.push(keepAcademicMarks.of(state.openKeys));
+                effects.push(addAcademicMarks.of(placed(state.marks, state.openKeys)));
+            }
+            if (fresh || previous.activeKey !== state.activeKey) {
+                effects.push(setActiveAcademicMark.of(state.activeKey));
+            }
+            if (!previous || previous.mode !== state.mode || previous.details !== state.details) {
+                effects.push(setAcademicInline.of({ enabled: state.mode === 'inline', details: state.details }));
+            }
+            if (effects.length) {
+                view.dispatch({ effects });
+            }
+
+            if (state.reveal && state.reveal !== previous?.reveal) {
+                const mark = state.marks.find((item) => item.key === state.reveal?.key);
+                const found = findAcademicMark(view.state, state.reveal.key);
+                const at = found ?? (mark ? (() => {
+                    const from = locate(view.state.doc.toString(), mark.from, mark.text);
+                    return from === null ? null : { from, to: from + mark.text.length };
+                })() : null);
+                if (at) {
+                    view.dispatch({
+                        selection: { anchor: at.from, head: at.to },
+                        effects: EditorView.scrollIntoView(at.from, { y: 'center' }),
+                    });
+                    flashRanges(view, [{ from: at.from, to: at.to }]);
+                } else if (mark) {
+                    const line = view.state.doc.line(Math.min(Math.max(mark.line, 1), view.state.doc.lines));
+                    view.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
+                }
+                view.focus();
+            }
+        };
+
+        apply(useAcademicMarksStore.getState());
+        return useAcademicMarksStore.subscribe((state, previous) => apply(state, previous));
+    }, [isReady]);
 
     // ---------------------------------------------------------- diagnostics
 
