@@ -22,6 +22,13 @@ This project uses `next/font` with Inter and Public Sans, including Vietnamese g
 
 ## Shared backend contracts
 
+FTISU sign-in is integrated through the gateway using a server-held provider
+session and HttpOnly cookie. The button stays disabled until the registered
+client is configured in BE. See [FTISU activation and testing](../BE-KLTN/docs/integrations/ftisu.md).
+Provider tokens and client secrets are never placed in browser storage. Local
+accounts remain available; optional FTISU direct login/student registration needs
+explicit administrator permission and backend activation.
+
 Contract review date: 2026-10-30. The shared contract directory is in the sibling
 backend repository, `E:\BE-KLTN\contracts`:
 
@@ -35,6 +42,7 @@ now serves the conference workflow (`/conferences`, `/papers`, `/notifications`)
 whose OpenAPI schemas are still pending. With `NEXT_PUBLIC_USE_MOCK=false`, every
 API call goes to the gateway; with `true`, the browser mock answers them all.
 Review/Guideline/Reference call local mocks directly in both modes.
+FTISU-managed profiles supply optional `academicRole` for the conference workflow.
 
 Compile monitoring follows the same queued/running job until the backend reports
 success, failure or cancellation, or a request fails/the editor unmounts. It has
@@ -168,8 +176,8 @@ to accounts in the same browser profile and origin; it does not sync across devi
 A stored conference owner ID
 alone does not grant advisor powers to a student account.
 
-The real profile service must assign `academicRole` and the backend must enforce
-these permissions when conference endpoints are implemented. Email matching is
+The FTISU profile mapping assigns `academicRole` from verified LMS roles; the backend must enforce
+conference permissions when those endpoints are implemented. Email matching is
 only a fixture for the designated mock account.
 
 ## Conference submission and PDF review

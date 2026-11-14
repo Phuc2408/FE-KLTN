@@ -1,6 +1,6 @@
 import axios from "axios";
 import { createApi } from "./http";
-import { clearSession, getAccessToken, getRefreshToken, loginUrlFor, storeSession } from "./auth/session";
+import { clearSession, getAccessToken, getRefreshToken, isFtisuSession, loginUrlFor, storeSession } from "./auth/session";
 import { isMockEnabled } from "./mock/config";
 import { mockAdapter } from "./mock/adapter";
 
@@ -8,10 +8,15 @@ const clientBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
 const refreshClient = axios.create({
     baseURL: clientBaseUrl,
     timeout: 20000,
+    withCredentials: true,
     ...(isMockEnabled() ? { adapter: mockAdapter } : {}),
 });
 
 const refreshAccessToken = async () => {
+    if (isFtisuSession()) {
+        await refreshClient.post('/auth/ftisu/refresh');
+        return true as const;
+    }
     const refreshToken = getRefreshToken();
     if (!refreshToken) return null;
 
@@ -28,7 +33,7 @@ export const clientApi = createApi({
     getToken: getAccessToken,
     refreshAccessToken,
     prepareRetry: (request) => {
-        if (request.url !== "/auth/logout") return;
+        if (request.url !== "/auth/logout" || isFtisuSession()) return;
 
         const refreshToken = getRefreshToken();
         if (refreshToken) {

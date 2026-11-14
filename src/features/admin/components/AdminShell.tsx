@@ -79,7 +79,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     const signOut = async () => {
         const refreshToken = getRefreshToken();
         try {
-            if (refreshToken) await authService.logout(refreshToken);
+            await authService.logout(refreshToken ?? undefined);
         } catch (error) {
             console.error("Logout request failed:", error);
         } finally {

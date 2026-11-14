@@ -11,6 +11,7 @@ import { clientApi } from "@/lib/api-instance";
 import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { IUserProfileRes } from "@/types/user.type";
+import { FtisuAccountPanel } from '@/features/auth/components/FtisuAccountPanel';
 
 export default function ProfilePage() {
     const { user, setUser } = useAuthStore();
@@ -60,13 +61,15 @@ export default function ProfilePage() {
                     <form onSubmit={submit} className="rounded-xl border border-line-strong bg-surface p-5 shadow-sm sm:p-7">
                         <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><User className="size-5 text-brand" /> Personal information</h2>
                         <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                            <Input label="First name" value={firstName} onChange={(event) => setFirstName(event.target.value)} required />
-                            <Input label="Last name" value={lastName} onChange={(event) => setLastName(event.target.value)} required />
+                            <Input label="First name" value={firstName} onChange={(event) => setFirstName(event.target.value)} required disabled={user?.authProvider === 'ftisu'} />
+                            <Input label="Last name" value={lastName} onChange={(event) => setLastName(event.target.value)} required disabled={user?.authProvider === 'ftisu'} />
                         </div>
                         <Input wrapperClassName="mt-4" label="Email address" value={user?.email || ""} icon={Mail} disabled />
-                        <p className="mt-2 text-xs text-ink-subtle">Email changes require verification and are managed by an administrator.</p>
+                        <p className="mt-2 text-xs text-ink-subtle">{user?.authProvider === 'ftisu'
+                            ? 'Họ tên và email được quản lý tại FTISU LMS và tự đồng bộ khi sử dụng ứng dụng.'
+                            : 'Email changes require verification and are managed by an administrator.'}</p>
                         <StatusMessage type={status.type} text={status.text} />
-                        <Button type="submit" className="mt-5" loading={loading}><Save className="size-4" /> Save changes</Button>
+                        <Button type="submit" className="mt-5" loading={loading} disabled={user?.authProvider === 'ftisu'}><Save className="size-4" /> Save changes</Button>
                     </form>
 
                     <aside className="h-fit rounded-xl border border-line-strong bg-surface p-5 shadow-sm">
@@ -78,6 +81,7 @@ export default function ProfilePage() {
                         </div>
                     </aside>
                 </div>
+                {user?.authProvider === 'ftisu' && <FtisuAccountPanel roles={user.ftisuRoles || []} />}
             </main>
         </div>
     );

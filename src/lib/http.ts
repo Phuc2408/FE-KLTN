@@ -5,7 +5,7 @@ import { mockAdapter } from "./mock/adapter";
 interface ApiConfig {
     baseURL: string;
     getToken?: () => string | null;
-    refreshAccessToken?: () => Promise<string | null>;
+    refreshAccessToken?: () => Promise<string | true | null>;
     onUnauthorized?: () => void;
     prepareRetry?: (request: RetryableRequest) => void;
 }
@@ -22,6 +22,7 @@ export function createApi({
     const api = axios.create({
         baseURL,
         timeout: 20000,
+        withCredentials: true,
         // Every endpoint the app calls is live; mock mode answers them all in-browser.
         adapter: isMockEnabled() ? mockAdapter : axios.getAdapter(axios.defaults.adapter),
     });
@@ -32,7 +33,7 @@ export function createApi({
         return config;
     });
 
-    let refreshPromise: Promise<string | null> | null = null;
+    let refreshPromise: Promise<string | true | null> | null = null;
 
     api.interceptors.response.use(
         (response) => response.data,
@@ -48,7 +49,8 @@ export function createApi({
                 try {
                     const accessToken = await refreshPromise;
                     if (accessToken) {
-                        originalRequest.headers.set("Authorization", `Bearer ${accessToken}`);
+                        if (typeof accessToken === 'string') originalRequest.headers.set("Authorization", `Bearer ${accessToken}`);
+                        else originalRequest.headers.delete('Authorization');
                         prepareRetry?.(originalRequest);
                         return api.request(originalRequest);
                     }

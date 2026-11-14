@@ -6,6 +6,7 @@ export interface SessionTokens {
 const ACCESS_TOKEN_KEY = "access_token";
 const REFRESH_TOKEN_KEY = "refresh_token";
 const REMEMBER_KEY = "isRemember";
+const PROVIDER_KEY = "auth_provider";
 
 const canUseBrowserStorage = () => typeof window !== "undefined";
 
@@ -19,10 +20,20 @@ export const getRefreshToken = () => {
     return localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
 };
 
-export const hasSession = () => Boolean(getAccessToken() || getRefreshToken());
+/** A display/bootstrapping hint only. The HttpOnly cookie is verified by BE. */
+export const isFtisuSession = () => canUseBrowserStorage() && localStorage.getItem(PROVIDER_KEY) === 'ftisu';
+export const hasSession = () => Boolean(isFtisuSession() || getAccessToken() || getRefreshToken());
+
+export const markFtisuSession = () => {
+    if (!canUseBrowserStorage()) return;
+    clearSession();
+    localStorage.setItem(PROVIDER_KEY, 'ftisu');
+    window.dispatchEvent(new Event('auth-session-change'));
+};
 
 export const storeSession = (tokens: SessionTokens, remember?: boolean) => {
     if (!canUseBrowserStorage()) return;
+    localStorage.removeItem(PROVIDER_KEY);
 
     const keepSession = remember ?? localStorage.getItem(REMEMBER_KEY) === "true";
     const target = keepSession ? localStorage : sessionStorage;
@@ -43,11 +54,14 @@ export const clearSession = () => {
         storage.removeItem(REFRESH_TOKEN_KEY);
     }
     localStorage.removeItem(REMEMBER_KEY);
+    localStorage.removeItem(PROVIDER_KEY);
     window.dispatchEvent(new Event("auth-session-change"));
 };
 
 export const safeInternalPath = (value: string | null, fallback = "/dashboard") =>
-    value?.startsWith("/") && !value.startsWith("//") ? value : fallback;
+    value?.startsWith("/") && value.length <= 2048 && !value.startsWith("//") && !value.includes('\\') &&
+    !/%2f|%5c|%00/i.test(value) && ![...value].some(character => character.charCodeAt(0) <= 32)
+        ? value : fallback;
 
 export const loginUrlFor = (path: string) => {
     const next = safeInternalPath(path, "/dashboard");

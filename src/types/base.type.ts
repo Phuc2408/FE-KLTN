@@ -13,4 +13,6 @@ export interface IUser {
     role: "user" | "admin";
     /** Assigned by the profile service; absent profiles have student permissions. */
     academicRole?: "student" | "advisor";
+    authProvider?: 'local' | 'ftisu';
+    ftisuRoles?: string[];
 }

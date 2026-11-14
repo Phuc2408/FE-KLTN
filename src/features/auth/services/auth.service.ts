@@ -1,4 +1,5 @@
 import { clientApi } from "@/lib/api-instance";
+import { isFtisuSession } from '@/lib/auth/session';
 import type {
     IForgotPasswordRequest,
     ILoginRequest,
@@ -24,6 +25,7 @@ export const authService = {
     resetPassword: (data: IResetPasswordRequest) =>
         clientApi.post<IResetPasswordRequest, IMessageResponse>("/auth/reset-password", data),
 
-    logout: (refreshToken: string) =>
-        clientApi.post<{ refreshToken: string }, void>("/auth/logout", { refreshToken }),
+    logout: (refreshToken?: string) => isFtisuSession()
+        ? clientApi.post<void, void>('/auth/ftisu/logout')
+        : clientApi.post<{ refreshToken: string }, void>("/auth/logout", { refreshToken: refreshToken || '' }),
 };
