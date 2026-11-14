@@ -1,11 +1,13 @@
 import type { IUser } from "@/types/base.type";
 import { canCreateConference } from "@/lib/permissions";
 import {
+    COMMENT_IMAGE_TYPES,
     MAX_COMMENT_IMAGE_BYTES,
     MAX_COMMENT_IMAGES,
     type AppNotification,
     type CommentAttachment,
     type Conference,
+    type ConferenceGroup,
     type ConferenceInvite,
     type ConferencePerson,
     type ConferenceRole,
@@ -17,8 +19,10 @@ import {
     type Paper,
     type PaperComment,
     type PaperEventType,
+    type PaperLink,
     type PaperVersion,
     type ReviewDecision,
+    type UpdatePaperInput,
 } from "@/features/conferences/types/conference.type";
 
 /**
@@ -35,8 +39,14 @@ interface StoredNotification extends AppNotification {
     recipientEmail: string;
 }
 
+/** Stored with its join code; students are handed it without. */
+interface StoredGroup extends ConferenceGroup {
+    inviteCode: string;
+}
+
 interface MockConferenceDb {
     conferences: Conference[];
+    groups: StoredGroup[];
     papers: Paper[];
     notifications: StoredNotification[];
 }
@@ -59,7 +69,41 @@ const toPerson = (user: IUser): ConferencePerson => ({
     email: normalizeEmail(user.email),
 });
 
-const emptyDb = (): MockConferenceDb => ({ conferences: [], papers: [], notifications: [] });
+const emptyDb = (): MockConferenceDb => ({ conferences: [], groups: [], papers: [], notifications: [] });
+
+/**
+ * Papers saved before groups existed carried their own group name and members.
+ * Turn each conference's distinct names into groups, members merged.
+ */
+const migrateToGroups = (state: MockConferenceDb) => {
+    state.groups ??= [];
+    for (const paper of state.papers) {
+        if (paper.groupId) continue;
+        let group = state.groups.find(
+            (item) => item.conferenceId === paper.conferenceId && item.name === paper.groupName
+        );
+        if (!group) {
+            group = {
+                id: uid(),
+                conferenceId: paper.conferenceId,
+                name: paper.groupName || "Nhóm chưa đặt tên",
+                memberEmails: [],
+                inviteCode: inviteCode(),
+                createdAt: paper.createdAt,
+            };
+            state.groups.push(group);
+        }
+        group.memberEmails = uniqueEmails([...group.memberEmails, ...paper.memberEmails]);
+        paper.groupId = group.id;
+    }
+    for (const paper of state.papers) {
+        const group = state.groups.find((item) => item.id === paper.groupId);
+        if (group) {
+            paper.groupName = group.name;
+            paper.memberEmails = [...group.memberEmails];
+        }
+    }
+};
 
 let db: MockConferenceDb | null = null;
 
@@ -87,6 +131,7 @@ const load = (): MockConferenceDb => {
                         comment.attachments ??= [];
                     })
                 );
+                migrateToGroups(parsed);
                 db = parsed;
                 return db;
             }
@@ -166,6 +211,72 @@ const requirePaper = (paperId: string, user: IUser) => {
     return { conference, paper, role };
 };
 
+const groupsIn = (conferenceId: string) => load().groups.filter((group) => group.conferenceId === conferenceId);
+
+const groupOfMember = (conferenceId: string, email: string) =>
+    groupsIn(conferenceId).find((group) => group.memberEmails.includes(normalizeEmail(email))) ?? null;
+
+/** Students of the conference who are in no group yet. */
+const ungroupedIn = (conference: Conference) => {
+    const grouped = new Set(groupsIn(conference.id).flatMap((group) => group.memberEmails));
+    return conference.memberEmails.filter((email) => !grouped.has(email));
+};
+
+/** The join code is the advisor's to hand out; members see the group without it. */
+const groupForRole = (group: StoredGroup, role: ConferenceRole): ConferenceGroup => ({
+    ...group,
+    memberEmails: [...group.memberEmails],
+    inviteCode: role === "advisor" ? group.inviteCode : null,
+});
+
+/** Papers carry their group's name and members; refresh them whenever the group changes. */
+const syncGroupPapers = (group: StoredGroup) => {
+    for (const paper of load().papers) {
+        if (paper.groupId === group.id) {
+            paper.groupName = group.name;
+            paper.memberEmails = [...group.memberEmails];
+        }
+    }
+};
+
+/** The advisor, or a member of the group, reaches it here. */
+const requireGroup = (groupId: string, user: IUser) => {
+    const group = load().groups.find((item) => item.id === groupId);
+    if (!group) {
+        throw notFound("Không tìm thấy nhóm.");
+    }
+
+    const { conference, role } = requireConference(group.conferenceId, user);
+    if (role === "student" && !group.memberEmails.includes(normalizeEmail(user.email))) {
+        throw forbidden("Bạn không thuộc nhóm này.");
+    }
+    return { conference, group, role };
+};
+
+/** A join code is either the conference's or one of its groups'. */
+const findInvite = (code: string) => {
+    const state = load();
+    const group = state.groups.find((item) => item.inviteCode === code) ?? null;
+    const conference = state.conferences.find((item) =>
+        group ? item.id === group.conferenceId : item.inviteCode === code
+    );
+    if (!conference) {
+        throw notFound("Link mời không hợp lệ hoặc đã bị đổi.");
+    }
+    return { conference, group };
+};
+
+const cleanGroupName = (conferenceId: string, name: string, exceptId?: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+        throw new Error("Tên nhóm không được để trống.");
+    }
+    if (groupsIn(conferenceId).some((group) => group.id !== exceptId && group.name.toLowerCase() === trimmed.toLowerCase())) {
+        throw new Error(`Đã có nhóm tên “${trimmed}”.`);
+    }
+    return trimmed;
+};
+
 const pushEvent = (
     paper: Paper,
     type: PaperEventType,
@@ -231,6 +342,11 @@ export const conferenceStore = {
         persist();
     },
 
+    /** Drops the copy in memory so the next call reads storage again, e.g. after another tab wrote to it. */
+    reload() {
+        db = null;
+    },
+
     listConferences(user: IUser): ConferenceSummary[] {
         const { conferences, papers } = load();
 
@@ -292,8 +408,19 @@ export const conferenceStore = {
         const papers = load()
             .papers.filter((paper) => paper.conferenceId === conferenceId && canSeePaper(paper, role, user))
             .sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
+        const self = normalizeEmail(user.email);
+        const groups = groupsIn(conferenceId)
+            .filter((group) => role === "advisor" || group.memberEmails.includes(self))
+            .sort((first, second) => first.name.localeCompare(second.name, "vi"))
+            .map((group) => groupForRole(group, role));
 
-        return { conference: forRole(conference, role), papers, currentUserRole: role };
+        return {
+            conference: forRole(conference, role),
+            groups,
+            papers,
+            ungroupedEmails: ungroupedIn(conference),
+            currentUserRole: role,
+        };
     },
 
     setMembers(conferenceId: string, emails: string[], user: IUser): Conference {
@@ -302,6 +429,14 @@ export const conferenceStore = {
         const added = next.filter((email) => !conference.memberEmails.includes(email));
 
         conference.memberEmails = next;
+        // Someone taken out of the conference leaves their group too.
+        for (const group of groupsIn(conferenceId)) {
+            const kept = group.memberEmails.filter((email) => next.includes(email));
+            if (kept.length !== group.memberEmails.length) {
+                group.memberEmails = kept;
+                syncGroupPapers(group);
+            }
+        }
         notify(
             added,
             `Bạn được mời vào ${conference.name}`,
@@ -321,39 +456,194 @@ export const conferenceStore = {
     },
 
     getInvite(code: string, user: IUser): ConferenceInvite {
-        const conference = load().conferences.find((item) => item.inviteCode === code);
-        if (!conference) {
-            throw notFound("Link mời không hợp lệ hoặc đã bị đổi.");
-        }
+        const { conference, group } = findInvite(code);
+        const role = roleIn(conference, user);
+        const inGroup = group ? group.memberEmails.includes(normalizeEmail(user.email)) : true;
 
         return {
             conferenceId: conference.id,
             name: conference.name,
             advisorName: conference.advisor.name,
             deadline: conference.deadline,
-            alreadyMember: roleIn(conference, user) !== null,
+            alreadyMember: role === "advisor" || (role !== null && inGroup),
+            groupName: group?.name ?? null,
         };
     },
 
+    /**
+     * Joins the conference through its link, or through a group's link, which
+     * also puts the student in that group unless they already have another.
+     */
     joinByInvite(code: string, user: IUser) {
-        const conference = load().conferences.find((item) => item.inviteCode === code);
-        if (!conference) {
-            throw notFound("Link mời không hợp lệ hoặc đã bị đổi.");
+        const { conference, group } = findInvite(code);
+        const role = roleIn(conference, user);
+        if (role === "advisor") {
+            return { conferenceId: conference.id };
         }
 
-        if (!roleIn(conference, user)) {
-            const person = toPerson(user);
+        const person = toPerson(user);
+        const current = groupOfMember(conference.id, person.email);
+        if (group && current && current.id !== group.id) {
+            throw new Error(`Bạn đã thuộc ${current.name} trong hội nghị này. Nhờ thầy/cô chuyển nhóm nếu cần.`);
+        }
+
+        if (!role) {
             conference.memberEmails.push(person.email);
             notify(
                 [conference.advisor.email],
                 `${person.name} đã tham gia ${conference.name}`,
-                `${person.email} tham gia qua link mời.`,
+                `${person.email} tham gia qua link mời${group ? ` của ${group.name}` : ''}.`,
                 `/conferences/${conference.id}`
             );
-            persist();
         }
+        if (group && !current) {
+            notify(
+                group.memberEmails,
+                `${person.name} đã vào ${group.name}`,
+                `${person.email} tham gia nhóm qua link mời.`,
+                `/conferences/${conference.id}`
+            );
+            group.memberEmails.push(person.email);
+            syncGroupPapers(group);
+        }
+        persist();
 
         return { conferenceId: conference.id };
+    },
+
+    // ------------------------------------------------------------------ groups
+
+    createGroup(conferenceId: string, name: string, user: IUser): ConferenceGroup {
+        const { conference, role } = requireConference(conferenceId, user);
+        const self = normalizeEmail(user.email);
+        if (role === "student" && groupOfMember(conferenceId, self)) {
+            throw new Error("Bạn đã thuộc một nhóm trong hội nghị này.");
+        }
+        const group: StoredGroup = {
+            id: uid(),
+            conferenceId,
+            name: cleanGroupName(conferenceId, name),
+            memberEmails: role === "student" ? [self] : [],
+            inviteCode: inviteCode(),
+            createdAt: new Date().toISOString(),
+        };
+        load().groups.push(group);
+        if (role === "student") {
+            notify([conference.advisor.email], `${toPerson(user).name} đã tạo ${group.name}`,
+                `${self} đã tạo nhóm trong ${conference.name}.`, `/conferences/${conferenceId}`);
+        }
+        persist();
+        return groupForRole(group, role);
+    },
+
+    /** The advisor or any member renames the group. */
+    renameGroup(groupId: string, name: string, user: IUser): ConferenceGroup {
+        const { group, role } = requireGroup(groupId, user);
+        group.name = cleanGroupName(group.conferenceId, name, group.id);
+        syncGroupPapers(group);
+        persist();
+        return groupForRole(group, role);
+    },
+
+    /** A group with papers is kept: withdraw them first, so no work disappears with it. */
+    deleteGroup(groupId: string, user: IUser) {
+        const { group, role } = requireGroup(groupId, user);
+        if (role !== "advisor") {
+            throw forbidden("Chỉ người hướng dẫn mới xoá được nhóm.");
+        }
+        const paperCount = load().papers.filter((paper) => paper.groupId === groupId).length;
+        if (paperCount > 0) {
+            throw new Error(`${group.name} còn ${paperCount} bài. Gỡ các bài khỏi hội nghị trước khi xoá nhóm.`);
+        }
+        const state = load();
+        state.groups = state.groups.filter((item) => item.id !== groupId);
+        persist();
+    },
+
+    regenerateGroupInvite(groupId: string, user: IUser): ConferenceGroup {
+        const { group, role } = requireGroup(groupId, user);
+        if (role !== "advisor") {
+            throw forbidden("Chỉ người hướng dẫn mới đổi được link mời nhóm.");
+        }
+        group.inviteCode = inviteCode();
+        persist();
+        return groupForRole(group, role);
+    },
+
+    /**
+     * The advisor or a member adds people by e-mail. Someone not yet in the
+     * conference joins it on the way, so a group can bring in a collaborator
+     * without waiting for the advisor; someone in another group must leave it first.
+     */
+    addGroupMembers(groupId: string, emails: string[], user: IUser): ConferenceGroup {
+        const { conference, group, role } = requireGroup(groupId, user);
+        const wanted = uniqueEmails(emails).filter((email) => !group.memberEmails.includes(email));
+        if (wanted.includes(conference.advisor.email)) {
+            throw new Error("Người hướng dẫn không thuộc nhóm nào.");
+        }
+        const taken = wanted
+            .map((email) => ({ email, other: groupOfMember(conference.id, email) }))
+            .filter(({ other }) => other !== null);
+        if (taken.length > 0) {
+            throw new Error(taken.map(({ email, other }) => `${email} đã thuộc ${other?.name}`).join(", ") + ".");
+        }
+
+        const newcomers = wanted.filter((email) => !conference.memberEmails.includes(email));
+        conference.memberEmails.push(...newcomers);
+        if (newcomers.length > 0 && role === "student") {
+            notify(
+                [conference.advisor.email],
+                `${group.name} thêm ${newcomers.length} người vào ${conference.name}`,
+                `${toPerson(user).name} đã thêm ${newcomers.join(", ")}.`,
+                `/conferences/${conference.id}`
+            );
+        }
+
+        group.memberEmails.push(...wanted);
+        syncGroupPapers(group);
+        notify(
+            wanted,
+            `Bạn được thêm vào ${group.name}`,
+            `${toPerson(user).name} thêm bạn vào ${group.name} của ${conference.name}.`,
+            `/conferences/${conference.id}`
+        );
+        persist();
+        return groupForRole(group, role);
+    },
+
+    /** The advisor takes anyone out; a student can only leave. */
+    removeGroupMember(groupId: string, email: string, user: IUser): ConferenceGroup {
+        const { conference, group, role } = requireGroup(groupId, user);
+        const target = normalizeEmail(email);
+        if (role === "student" && target !== normalizeEmail(user.email)) {
+            throw forbidden("Chỉ người hướng dẫn mới bỏ được thành viên khác khỏi nhóm.");
+        }
+
+        group.memberEmails = group.memberEmails.filter((item) => item !== target);
+        syncGroupPapers(group);
+        if (role === "advisor") {
+            notify([target], `Bạn đã được chuyển khỏi ${group.name}`, `${conference.advisor.name} cập nhật nhóm trong ${conference.name}.`, `/conferences/${conference.id}`);
+        }
+        persist();
+        return groupForRole(group, role);
+    },
+
+    /** The advisor nudges a group, e.g. one that has not submitted yet. */
+    remindGroup(groupId: string, note: string, user: IUser) {
+        const { conference, group, role } = requireGroup(groupId, user);
+        if (role !== "advisor") {
+            throw forbidden("Chỉ người hướng dẫn mới gửi nhắc nhở.");
+        }
+
+        const deadline = conference.deadline ? ` Hạn nộp: ${conference.deadline}.` : "";
+        notify(
+            group.memberEmails,
+            `Nhắc nhở: ${group.name}`,
+            `${note.trim() || `${conference.advisor.name} nhắc nhóm hoàn thiện và gửi bài.`}${deadline}`,
+            `/conferences/${conference.id}`
+        );
+        persist();
+        return { notified: group.memberEmails.length };
     },
 
     deleteConference(conferenceId: string, user: IUser) {
@@ -367,15 +657,24 @@ export const conferenceStore = {
                 ...paper.comments.flatMap((comment) => comment.attachments.map((attachment) => attachment.id)),
             ]);
         state.conferences = state.conferences.filter((item) => item.id !== conferenceId);
+        state.groups = state.groups.filter((group) => group.conferenceId !== conferenceId);
         state.papers = state.papers.filter((paper) => paper.conferenceId !== conferenceId);
         persist();
         return { removedFileIds };
     },
 
+    /** A paper belongs to its author's group, and so to every member of it. */
     createPaper(conferenceId: string, input: CreatePaperInput, user: IUser): Paper {
-        const { conference } = requireConference(conferenceId, user);
+        const { conference, role } = requireConference(conferenceId, user);
         const state = load();
 
+        if (role !== "student") {
+            throw forbidden("Chỉ sinh viên trong nhóm mới thêm được bài.");
+        }
+        const group = groupOfMember(conferenceId, user.email);
+        if (!group) {
+            throw new Error("Bạn chưa thuộc nhóm nào. Mở link mời nhóm thầy/cô gửi, hoặc nhờ bạn cùng nhóm thêm bạn vào.");
+        }
         if (!input.projectId) {
             throw new Error("Hãy chọn project chứa bài viết.");
         }
@@ -383,19 +682,15 @@ export const conferenceStore = {
             throw new Error("Project này đã được gắn vào một bài khác.");
         }
 
-        const allowed = new Set(conference.memberEmails);
-        const self = normalizeEmail(user.email);
-        const members = uniqueEmails([self, ...input.memberEmails]).filter(
-            (email) => email === self || allowed.has(email)
-        );
         const now = new Date().toISOString();
         const paper: Paper = {
             id: uid(),
             conferenceId,
+            groupId: group.id,
             projectId: input.projectId,
             title: input.title.trim() || "Bài chưa đặt tên",
-            groupName: input.groupName.trim() || `Nhóm ${toPerson(user).name}`,
-            memberEmails: members,
+            groupName: group.name,
+            memberEmails: [...group.memberEmails],
             status: "draft",
             versions: [],
             comments: [],
@@ -407,8 +702,84 @@ export const conferenceStore = {
         pushEvent(paper, "created", user);
 
         state.papers.push(paper);
+        notify(
+            group.memberEmails.filter((email) => email !== normalizeEmail(user.email)),
+            `${group.name} có bài mới`,
+            `${toPerson(user).name} thêm “${paper.title}” vào ${conference.name}.`,
+            `/conferences/${conference.id}`
+        );
         persist();
         return paper;
+    },
+
+    /** The group renames its paper; members are managed on the group. */
+    updatePaper(paperId: string, input: UpdatePaperInput, user: IUser): Paper {
+        const { paper, role } = requirePaper(paperId, user);
+        if (role !== "student") {
+            throw forbidden("Chỉ nhóm tác giả mới sửa được thông tin bài.");
+        }
+
+        const title = input.title.trim();
+        if (!title) {
+            throw new Error("Tên bài không được để trống.");
+        }
+        paper.title = title;
+        paper.updatedAt = new Date().toISOString();
+        persist();
+        return paper;
+    },
+
+    /**
+     * Takes a paper out of the conference; its LaTeX project is untouched. The
+     * group may do this until the paper is approved, the advisor at any time.
+     */
+    removePaper(paperId: string, user: IUser) {
+        const { conference, paper, role } = requirePaper(paperId, user);
+        if (role === "student" && (paper.status === "approved" || paper.status === "completed")) {
+            throw forbidden("Bài đã được duyệt, chỉ người hướng dẫn mới gỡ được.");
+        }
+
+        const state = load();
+        state.papers = state.papers.filter((item) => item.id !== paperId);
+        const recipients = role === "advisor" ? paper.memberEmails : [conference.advisor.email];
+        notify(
+            recipients,
+            `Bài “${paper.title}” đã bị gỡ`,
+            `${toPerson(user).name} đã gỡ bài khỏi ${conference.name}.`,
+            `/conferences/${conference.id}`
+        );
+        persist();
+
+        return {
+            removedFileIds: [
+                ...paper.versions.map((version) => version.id),
+                ...paper.comments.flatMap((comment) => comment.attachments.map((attachment) => attachment.id)),
+            ],
+        };
+    },
+
+    /**
+     * Which of the caller's projects are papers, and where: lets the project
+     * list name the conference and warn before a delete takes the paper with it.
+     */
+    listPaperLinks(user: IUser): PaperLink[] {
+        const { conferences, papers } = load();
+        return papers.flatMap((paper) => {
+            const conference = conferences.find((item) => item.id === paper.conferenceId);
+            const role = conference ? roleIn(conference, user) : null;
+            if (!conference || !role || !canSeePaper(paper, role, user)) {
+                return [];
+            }
+            return [{
+                projectId: paper.projectId,
+                paperId: paper.id,
+                paperTitle: paper.title,
+                status: paper.status,
+                conferenceId: conference.id,
+                conferenceName: conference.name,
+                groupName: paper.groupName,
+            }];
+        });
     },
 
     getPaper(paperId: string, user: IUser) {
@@ -494,8 +865,8 @@ export const conferenceStore = {
         if (images.length > MAX_COMMENT_IMAGES) {
             throw new Error(`Mỗi góp ý đính kèm tối đa ${MAX_COMMENT_IMAGES} ảnh.`);
         }
-        if (images.some((image) => !image.mimeType.startsWith("image/"))) {
-            throw new Error("Chỉ đính kèm được file ảnh.");
+        if (images.some((image) => !COMMENT_IMAGE_TYPES.includes(image.mimeType))) {
+            throw new Error("Chỉ đính kèm được ảnh PNG, JPEG, GIF hoặc WebP.");
         }
         if (images.some((image) => image.size > MAX_COMMENT_IMAGE_BYTES)) {
             throw new Error(`Mỗi ảnh tối đa ${MAX_COMMENT_IMAGE_BYTES / 1024 / 1024}MB.`);

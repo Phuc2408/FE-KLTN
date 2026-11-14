@@ -23,7 +23,7 @@ import { usePaperReview } from '../hooks/usePaperReview';
 import type { Paper, PaperEventType, ReviewDecision } from '../types/conference.type';
 import { approvedVersion, conferenceErrorMessage, formatDateTime, latestVersion } from '../utils/paper';
 import { CommentList } from './CommentList';
-import { ConferenceHeader } from './ConferenceHeader';
+import { BACK_TO_CONFERENCES, ConferenceHeader, ConferencePage } from './ConferenceHeader';
 import { textareaClass } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
 
@@ -58,24 +58,22 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
 
     if (review.loading) {
         return (
-            <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader />
+            <ConferencePage back={BACK_TO_CONFERENCES}>
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
                     <span className="sr-only">Đang tải bài</span>
                 </div>
-            </div>
+            </ConferencePage>
         );
     }
 
     if (!conference || !paper || !role) {
         return (
-            <div className="min-h-dvh bg-canvas">
-                <ConferenceHeader />
+            <ConferencePage back={BACK_TO_CONFERENCES}>
                 <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
                     <StatusMessage type="error" text={review.error ?? 'Không tìm thấy bài.'} />
                 </main>
-            </div>
+            </ConferencePage>
         );
     }
 
@@ -85,16 +83,19 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
     const versionComments = paper.comments.filter((comment) => comment.versionId === versionId);
 
     return (
-        <div className="flex h-dvh flex-col bg-canvas">
+        // On wide screens the PDF and the comments fit the screen and scroll on their own,
+        // so the page never grows a scrollbar beside the header. Stacked on a narrow
+        // screen they need the page to scroll.
+        <div className="flex h-dvh flex-col bg-canvas lg:overflow-hidden">
             <ConferenceHeader
-                crumbs={[{ label: conference.name, href: `/conferences/${conference.id}` }, { label: paper.title }]}
+                back={{ href: `/conferences/${conference.id}`, label: 'Quay lại hội nghị' }}
             />
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-3 sm:px-8">
                 <div className="min-w-0">
                     <h1 className="truncate text-base font-bold text-ink">{paper.title}</h1>
                     <p className="truncate text-[12.5px] text-ink-muted">
-                        {paper.groupName} · {paper.memberEmails.join(', ')}
+                        {conference.name} · {paper.groupName} · {paper.memberEmails.join(', ')}
                     </p>
                 </div>
                 <PaperStatusBadge status={paper.status} />

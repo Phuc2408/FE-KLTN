@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { MAX_COMMENT_IMAGE_BYTES, MAX_COMMENT_IMAGES } from '../types/conference.type';
+import { COMMENT_IMAGE_TYPES, MAX_COMMENT_IMAGE_BYTES, MAX_COMMENT_IMAGES } from '../types/conference.type';
 
 interface CommentComposerProps {
     onSave: (text: string, images: File[]) => Promise<void>;
@@ -27,8 +27,13 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
     useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
 
     const addImages = (files: File[]) => {
-        const picked = files.filter((file) => file.type.startsWith('image/'));
-        if (picked.length === 0) return;
+        const picked = files.filter((file) => COMMENT_IMAGE_TYPES.includes(file.type));
+        if (picked.length === 0) {
+            if (files.some((file) => file.type.startsWith('image/'))) {
+                setError('Chỉ đính kèm được ảnh PNG, JPEG, GIF hoặc WebP.');
+            }
+            return;
+        }
 
         const tooLarge = picked.find((file) => file.size > MAX_COMMENT_IMAGE_BYTES);
         if (tooLarge) {
@@ -132,7 +137,7 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
             <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={COMMENT_IMAGE_TYPES.join(',')}
                 multiple
                 className="hidden"
                 onChange={(event) => {

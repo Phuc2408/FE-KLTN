@@ -37,11 +37,12 @@ backend repository, `E:\BE-KLTN\contracts`:
 - [Authorization](../BE-KLTN/contracts/authorization.md): project and conference access policies.
 - [Error codes](../BE-KLTN/contracts/error-codes.md): stable backend errors and current mock differences.
 
-The project/file/compile migration is already implemented. Conference APIs still
-await OpenAPI schemas and backend implementation; FTISU-managed profiles now
-supply optional `academicRole`. With `NEXT_PUBLIC_USE_MOCK=false`, the pending-endpoint adapter
-still intercepts `/conferences`, `/papers`, `/notifications`;
-other calls use the gateway. Review/Guideline/Reference call local mocks directly.
+The project/file/compile migration is already implemented, and project-service
+now serves the conference workflow (`/conferences`, `/papers`, `/notifications`),
+whose OpenAPI schemas are still pending. With `NEXT_PUBLIC_USE_MOCK=false`, every
+API call goes to the gateway; with `true`, the browser mock answers them all.
+Review/Guideline/Reference call local mocks directly in both modes.
+FTISU-managed profiles supply optional `academicRole` for the conference workflow.
 
 Compile monitoring follows the same queued/running job until the backend reports
 success, failure or cancellation, or a request fails/the editor unmounts. It has
@@ -167,7 +168,12 @@ accounts are students, including existing sessions. The mock sign-in accepts
 any non-empty password (use `123` for the demo accounts). The student demo
 accounts are `sv1@gm.uit.edu.vn` and `sv2@gm.uit.edu.vn`.
 Students join conferences through an email invitation
-or a join link and cannot create conferences. A stored conference owner ID
+or a join link and cannot create conferences. Once joined, a student without a
+group can create one and automatically becomes its first member. Group members
+can add classmates by email; the advisor sees the group and its membership.
+Conference data still uses browser localStorage, so this visibility is limited
+to accounts in the same browser profile and origin; it does not sync across devices.
+A stored conference owner ID
 alone does not grant advisor powers to a student account.
 
 The FTISU profile mapping assigns `academicRole` from verified LMS roles; the backend must enforce
@@ -221,7 +227,7 @@ Project-scoped AI requires owner/editor rights. The detector does not rewrite te
 
 With `NEXT_PUBLIC_USE_MOCK=true` the AI fixture is labeled as simulated; TXT upload
 is available in the mock, while PDF extraction needs the real backend. Real AI
-requests never use the pending-endpoint mock. Model weights and calibration must
+requests always go to the gateway. Model weights and calibration must
 be provisioned for the AI service before real inference can run.
 
 The opt-in `src/features/ai/services/ai.e2e.test.ts` suite uses a running gateway

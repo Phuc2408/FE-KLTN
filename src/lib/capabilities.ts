@@ -10,5 +10,5 @@ export const SHARING_ENABLED = true;
 /** Research Assistant (AI detection, review, guidelines and references) uses mocked analysis until the backend ships it. */
 export const RESEARCH_ASSISTANT_ENABLED = true;
 
-/** Conference review (advisor feedback on submitted PDFs) runs on the mock until the backend ships it. */
+/** Conference review: advisors comment on and approve the PDFs student groups submit. */
 export const CONFERENCE_REVIEW_ENABLED = true;

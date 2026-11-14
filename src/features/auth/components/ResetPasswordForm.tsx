@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { authService } from "../services/auth.service";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordToggle } from "@/components/ui/PasswordToggle";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 
 export default function ResetPasswordForm({ token }: { token: string }) {
     const [loading, setLoading] = useState(false);
-    const [show, setShow] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
     const [status, setStatus] = useState<{ type: "success" | "error" | null; text: string }>({ type: null, text: "" });
 
     const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -33,23 +35,17 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         }
     };
 
-    const toggle = (
-        <button type="button" onClick={() => setShow((value) => !value)} aria-label={show ? "Hide password" : "Show password"} className="grid size-8 place-items-center text-ink-subtle">
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
-    );
-
     return (
         <div className="rounded-xl border border-line-strong bg-surface p-6 shadow-sm sm:p-8">
             <h1 className="font-display text-2xl font-bold tracking-tight text-ink">Choose a new password</h1>
             <p className="mt-2 text-sm text-ink-muted">Use at least 8 characters and do not reuse an old password.</p>
             <form className="mt-7 space-y-4" onSubmit={submit}>
-                <Input label="New password" name="password" type={show ? "text" : "password"} minLength={8} required icon={Lock} trailing={toggle} />
-                <Input label="Confirm password" name="confirmPassword" type={show ? "text" : "password"} minLength={8} required icon={Lock} />
+                <Input label="New password" name="password" type={showPassword ? "text" : "password"} minLength={8} required icon={Lock} trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />} />
+                <Input label="Confirm password" name="confirmPassword" type={showConfirm ? "text" : "password"} minLength={8} required icon={Lock} trailing={<PasswordToggle fieldName="confirm password" visible={showConfirm} onToggle={() => setShowConfirm((value) => !value)} />} />
                 <StatusMessage type={status.type} text={status.text} />
                 <Button type="submit" size="lg" fullWidth loading={loading}>Update password</Button>
             </form>
-            {status.type === "success" && <Link href="/auth/login" className="mt-5 block text-center text-sm font-semibold text-brand">Continue to sign in</Link>}
+            {status.type === "success" && <Link href="/auth/login" scroll={false} className="mt-5 block text-center text-sm font-semibold text-brand">Continue to sign in</Link>}
         </div>
     );
 }

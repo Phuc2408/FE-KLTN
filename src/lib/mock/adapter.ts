@@ -1,4 +1,4 @@
-import axios, { type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { mockDelay } from "./config";
 import { mockStore } from "./store";
 import { detectAiText } from "./ai";
@@ -104,23 +104,6 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     }
 
     return fail(404, `No mock handler for ${method.toUpperCase()} /${path}`);
-};
-
-/**
- * Endpoints the gateway does not serve yet. Outside mock mode they are still
- * answered by the mock so the demo features keep working; remove an entry once
- * the backend implements it.
- */
-const PENDING_ENDPOINTS = [/^[a-z]+ (conferences|papers|notifications)(\/|$)/];
-
-const networkAdapter = axios.getAdapter(axios.defaults.adapter);
-
-/** Real transport for everything except `PENDING_ENDPOINTS`. */
-export const pendingEndpointAdapter: AxiosAdapter = (config) => {
-    const key = `${(config.method ?? "get").toLowerCase()} ${normalizePath(config)}`;
-    return PENDING_ENDPOINTS.some((pattern) => pattern.test(key))
-        ? mockAdapter(config)
-        : networkAdapter(config);
 };
 
 // ---------------------------------------------------------------- auth
@@ -501,10 +484,7 @@ async function handleAi({ method, path, body, config }: MockContext) {
 
 // ---------------------------------------------------------- conferences
 
-/**
- * Conferences are served by the mock even against the real gateway, so the
- * caller is whoever the app is signed in as, not the mock identity.
- */
+/** Whoever the app is signed in as, falling back on the mock identity. */
 const conferenceUser = () => useAuthStore.getState().user ?? getMockUser();
 
 const readSettings = (body: Record<string, unknown>) => ({
@@ -519,6 +499,7 @@ const readSettings = (body: Record<string, unknown>) => ({
 });
 
 async function handleConferences({ method, segments, body, config }: MockContext) {
+    conferenceStore.reload();
     const user = conferenceUser();
     const [root, id, sub, subId, leaf] = segments;
 
@@ -574,16 +555,41 @@ async function handleConferences({ method, segments, body, config }: MockContext
                 config,
                 conferenceStore.createPaper(
                     id,
-                    {
-                        projectId: String(body.projectId ?? ""),
-                        title: String(body.title ?? ""),
-                        groupName: String(body.groupName ?? ""),
-                        memberEmails: Array.isArray(body.memberEmails) ? body.memberEmails.map(String) : [],
-                    },
+                    { projectId: String(body.projectId ?? ""), title: String(body.title ?? "") },
                     user
                 ),
                 201
             );
+        }
+
+        // Groups: /conferences/:conferenceId/groups[/:groupId[/invite-code|members[/:email]|remind]]
+        if (id && sub === "groups") {
+            if (method === "post" && !subId) {
+                return ok(config, conferenceStore.createGroup(id, String(body.name ?? ""), user), 201);
+            }
+            if (!subId) {
+                return null;
+            }
+            if (method === "patch" && !leaf) {
+                return ok(config, conferenceStore.renameGroup(subId, String(body.name ?? ""), user));
+            }
+            if (method === "delete" && !leaf) {
+                conferenceStore.deleteGroup(subId, user);
+                return ok(config, {});
+            }
+            if (method === "post" && leaf === "invite-code") {
+                return ok(config, conferenceStore.regenerateGroupInvite(subId, user));
+            }
+            if (method === "post" && leaf === "members") {
+                const emails = Array.isArray(body.emails) ? body.emails.map(String) : [];
+                return ok(config, conferenceStore.addGroupMembers(subId, emails, user));
+            }
+            if (method === "delete" && leaf === "members" && segments[5]) {
+                return ok(config, conferenceStore.removeGroupMember(subId, decodeURIComponent(segments[5]), user));
+            }
+            if (method === "post" && leaf === "remind") {
+                return ok(config, conferenceStore.remindGroup(subId, String(body.note ?? ""), user));
+            }
         }
         return null;
     }
@@ -592,12 +598,26 @@ async function handleConferences({ method, segments, body, config }: MockContext
         return null;
     }
 
+    // GET /papers/links — the caller's projects that are papers
+    if (method === "get" && id === "links" && !sub) {
+        return ok(config, { links: conferenceStore.listPaperLinks(user) });
+    }
     // GET /papers/by-project/:projectId
     if (method === "get" && id === "by-project" && sub) {
         return ok(config, conferenceStore.getPaperByProject(sub, user));
     }
     if (method === "get" && !sub) {
         return ok(config, conferenceStore.getPaper(id, user));
+    }
+    // PATCH /papers/:paperId  { title }
+    if (method === "patch" && !sub) {
+        return ok(config, conferenceStore.updatePaper(id, { title: String(body.title ?? "") }, user));
+    }
+    // DELETE /papers/:paperId — the project itself is kept
+    if (method === "delete" && !sub) {
+        const { removedFileIds } = conferenceStore.removePaper(id, user);
+        await fileVault.remove(removedFileIds);
+        return ok(config, {});
     }
 
     // POST /papers/:paperId/versions  (multipart: pdf, note)

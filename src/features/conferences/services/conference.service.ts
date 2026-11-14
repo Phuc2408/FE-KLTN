@@ -1,6 +1,7 @@
 import { clientApi } from "@/lib/api-instance";
 import type {
     Conference,
+    ConferenceGroup,
     ConferenceInvite,
     ConferenceSettingsInput,
     ConferenceDetailRes,
@@ -12,17 +13,18 @@ import type {
     PaperByProjectRes,
     PaperComment,
     PaperDetailRes,
+    PaperLinkListRes,
     NotificationListRes,
     ReviewDecision,
+    UpdatePaperInput,
 } from "../types/conference.type";
 
 /**
  * Contract for the conference review workflow.
  *
- * None of these endpoints exist on the gateway yet: `/conferences`, `/papers`
- * and `/notifications` are listed in `PENDING_ENDPOINTS` (lib/mock/adapter.ts),
- * so the mock answers them even when the rest of the app talks to the real
- * backend. The backend should also e-mail what it now only notifies in-app.
+ * Served by project-service through the gateway (`/conferences`, `/papers`,
+ * `/notifications`), and by `lib/mock/conference-store.ts` in mock mode.
+ * Notifications are in-app only: the backend sends no e-mail yet.
  */
 export const conferenceService = {
     list: () => clientApi.get<void, ConferenceListRes>("/conferences"),
@@ -54,6 +56,49 @@ export const conferenceService = {
         clientApi.post<CreatePaperInput, Paper>(`/conferences/${conferenceId}/papers`, input),
 
     getPaper: (paperId: string) => clientApi.get<void, PaperDetailRes>(`/papers/${paperId}`),
+
+    /** The caller's projects that are papers in a conference. */
+    listPaperLinks: () => clientApi.get<void, PaperLinkListRes>(`/papers/links`),
+
+    updatePaper: (paperId: string, input: UpdatePaperInput) =>
+        clientApi.patch<UpdatePaperInput, Paper>(`/papers/${paperId}`, input),
+
+    /** Takes the paper out of its conference; the LaTeX project is kept. */
+    removePaper: (paperId: string) => clientApi.delete<void, Record<string, never>>(`/papers/${paperId}`),
+
+    // ---------------------------------------------------------------- groups
+
+    createGroup: (conferenceId: string, name: string) =>
+        clientApi.post<{ name: string }, ConferenceGroup>(`/conferences/${conferenceId}/groups`, { name }),
+
+    renameGroup: (conferenceId: string, groupId: string, name: string) =>
+        clientApi.patch<{ name: string }, ConferenceGroup>(`/conferences/${conferenceId}/groups/${groupId}`, { name }),
+
+    /** Refused while the group still has papers. */
+    deleteGroup: (conferenceId: string, groupId: string) =>
+        clientApi.delete<void, Record<string, never>>(`/conferences/${conferenceId}/groups/${groupId}`),
+
+    regenerateGroupInvite: (conferenceId: string, groupId: string) =>
+        clientApi.post<void, ConferenceGroup>(`/conferences/${conferenceId}/groups/${groupId}/invite-code`),
+
+    /** Adds conference students who are in no group yet. */
+    addGroupMembers: (conferenceId: string, groupId: string, emails: string[]) =>
+        clientApi.post<{ emails: string[] }, ConferenceGroup>(
+            `/conferences/${conferenceId}/groups/${groupId}/members`,
+            { emails }
+        ),
+
+    /** The advisor removes anyone; a student only themselves, to leave. */
+    removeGroupMember: (conferenceId: string, groupId: string, email: string) =>
+        clientApi.delete<void, ConferenceGroup>(
+            `/conferences/${conferenceId}/groups/${groupId}/members/${encodeURIComponent(email)}`
+        ),
+
+    remindGroup: (conferenceId: string, groupId: string, note = "") =>
+        clientApi.post<{ note: string }, { notified: number }>(
+            `/conferences/${conferenceId}/groups/${groupId}/remind`,
+            { note }
+        ),
 
     getPaperByProject: (projectId: string) =>
         clientApi.get<void, PaperByProjectRes>(`/papers/by-project/${projectId}`),

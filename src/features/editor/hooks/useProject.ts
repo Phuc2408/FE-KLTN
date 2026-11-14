@@ -9,7 +9,14 @@ export function useProject(projectId: string) {
     const [mainFile, setMainFile] = useState<FileContentResponse | null>(null);
     const [mainNodeId, setMainNodeId] = useState<string | null>(null);
     const [currentUserRole, setCurrentUserRole] = useState<ProjectRole>('owner');
-    const [loading, setLoading] = useState(true);
+    /**
+     * Loading covers only the first load of a project. A refresh after an upload,
+     * rename or delete updates the data in place: showing the loading screen again
+     * would unmount the text editor, dropping its undo history and cursor, and any
+     * edit in flight such as a figure about to be inserted for a dropped image.
+     */
+    const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
+    const loading = loadedProjectId !== projectId;
     const [error, setError] = useState<string | null>(null);
 
     const loadProject = useCallback(async () => {
@@ -18,7 +25,6 @@ export function useProject(projectId: string) {
         }
 
         try {
-            setLoading(true);
             setError(null);
 
             // 🔥 Load project + tree song song
@@ -57,7 +63,7 @@ export function useProject(projectId: string) {
             setError('Failed to load project');
             return undefined;
         } finally {
-            setLoading(false);
+            setLoadedProjectId(projectId);
         }
     }, [projectId]);
 

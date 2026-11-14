@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { isMockEnabled } from "./mock/config";
-import { mockAdapter, pendingEndpointAdapter } from "./mock/adapter";
+import { mockAdapter } from "./mock/adapter";
 
 interface ApiConfig {
     baseURL: string;
@@ -23,7 +23,8 @@ export function createApi({
         baseURL,
         timeout: 20000,
         withCredentials: true,
-        adapter: isMockEnabled() ? mockAdapter : pendingEndpointAdapter,
+        // Every endpoint the app calls is live; mock mode answers them all in-browser.
+        adapter: isMockEnabled() ? mockAdapter : axios.getAdapter(axios.defaults.adapter),
     });
 
     api.interceptors.request.use((config: InternalAxiosRequestConfig) => {

@@ -15,6 +15,13 @@ export const conferenceErrorMessage = (error: unknown, fallback = 'Không thực
           ? String((error as { message: unknown }).message)
           : fallback;
 
+export const deleteConferenceConfirmation = (name: string) => ({
+    title: 'Xoá hội nghị?',
+    subject: name,
+    description: 'Toàn bộ bài và góp ý của hội nghị này cũng sẽ bị xoá. Thao tác này không hoàn tác được.',
+    confirmLabel: 'Xoá hội nghị',
+});
+
 /** Reading order — page, then top to bottom — which also numbers the pins. */
 export const orderComments = (comments: PaperComment[]) =>
     [...comments].sort((first, second) => first.page - second.page || first.y - second.y);

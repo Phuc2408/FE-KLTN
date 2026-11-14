@@ -63,7 +63,7 @@ export default function ForgotPasswordForm() {
                     Open development reset link
                 </Link>
             )}
-            <Link href="/auth/login" className="mt-6 flex items-center justify-center gap-2 text-sm font-medium text-brand">
+            <Link href="/auth/login" scroll={false} className="mt-6 flex items-center justify-center gap-2 text-sm font-medium text-brand">
                 <ArrowLeft className="size-4" aria-hidden /> Back to sign in
             </Link>
         </div>

@@ -2,11 +2,14 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { clientApi } from '@/lib/api-instance';
-import { getRefreshToken } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { IUserProfileRes } from '@/types/user.type';
-import { authService } from '@/features/auth/services/auth.service';
+import { useSignOut } from '@/features/auth/hooks/useSignOut';
+import { conferenceService } from '@/features/conferences/services/conference.service';
+import type { PaperLink } from '@/features/conferences/types/conference.type';
+import { conferenceErrorMessage } from '@/features/conferences/utils/paper';
 import { projectService } from '../services/project.service';
 import { IProject, ProjectStatus, ProjectView } from '../types/project.type';
 
@@ -18,9 +21,27 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
     const creationLock = useRef(false);
     const [creating, setCreating] = useState(false);
     const [creationStatus, setCreationStatus] = useState<string | null>(null);
+    const { confirm, confirmDialog } = useConfirmDialog();
 
     const router = useRouter();
-    const { setLogout, setUser } = useAuthStore();
+    const { user, setUser } = useAuthStore();
+    /** Projects that are papers in a conference, by project id. */
+    const [paperLinks, setPaperLinks] = useState<Map<string, PaperLink>>(() => new Map());
+    const userEmail = user?.email;
+
+    // Conferences answer as whoever is signed in, so wait for the profile.
+    useEffect(() => {
+        if (!userEmail) return;
+        let isActive = true;
+        conferenceService.listPaperLinks()
+            .then(({ links }) => {
+                if (isActive) setPaperLinks(new Map(links.map((link) => [link.projectId, link])));
+            })
+            .catch(() => {
+                // Without conferences the list still works, just without their names.
+            });
+        return () => { isActive = false; };
+    }, [userEmail]);
 
     const fetchProjects = useCallback(async () => {
         const requestId = ++requestIdRef.current;
@@ -107,10 +128,62 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         }
     };
 
+    /**
+     * A project that is a conference paper takes the paper with it, so the user
+     * is told first. An approved paper is the advisor's to withdraw, so its
+     * project is kept until then.
+     */
+    const removeConferencePaper = async (id: string, permanent: boolean) => {
+        const link = paperLinks.get(id);
+        if (!link) {
+            return true;
+        }
+        const project = projects.find((item) => item.id === id);
+        if (link.status === 'approved' || link.status === 'completed') {
+            setError(`“${project?.title ?? link.paperTitle}” là bài đã được duyệt ở ${link.conferenceName} nên chưa xoá được. Nhờ thầy/cô gỡ bài khỏi hội nghị trước.`);
+            return false;
+        }
+
+        const confirmed = await confirm({
+            title: permanent ? 'Xoá vĩnh viễn dự án và bài ở hội nghị?' : 'Xoá dự án và bài ở hội nghị?',
+            subject: project?.title,
+            description: `Dự án này là bài “${link.paperTitle}” của ${link.groupName} ở hội nghị ${link.conferenceName}. `
+                + 'Xoá dự án sẽ gỡ luôn bài khỏi hội nghị: các bản PDF đã gửi, góp ý và lịch sử duyệt sẽ mất, kể cả khi khôi phục dự án sau này.'
+                + (permanent ? ' Thao tác này không hoàn tác được.' : ''),
+            confirmLabel: 'Xoá cả bài',
+        });
+        if (!confirmed) {
+            return false;
+        }
+
+        try {
+            await conferenceService.removePaper(link.paperId);
+        } catch (err) {
+            setError(conferenceErrorMessage(err, 'Không gỡ được bài khỏi hội nghị nên dự án được giữ nguyên.'));
+            return false;
+        }
+        setPaperLinks((current) => {
+            const next = new Map(current);
+            next.delete(id);
+            return next;
+        });
+        return true;
+    };
+
     const handleDeleteProject = async (id: string) => {
         const project = projects.find((item) => item.id === id);
-        if (!window.confirm(`Xoá dự án "${project?.title ?? ''}"? Thao tác này không hoàn tác được.`)) {
-            return;
+        if (paperLinks.has(id)) {
+            if (!(await removeConferencePaper(id, true))) return;
+        } else {
+            const confirmed = await confirm({
+                title: 'Xoá vĩnh viễn dự án?',
+                subject: project?.title,
+                description: 'Dự án và toàn bộ tệp bên trong sẽ bị xoá. Thao tác này không hoàn tác được.',
+                confirmLabel: 'Xoá vĩnh viễn',
+            });
+            if (!confirmed) {
+                return;
+            }
         }
 
         const snapshot = projects;
@@ -165,17 +238,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         }
     };
 
-    const handleSignOut = async () => {
-        const refreshToken = getRefreshToken();
-        try {
-            await authService.logout(refreshToken ?? undefined);
-        } catch (error) {
-            console.error('Logout request failed:', error);
-        } finally {
-            setLogout();
-            router.push("/auth/login");
-        }
-    };
+    const handleSignOut = useSignOut();
 
     return {
         projects,
@@ -183,6 +246,8 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         error,
         creating,
         creationStatus,
+        confirmDialog,
+        paperLinks,
         refetch: fetchProjects,
         handleCreateProject,
         handleImportProject,
@@ -190,7 +255,11 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         handleRenameProject,
         handleCloneProject,
         handleArchiveProject: (id: string) => handleSetProjectStatus(id, 'archived'),
-        handleTrashProject: (id: string) => handleSetProjectStatus(id, 'trashed'),
+        handleTrashProject: async (id: string) => {
+            if (await removeConferencePaper(id, false)) {
+                await handleSetProjectStatus(id, 'trashed');
+            }
+        },
         handleRestoreProject: (id: string) => handleSetProjectStatus(id, 'active'),
         handleSignOut,
     };

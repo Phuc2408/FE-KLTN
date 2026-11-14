@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarClock, GraduationCap, Loader2, UserRound } from 'lucide-react';
+import { CalendarClock, GraduationCap, Loader2, UserRound, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -67,6 +67,11 @@ export default function ConferenceJoinPage({ code }: { code: string }) {
                 ) : invite ? (
                     <div className="text-center">
                         <h3 className="font-display text-2xl font-bold text-ink">{invite.name}</h3>
+                        {invite.groupName && (
+                            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-soft-ink">
+                                <Users className="size-4" aria-hidden /> Vào nhóm: {invite.groupName}
+                            </p>
+                        )}
                         <div className="mt-3 flex flex-col items-center gap-1 text-[13px] text-ink-muted">
                             <span className="inline-flex items-center gap-1.5">
                                 <UserRound className="size-4" aria-hidden /> Hướng dẫn: {invite.advisorName}
