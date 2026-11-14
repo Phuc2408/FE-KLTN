@@ -1,0 +1,25 @@
+import axios from 'axios';
+import { isMockEnabled } from '@/lib/mock/config';
+
+export interface AuthConfiguration {
+    provider: 'local' | 'ftisu';
+    local_client_id: string;
+    uit_email_enabled: boolean;
+}
+let configuration: Promise<AuthConfiguration> | undefined;
+
+/** Public configuration only; confidential client secrets never enter the FE. */
+export function getAuthConfiguration(): Promise<AuthConfiguration> {
+    if (isMockEnabled()) return Promise.resolve({ provider: 'local', local_client_id: 'aio-local', uit_email_enabled: false });
+    configuration ??= axios.get<AuthConfiguration>(
+        `${(process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '')}/auth/config`,
+        { timeout: 20000, withCredentials: true },
+    ).then(response => {
+        const value = response.data;
+        if (!['local', 'ftisu'].includes(value.provider) || !value.local_client_id) {
+            throw new Error('Cấu hình đăng nhập chưa hợp lệ.');
+        }
+        return value;
+    }).catch(error => { configuration = undefined; throw error; });
+    return configuration;
+}

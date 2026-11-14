@@ -12,6 +12,7 @@ import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { IUserProfileRes } from "@/types/user.type";
 import { FtisuAccountPanel } from '@/features/auth/components/FtisuAccountPanel';
+import { LocalAccountPanel } from '@/features/auth/components/LocalAccountPanel';
 
 export default function ProfilePage() {
     const { user, setUser } = useAuthStore();
@@ -74,7 +75,7 @@ export default function ProfilePage() {
 
                     <aside className="h-fit rounded-xl border border-line-strong bg-surface p-5 shadow-sm">
                         <div className="grid size-11 place-items-center rounded-full bg-brand-soft font-bold text-brand">{user?.first_name?.[0]}{user?.last_name?.[0]}</div>
-                        <p className="mt-3 font-semibold text-ink">{[user?.first_name, user?.last_name].filter(Boolean).join(" ")}</p>
+                        <p className="mt-3 font-semibold text-ink">{user?.full_name || [user?.first_name, user?.last_name].filter(Boolean).join(" ")}</p>
                         <p className="mt-1 break-all text-sm text-ink-muted">{user?.email}</p>
                         <div className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted">
                             <ShieldCheck className="size-4 text-brand" /> {ACCOUNT_ROLE_LABELS[user?.role ?? "user"]}
@@ -82,6 +83,7 @@ export default function ProfilePage() {
                     </aside>
                 </div>
                 {user?.authProvider === 'ftisu' && <FtisuAccountPanel roles={user.ftisuRoles || []} />}
+                {user && user.authProvider !== 'ftisu' && <LocalAccountPanel email={user.email} />}
             </main>
         </div>
     );

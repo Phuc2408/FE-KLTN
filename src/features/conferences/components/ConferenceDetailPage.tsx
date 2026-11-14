@@ -159,10 +159,6 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         try {
             const blob = await conferenceService.getVersionPdf(paper.id, version.id);
             saveBlob(blob, finalFileName(conference.name, paper, version.number));
-            if (paper.status === 'approved') {
-                const completed = await conferenceService.completePaper(paper.id);
-                setPapers((current) => current.map((item) => (item.id === completed.id ? completed : item)));
-            }
         } catch (downloadError) {
             fail(downloadError, 'Không tải được bản final.');
         } finally {
@@ -190,6 +186,9 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     const paperActions = (paper: Paper): PaperAction[] => {
         if (role === 'advisor') {
+            return [];
+        }
+        if (role === 'admin') {
             return [{ label: 'Gỡ bài khỏi hội nghị', icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
         }
         const approved = paper.status === 'approved' || paper.status === 'completed';
@@ -201,7 +200,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 icon: Trash2,
                 tone: 'danger',
                 onSelect: () => void removePaper(paper),
-                disabledReason: approved ? 'Bài đã được duyệt, chỉ người hướng dẫn mới gỡ được.' : undefined,
+                disabledReason: approved ? 'Bài đã được duyệt, chỉ Admin mới gỡ được.' : undefined,
             },
         ];
     };
@@ -324,7 +323,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         );
     }
 
-    const isAdvisor = role === 'advisor';
+    const isAdvisor = role !== 'student';
+    const canManage = user?.role === 'admin';
     const deadline = formatDeadline(conference.deadline);
     const myGroup = isAdvisor ? null : groups.find((group) => group.memberEmails.includes(selfEmail)) ?? null;
 
@@ -348,7 +348,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                             : 'bg-surface-muted text-ink-muted border-line'
                                     )}
                                 >
-                                    {isAdvisor ? 'Bạn hướng dẫn' : 'Tác giả'}
+                                    {canManage ? 'Quản trị hội nghị' : isAdvisor ? 'Giảng viên review' : 'Tác giả'}
                                 </span>
                             </div>
 
@@ -365,7 +365,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
                                     <UserRound className="size-4 text-ink-subtle" aria-hidden />
-                                    Hướng dẫn: <strong className="font-semibold text-ink">{conference.advisor.name}</strong>
+                                    Giảng viên: <strong className="font-semibold text-ink">{conference.reviewers.map(reviewer => reviewer.name || reviewer.email).join(', ') || 'Chưa phân công'}</strong>
                                 </span>
                                 {conference.website && (
                                     <a
@@ -386,7 +386,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                             )}
                         </div>
 
-                        {isAdvisor && (
+                        {canManage && (
                             <div className="flex shrink-0 items-center gap-2">
                                 {groups.length > 0 && (
                                     <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
@@ -472,15 +472,16 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                     onDelete={() => void deleteGroup(group)}
                                     onRemoveMember={(email) => void removeMember(group, email)}
                                     table={table}
+                                    canManage={canManage}
                                 />
                             )}
-                            onCreateGroup={() => setGroupDialog({ kind: 'create' })}
+                            onCreateGroup={canManage ? () => setGroupDialog({ kind: 'create' }) : undefined}
                         />
-                        <MembersPanel
+                        {canManage && <MembersPanel
                             conference={conference}
                             ungroupedEmails={ungroupedEmails}
                             onChange={() => void load()}
-                        />
+                        />}
                     </div>
                 ) : myGroup ? (
                     <div className="mt-8">
@@ -502,12 +503,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         </div>
                         <p className="mt-4 text-base font-bold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Tạo nhóm của bạn rồi thêm thành viên bằng email, hoặc tham gia qua link mời nhóm.
+                            Nhờ Admin phân nhóm hoặc tham gia qua link mời nhóm do Admin cung cấp.
                         </p>
-                        <Button className="mt-5 shadow-xs" onClick={() => setGroupDialog({ kind: 'create' })}>
-                            <Users className="size-4" aria-hidden />
-                            Tạo nhóm
-                        </Button>
                     </section>
                 )}
             </main>
@@ -621,7 +618,7 @@ function AdvisorGroups({
     expanded: Set<string>;
     onExpandedChange: (expanded: Set<string>) => void;
     renderGroup: (group: ConferenceGroup, papers: Paper[], isOpen: boolean, toggle: () => void) => React.ReactNode;
-    onCreateGroup: () => void;
+    onCreateGroup?: () => void;
 }) {
     const term = normalizeForSearch(query);
     const narrowing = filter !== 'all' || term.length > 0;
@@ -708,12 +705,12 @@ function AdvisorGroups({
                         </div>
                         <p className="mt-4 text-base font-bold text-ink">Chưa có nhóm nào</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Tạo nhóm rồi gửi link mời của từng nhóm cho sinh viên: mở link là vào hội nghị và vào luôn nhóm.
+                            Admin tạo nhóm và gửi link mời cho sinh viên tham gia.
                         </p>
-                        <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
+                        {onCreateGroup && <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
                             <Users className="size-4" aria-hidden />
                             Tạo nhóm
-                        </Button>
+                        </Button>}
                     </div>
                 ) : shown.length === 0 ? (
                     <p className="rounded-2xl border border-slate-200 bg-surface px-6 py-10 text-center text-[13px] text-ink-muted shadow-2xs">
@@ -996,6 +993,7 @@ function AddPaperDialog({
                             ))}
                         </select>
                         {projects?.length === 0 && <span className="text-xs text-ink-subtle">Không còn project nào để gắn.</span>}
+                        <span className="text-xs text-ink-muted">Mỗi hội nghị dùng project riêng. Muốn dùng nội dung từ hội nghị khác, hãy tạo bản sao hoặc chép sang project mới trước khi gắn.</span>
                     </label>
                 )}
 

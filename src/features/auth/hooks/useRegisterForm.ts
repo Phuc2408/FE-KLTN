@@ -15,10 +15,12 @@ const getErrorMessage = (error: unknown) => {
 /** `next` survives registration so an invite link still lands after signing in. */
 export const useRegisterForm = (next: string | null = null) => {
     const [form, setForm] = useState({
-        firstName: "",
-        lastName: "",
-        email: "",
+        full_name: "",
+        student_code: "",
+        email_kind: "PERSONAL" as 'UIT' | 'PERSONAL',
+        personal_email: "",
         password: "",
+        confirm_password: "",
     });
     const [loading, setLoading] = useState(false);
     const [statusMsg, setStatusMsg] = useState<{ text: string; type: "success" | "error" | null }>({
@@ -26,7 +28,7 @@ export const useRegisterForm = (next: string | null = null) => {
     });
     const router = useRouter();
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setForm(prev => ({ ...prev, [name]: value }));
     };
@@ -37,14 +39,18 @@ export const useRegisterForm = (next: string | null = null) => {
         setStatusMsg({ text: "", type: null });
 
         try {
-            const payload: IRegisterRequest = {
-                fullName: `${form.firstName} ${form.lastName}`.trim(),
-                email: form.email,
+            if (form.password !== form.confirm_password) throw new Error('Mật khẩu xác nhận không khớp.');
+            const payload: Omit<IRegisterRequest, 'client_id'> = {
+                full_name: form.full_name.trim(),
+                student_code: form.student_code.trim(),
+                email_kind: form.email_kind,
+                ...(form.email_kind === 'PERSONAL' ? { personal_email: form.personal_email } : {}),
                 password: form.password,
+                confirm_password: form.confirm_password,
             };
 
             const res = await authService.register(payload);
-            setStatusMsg({ text: res.message || "Register successful!", type: "success" });
+            setStatusMsg({ text: res.data.message || "Register successful!", type: "success" });
 
             setTimeout(() => router.push(withNext("/auth/login", next)), 1500);
         } catch (error: unknown) {

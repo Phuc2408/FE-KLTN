@@ -75,7 +75,6 @@ describe('ConferenceListPage create button', () => {
 
     it.each([
         ['an admin', account({ role: 'admin' })],
-        ['an advisor', account({ academicRole: 'advisor' })],
     ])('shows %s one create button when there are no conferences', async (_, user) => {
         await renderPage(user);
 
@@ -90,7 +89,7 @@ describe('ConferenceListPage create button', () => {
         expect(container.querySelector('header')?.textContent).not.toContain('Hội nghị');
         expect(container.querySelector('main')?.textContent).not.toContain('FTISU Research Lab');
         expect(createButtons()).toHaveLength(0);
-        expect(container.textContent).toContain('Bạn cần được giảng viên mời');
+        expect(container.textContent).toContain('Admin');
     });
 
     it('does not show the invitation note to someone who can create', async () => {
@@ -111,6 +110,8 @@ describe('ConferenceListPage search and pagination', () => {
             description: '',
             deadline: null,
             advisor: { id: 'a', name: advisorName, email: 'a@example.com' },
+            createdBy: { id: 'admin', name: 'Admin', email: 'admin@example.com' },
+            reviewers: [{ accountId: 'a', name: advisorName, email: 'a@example.com' }],
             memberEmails: [],
             paperCount: 0,
             pendingCount: 0,
@@ -230,7 +231,7 @@ describe('ConferenceListPage search and pagination', () => {
 
     describe('edit and delete', () => {
         const advised = (index: number, name = `Hội nghị ${index}`) =>
-            ({ ...conference(index, name), currentUserRole: 'advisor', paperCount: 7 }) as ConferenceSummary;
+            ({ ...conference(index, name), currentUserRole: 'admin', paperCount: 7 }) as ConferenceSummary;
 
         const action = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
         const click = (button: HTMLElement | null) => act(async () => button?.click());

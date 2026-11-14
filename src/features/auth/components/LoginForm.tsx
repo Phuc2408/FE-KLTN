@@ -11,8 +11,9 @@ import { authService } from "../services/auth.service";
 import { useNextPath, withNext } from "../hooks/useNextPath";
 import { clientApi } from "@/lib/api-instance";
 import type { IUserProfileRes } from "@/types/user.type";
-import { safeInternalPath, storeSession } from "@/lib/auth/session";
+import { safeInternalPath, markLocalSession } from "@/lib/auth/session";
 import { FtisuSignIn } from './FtisuSignIn';
+import { useAuthConfiguration } from '../hooks/useAuthConfiguration';
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
@@ -24,6 +25,7 @@ const getErrorMessage = (error: unknown) => {
 
 export default function LoginForm() {
     const next = useNextPath();
+    const { configuration, error: configurationError } = useAuthConfiguration();
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [status, setStatus] = useState<{ text: string; type: "success" | "error" | null }>({
@@ -43,13 +45,9 @@ export default function LoginForm() {
         setStatus({ text: "", type: null });
 
         try {
-            const result = await authService.login({ email, password });
-
-            if (!result.success) {
-                throw new Error(result.message || "Login failed");
-            }
-
-            storeSession(result, isRemember);
+            await authService.login({ email, password }, isRemember);
+            await authService.localSession();
+            markLocalSession(isRemember);
 
             setStatus({ text: "Signed in successfully. Redirecting…", type: "success" });
 
@@ -86,7 +84,9 @@ export default function LoginForm() {
             </div>
 
             <FtisuSignIn />
-            <form className="space-y-4" onSubmit={handleLogin}>
+            {configurationError && <StatusMessage type="error" text={configurationError} />}
+            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Đang tải phương thức đăng nhập…</p>}
+            {configuration?.provider === 'local' && <form className="space-y-4" onSubmit={handleLogin}>
                 <Input
                     label="Email address"
                     name="email"
@@ -137,7 +137,7 @@ export default function LoginForm() {
                 <Button type="submit" size="lg" fullWidth loading={loading}>
                     {loading ? "Signing in…" : "Sign in"}
                 </Button>
-            </form>
+            </form>}
 
             <p className="mt-7 text-center text-sm text-ink-muted">
                 Not a member yet?{" "}

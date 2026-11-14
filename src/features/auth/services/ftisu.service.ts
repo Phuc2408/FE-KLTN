@@ -29,6 +29,17 @@ export const ftisuService = {
         window.location.assign(url.toString());
     },
     session: () => clientApi.get<void, IBackendRes<IUser>>('/auth/ftisu/session'),
+    async link(next = '/profile') {
+        const response = await requireSuccess(clientApi.post<{ next: string }, IBackendRes<{ authorizationUrl: string }>>(
+            '/auth/ftisu/link/start', { next: safeInternalPath(next) }), 'Chưa bắt đầu được liên kết FTISU.');
+        if (!response.data?.authorizationUrl) throw new Error('Thiếu địa chỉ xác thực FTISU.');
+        const config = await ftisuService.config();
+        const destination = new URL(response.data.authorizationUrl);
+        if (destination.origin !== new URL(config.issuer).origin || destination.username || destination.password) {
+            throw new Error('Địa chỉ xác thực FTISU không hợp lệ.');
+        }
+        window.location.assign(destination.toString());
+    },
     async complete() {
         const response = await ftisuService.session();
         if (!response.success || !response.data) throw new Error('Không xác minh được phiên FTISU.');

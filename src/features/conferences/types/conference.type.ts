@@ -6,9 +6,9 @@
  */
 
 /** The conference creator is its advisor; everyone they add is a student. */
-export type ConferenceRole = 'advisor' | 'student';
+export type ConferenceRole = 'admin' | 'advisor' | 'student';
 
-/** `completed` = approved and the advisor has downloaded the final PDF. */
+/** `completed` = a lecturer explicitly confirmed external submission. */
 export type PaperStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'completed';
 
 export interface ConferencePerson {
@@ -16,6 +16,17 @@ export interface ConferencePerson {
     name: string;
     email: string;
 }
+
+export interface ConferenceReviewer { email: string; accountId: string | null; name: string }
+export interface PaperReview {
+    versionId: string;
+    reviewer: ConferencePerson;
+    decision: ReviewDecision;
+    note: string;
+    decidedAt: string;
+    currentlyAssigned: boolean;
+}
+export interface ExternalSubmission { versionId: string; confirmedAt: string; confirmedBy: ConferencePerson }
 
 export interface Conference {
     id: string;
@@ -33,6 +44,8 @@ export interface Conference {
     /** Secret part of the shared join link. Only returned to the advisor. */
     inviteCode: string | null;
     advisor: ConferencePerson;
+    createdBy: ConferencePerson;
+    reviewers: ConferenceReviewer[];
     memberEmails: string[];
     createdAt: string;
 }
@@ -77,9 +90,10 @@ export interface PaperComment {
     authorRole: ConferenceRole;
     createdAt: string;
     resolved: boolean;
+    parentId: string | null;
 }
 
-export type PaperEventType = 'created' | 'submitted' | 'changes_requested' | 'approved' | 'completed';
+export type PaperEventType = 'created' | 'submitted' | 'changes_requested' | 'approved' | 'completed' | 'legacy_downloaded';
 
 export interface PaperEvent {
     id: string;
@@ -120,6 +134,8 @@ export interface Paper {
     comments: PaperComment[];
     history: PaperEvent[];
     approvedVersionId: string | null;
+    reviews: PaperReview[];
+    externalSubmissions: ExternalSubmission[];
     createdAt: string;
     updatedAt: string;
 }
@@ -137,6 +153,7 @@ export interface ConferenceSettingsInput {
 
 export interface CreateConferenceInput extends ConferenceSettingsInput {
     memberEmails: string[];
+    reviewerEmails?: string[];
 }
 
 /** A paper always belongs to its author's group. */
@@ -150,6 +167,7 @@ export interface UpdatePaperInput {
 }
 
 export interface CreateCommentInput {
+    parentId?: string;
     versionId: string;
     page: number;
     x: number;

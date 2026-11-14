@@ -5,7 +5,7 @@ export const PAPER_STATUS_META: Record<PaperStatus, { label: string; className: 
     submitted: { label: 'Chờ thầy duyệt', className: 'bg-accent-soft text-accent-soft-ink' },
     changes_requested: { label: 'Cần sửa', className: 'bg-warn-soft text-warn-ink' },
     approved: { label: 'Đã duyệt', className: 'bg-brand-soft text-brand-soft-ink' },
-    completed: { label: 'Hoàn tất', className: 'bg-brand text-brand-ink' },
+    completed: { label: 'Đã nộp', className: 'bg-brand text-brand-ink' },
 };
 
 export const conferenceErrorMessage = (error: unknown, fallback = 'Không thực hiện được thao tác.') =>

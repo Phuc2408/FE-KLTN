@@ -96,7 +96,8 @@ export function usePaperReview(paperId: string) {
         try {
             await conferenceService.deleteComment(paperId, comment.id);
             setPaper((current) =>
-                current && { ...current, comments: current.comments.filter((item) => item.id !== comment.id) }
+                current && { ...current, comments: current.comments.filter((item) => item.id !== comment.id)
+                    .map(item => item.parentId === comment.id ? {...item,parentId:null} : item) }
             );
         } catch (deleteError) {
             setError(conferenceErrorMessage(deleteError));
@@ -104,8 +105,26 @@ export function usePaperReview(paperId: string) {
     };
 
     const review = async (decision: ReviewDecision, note: string) => {
-        const updated = await conferenceService.review(paperId, decision, note);
-        setPaper(updated);
+        if (!versionId) throw new Error('Hãy chọn phiên bản PDF để review.');
+        try { setPaper(await conferenceService.review(paperId, decision, note, versionId)); }
+        catch (failure) {
+            if (failure && typeof failure === 'object' && 'code' in failure && failure.code === 'PAPER_VERSION_STALE') await load();
+            throw failure;
+        }
+    };
+
+    const reply = async (comment: PaperComment, text: string) => {
+        const result = await conferenceService.addComment(paperId, {
+            versionId: comment.versionId, parentId: comment.parentId ?? comment.id,
+            page: comment.page, x: comment.x, y: comment.y, text, images: [],
+        });
+        setPaper(current => current && { ...current, comments: [...current.comments, result] });
+    };
+
+    const markSubmitted = async () => {
+        const version = paper && approvedVersion(paper);
+        if (!version) throw new Error('Bài chưa có PDF FINAL được tất cả giảng viên duyệt.');
+        setPaper(await conferenceService.completePaper(paperId, version.id));
     };
 
     const downloadFinal = async () => {
@@ -114,9 +133,6 @@ export function usePaperReview(paperId: string) {
 
         const blob = await conferenceService.getVersionPdf(paperId, version.id);
         saveBlob(blob, finalFileName(conference.name, paper, version.number));
-        if (paper.status === 'approved') {
-            setPaper(await conferenceService.completePaper(paperId));
-        }
     };
 
     return {
@@ -134,6 +150,8 @@ export function usePaperReview(paperId: string) {
         toggleResolved,
         deleteComment,
         review,
+        reply,
+        markSubmitted,
         downloadFinal,
     };
 }

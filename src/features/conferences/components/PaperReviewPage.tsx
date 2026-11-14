@@ -26,6 +26,8 @@ import { CommentList } from './CommentList';
 import { BACK_TO_CONFERENCES, ConferenceHeader, ConferencePage } from './ConferenceHeader';
 import { textareaClass } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
+import { canReviewConference } from '@/lib/permissions';
+import { ReviewProgress } from './ReviewProgress';
 
 const PdfReviewer = dynamic(() => import('./PdfReviewer'), {
     ssr: false,
@@ -77,7 +79,8 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
         );
     }
 
-    const isAdvisor = role === 'advisor';
+    const isAdvisor = canReviewConference(conference, user);
+    const canDiscuss = isAdvisor || role === 'student';
     const latest = latestVersion(paper);
     const viewingLatest = latest?.id === versionId;
     const versionComments = paper.comments.filter((comment) => comment.versionId === versionId);
@@ -124,7 +127,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                             </select>
                         </label>
                     )}
-                    {!isAdvisor && (
+                    {role === 'student' && (
                         <Link
                             href={`/editor/${paper.projectId}`}
                             className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:bg-canvas-accent"
@@ -146,19 +149,20 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                         <PdfReviewer
                             key={versionId ?? 'none'}
                             file={review.pdf}
-                            comments={versionComments}
+                            comments={versionComments.filter(comment => !comment.parentId)}
                             activeCommentId={activeCommentId}
                             onSelectComment={(commentId) => {
                                 setActiveCommentId(commentId);
                                 if (commentId) setSideTab('comments');
                             }}
-                            canComment={isAdvisor}
+                            canComment={canDiscuss}
                             onAddComment={review.addComment}
                         />
                     )}
                 </div>
 
                 <aside className="flex min-h-0 w-full shrink-0 flex-col border-l border-line bg-surface lg:w-[380px]">
+                    <ReviewProgress conference={conference} paper={paper} />
                     <div className="flex shrink-0 gap-1 border-b border-line px-3 py-2">
                         <SideTabButton active={sideTab === 'comments'} onClick={() => setSideTab('comments')}>
                             <MessageSquareText className="size-4" aria-hidden /> Góp ý
@@ -181,6 +185,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                 onSelect={setActiveCommentId}
                                 onToggleResolved={(comment) => void review.toggleResolved(comment)}
                                 onDelete={(comment) => void review.deleteComment(comment)}
+                                onReply={canDiscuss ? review.reply : undefined}
                                 currentUserId={user?.id ?? null}
                                 emptyText={
                                     paper.versions.length === 0
@@ -202,6 +207,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                 viewingLatest={viewingLatest}
                                 onReview={review.review}
                                 onDownload={review.downloadFinal}
+                                onMarkSubmitted={review.markSubmitted}
                             />
                         ) : (
                             <StudentStatus paper={paper} />
@@ -242,27 +248,21 @@ function AdvisorActions({
     viewingLatest,
     onReview,
     onDownload,
+    onMarkSubmitted,
 }: {
     paper: Paper;
     viewingLatest: boolean;
     onReview: (decision: ReviewDecision, note: string) => Promise<void>;
     onDownload: () => Promise<void>;
+    onMarkSubmitted: () => Promise<void>;
 }) {
     const [note, setNote] = useState('');
-    const [busy, setBusy] = useState<ReviewDecision | 'download' | null>(null);
+    const [busy, setBusy] = useState<ReviewDecision | 'download' | 'submitted' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const latest = latestVersion(paper);
     const approved = approvedVersion(paper);
-    const openComments = latest
-        ? paper.comments.filter((comment) => comment.versionId === latest.id && !comment.resolved).length
-        : 0;
 
     const decide = async (decision: ReviewDecision) => {
-        if (decision === 'approved' && openComments > 0 &&
-            !window.confirm(`Còn ${openComments} góp ý chưa xử lý. Vẫn duyệt bản này?`)) {
-            return;
-        }
-
         setBusy(decision);
         setError(null);
         try {
@@ -287,16 +287,24 @@ function AdvisorActions({
         }
     };
 
+    const markSubmitted = async () => {
+        setBusy('submitted');
+        setError(null);
+        try { await onMarkSubmitted(); }
+        catch (failure) { setError(conferenceErrorMessage(failure, 'Chưa xác nhận được đã nộp.')); }
+        finally { setBusy(null); }
+    };
+
     if ((paper.status === 'approved' || paper.status === 'completed') && approved) {
         const completed = paper.status === 'completed';
         return (
             <div>
                 <p className="flex items-center gap-2 text-[13px] font-semibold text-brand">
                     <CheckCircle2 className="size-4" aria-hidden />
-                    {completed ? `Hoàn tất · bản final v${approved.number}` : `Đã duyệt bản v${approved.number}`}
+                    {completed ? `Đã nộp · PDF FINAL v${approved.number}` : `Tất cả giảng viên đã duyệt v${approved.number}`}
                 </p>
                 {!completed && (
-                    <p className="mt-1 text-xs text-ink-muted">Tải bản final để nộp — bài sẽ được đánh dấu hoàn tất.</p>
+                    <p className="mt-1 text-xs text-ink-muted">Tải PDF để tự nộp trên website hội nghị. Sau khi nộp xong, bấm Đã nộp trong AIO.</p>
                 )}
                 <Button
                     fullWidth
@@ -308,12 +316,16 @@ function AdvisorActions({
                     {busy !== 'download' && <Download className="size-4" aria-hidden />}
                     {completed ? 'Tải lại PDF final' : 'Tải PDF final'}
                 </Button>
+                {!completed && <Button fullWidth variant="secondary" className="mt-2" loading={busy === 'submitted'}
+                    disabled={busy !== null || !viewingLatest} onClick={() => void markSubmitted()}>
+                    Đã nộp PDF v{approved.number}
+                </Button>}
                 {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
             </div>
         );
     }
 
-    if (paper.status !== 'submitted') {
+    if (paper.status === 'draft') {
         return (
             <p className="text-[13px] text-ink-muted">
                 {paper.status === 'draft'
@@ -371,7 +383,7 @@ function StudentStatus({ paper }: { paper: Paper }) {
         submitted: 'Đã gửi — đang chờ thầy/cô duyệt.',
         changes_requested: 'Thầy/cô yêu cầu sửa. Sửa trong editor rồi gửi lại phiên bản mới.',
         approved: 'Thầy/cô đã duyệt bài. Thầy/cô sẽ tải bản final để nộp.',
-        completed: 'Hoàn tất — thầy/cô đã tải bản final để nộp hội nghị.',
+        completed: 'Giảng viên đã xác nhận nộp PDF FINAL lên hội nghị bên ngoài.',
     };
 
     return (
@@ -406,7 +418,8 @@ const EVENT_LABEL: Record<PaperEventType, string> = {
     submitted: 'Gửi duyệt',
     changes_requested: 'Yêu cầu sửa',
     approved: 'Duyệt bài',
-    completed: 'Tải bản final · hoàn tất',
+    completed: 'Giảng viên xác nhận đã nộp',
+    legacy_downloaded: 'Tải PDF (lịch sử cũ, chưa xác nhận đã nộp)',
 };
 
 const EVENT_DOT: Record<PaperEventType, string> = {
@@ -415,6 +428,7 @@ const EVENT_DOT: Record<PaperEventType, string> = {
     changes_requested: 'bg-warn',
     approved: 'bg-brand',
     completed: 'bg-brand',
+    legacy_downloaded: 'bg-ink-subtle',
 };
 
 function HistoryList({ paper }: { paper: Paper }) {

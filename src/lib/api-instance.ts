@@ -1,8 +1,10 @@
 import axios from "axios";
 import { createApi } from "./http";
-import { clearSession, getAccessToken, getRefreshToken, isFtisuSession, loginUrlFor, storeSession } from "./auth/session";
+import { clearSession, getAccessToken, getRefreshToken, isFtisuSession, isLocalSession, loginUrlFor, markLocalSession } from "./auth/session";
 import { isMockEnabled } from "./mock/config";
 import { mockAdapter } from "./mock/adapter";
+import { getAuthConfiguration } from './auth/configuration';
+import type { IRefreshResponse } from '@/features/auth/types/auth.type';
 
 const clientBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
 const refreshClient = axios.create({
@@ -17,15 +19,24 @@ const refreshAccessToken = async () => {
         await refreshClient.post('/auth/ftisu/refresh');
         return true as const;
     }
+    if (isLocalSession()) {
+        await refreshClient.post('/auth/local/refresh');
+        return true as const;
+    }
     const refreshToken = getRefreshToken();
     if (!refreshToken) return null;
 
-    const response = await refreshClient.post<{ accessToken: string; refreshToken?: string }>(
-        "/auth/refresh",
-        { refreshToken }
+    const configuration = await getAuthConfiguration();
+    const remember = typeof window !== 'undefined' && localStorage.getItem('isRemember') === 'true';
+    const response = await refreshClient.post<IRefreshResponse>(
+        "/v1/auth/refresh",
+        { refresh_token: refreshToken, client_id: configuration.local_client_id },
+        { headers: { 'x-aio-remember': String(remember) } },
     );
-    storeSession(response.data);
-    return response.data.accessToken;
+    if (!response.data.success || !response.data.data.access_token || !response.data.data.refresh_token) throw new Error('Invalid refresh response');
+    await refreshClient.get('/auth/local/session');
+    markLocalSession(remember);
+    return true as const;
 };
 
 export const clientApi = createApi({
@@ -33,11 +44,12 @@ export const clientApi = createApi({
     getToken: getAccessToken,
     refreshAccessToken,
     prepareRetry: (request) => {
-        if (request.url !== "/auth/logout" || isFtisuSession()) return;
+        if (request.url !== "/v1/auth/logout" || isFtisuSession()) return;
 
         const refreshToken = getRefreshToken();
         if (refreshToken) {
-            request.data = JSON.stringify({ refreshToken });
+            const data = typeof request.data === 'string' ? JSON.parse(request.data) : request.data;
+            request.data = JSON.stringify({ ...data, refresh_token: refreshToken });
         }
     },
     onUnauthorized: () => {
