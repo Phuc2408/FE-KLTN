@@ -73,7 +73,7 @@ export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, tab
                     </div>
                     <p className="mt-3 text-sm font-medium text-ink">Chưa có bài nào trong nhóm</p>
                     <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
-                        Nhóm chưa có bài nào. Bấm “Thêm bài” để tạo project từ template của hội nghị hoặc gắn project có sẵn.
+                        Bấm “Thêm bài” để dùng template hội nghị, nhập ZIP hoặc chọn project có sẵn trong dashboard.
                     </p>
                     <Button size="sm" onClick={onAddPaper} className="mt-4 shadow-xs">
                         <FilePlus2 className="size-3.5" aria-hidden />

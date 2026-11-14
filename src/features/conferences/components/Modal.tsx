@@ -8,18 +8,19 @@ interface ModalProps {
     subtitle?: string;
     icon: React.ReactNode;
     onClose: () => void;
+    busy?: boolean;
     children: React.ReactNode;
 }
 
 /** Dialog frame matching ShareProjectDialog: Escape / backdrop click closes it. */
-export function Modal({ title, subtitle, icon, onClose, children }: ModalProps) {
+export function Modal({ title, subtitle, icon, onClose, busy = false, children }: ModalProps) {
     const titleId = useId();
 
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
+            if (event.key === 'Escape' && !busy) onClose();
         };
         document.addEventListener('keydown', handleEscape);
 
@@ -27,13 +28,13 @@ export function Modal({ title, subtitle, icon, onClose, children }: ModalProps) 
             document.body.style.overflow = previousOverflow;
             document.removeEventListener('keydown', handleEscape);
         };
-    }, [onClose]);
+    }, [onClose, busy]);
 
     return (
         <div
             className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
             onMouseDown={(event) => {
-                if (event.target === event.currentTarget) onClose();
+                if (event.target === event.currentTarget && !busy) onClose();
             }}
         >
             <div
@@ -57,8 +58,9 @@ export function Modal({ title, subtitle, icon, onClose, children }: ModalProps) 
                     <button
                         type="button"
                         onClick={onClose}
+                        disabled={busy}
                         aria-label="Đóng"
-                        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-canvas-accent hover:text-ink"
+                        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-canvas-accent hover:text-ink disabled:cursor-wait disabled:opacity-50"
                     >
                         <X className="size-4" aria-hidden />
                     </button>

@@ -12,7 +12,6 @@ import {
     Download,
     ExternalLink,
     FileCode2,
-    FilePlus2,
     GraduationCap,
     Link2,
     Loader2,
@@ -34,8 +33,6 @@ import { StatusMessage } from '@/components/ui/StatusMessage';
 import { SHARING_ENABLED } from '@/lib/capabilities';
 import { cn } from '@/lib/cn';
 import { normalizeForSearch } from '@/lib/format';
-import { projectService } from '@/features/projects/services/project.service';
-import type { IProject } from '@/features/projects/types/project.type';
 import { ShareProjectDialog } from '@/features/sharing';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
@@ -50,13 +47,13 @@ import {
     PAPER_STATUS_META,
     saveBlob,
 } from '../utils/paper';
-import { createProjectFromTemplate } from '../utils/project';
+import { AddPaperDialog } from './AddPaperDialog';
 import { BACK_TO_CONFERENCES, ConferenceContent, ConferencePage } from './ConferenceHeader';
 import { useConferenceWorkspace } from './ConferenceWorkspace';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
 import { AddGroupMembersDialog, EditPaperDialog, GroupNameDialog } from './GroupDialogs';
 import { GroupSection } from './GroupSection';
-import { Modal, parseEmails } from './Modal';
+import { parseEmails } from './Modal';
 import { MyGroupCard } from './MyGroupCard';
 import type { PaperAction } from './PaperActionsMenu';
 
@@ -866,160 +863,5 @@ function MembersPanel({
                 ))}
             </ul>
         </aside>
-    );
-}
-
-function AddPaperDialog({
-    conference,
-    group,
-    attachedProjectIds,
-    onClose,
-    onCreated,
-}: {
-    conference: Conference;
-    group: ConferenceGroup;
-    attachedProjectIds: string[];
-    onClose: () => void;
-    onCreated: () => void;
-}) {
-    const router = useRouter();
-    const hasTemplate = Boolean(conference.templateContent);
-    const [mode, setMode] = useState<'template' | 'existing'>(hasTemplate ? 'template' : 'existing');
-    const [projects, setProjects] = useState<IProject[] | null>(null);
-    const [projectId, setProjectId] = useState('');
-    const [title, setTitle] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (mode !== 'existing' || projects) return;
-
-        projectService
-            .getAll('all')
-            .then((response) =>
-                setProjects(
-                    (response.projects ?? []).filter(
-                        (project) => (project.status ?? 'active') === 'active' && !attachedProjectIds.includes(project.id)
-                    )
-                )
-            )
-            .catch(() => {
-                setProjects([]);
-                setError('Không tải được danh sách project.');
-            });
-    }, [attachedProjectIds, mode, projects]);
-
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        setSubmitting(true);
-        setError(null);
-        try {
-            const targetProjectId =
-                mode === 'template' ? await createProjectFromTemplate(title, conference.templateContent) : projectId;
-            await conferenceService.createPaper(conference.id, {
-                projectId: targetProjectId,
-                title: title || projects?.find((project) => project.id === projectId)?.title || '',
-            });
-
-            if (mode === 'template') {
-                router.push(`/editor/${targetProjectId}`);
-            } else {
-                onCreated();
-            }
-        } catch (createError) {
-            setError(conferenceErrorMessage(createError, 'Không thêm được bài.'));
-            setSubmitting(false);
-        }
-    };
-
-    const modeClass = (active: boolean) =>
-        cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5', active ? 'border-brand bg-brand-soft/50' : 'border-line-strong');
-
-    return (
-        <Modal title="Thêm bài của nhóm" subtitle={`${group.name} · ${conference.name}`} icon={<FilePlus2 className="size-[18px]" aria-hidden />} onClose={onClose}>
-            <form onSubmit={submit} className="flex flex-col gap-4">
-                <fieldset className="grid gap-2">
-                    {hasTemplate && (
-                        <label className={modeClass(mode === 'template')}>
-                            <input
-                                type="radio"
-                                name="mode"
-                                checked={mode === 'template'}
-                                onChange={() => setMode('template')}
-                                className="mt-1 accent-[var(--color-brand)]"
-                            />
-                            <span>
-                                <span className="block text-[13px] font-semibold text-ink">Tạo project mới từ template</span>
-                                <span className="block text-xs text-ink-muted">
-                                    main.tex dùng template {conference.templateName}, mở editor ngay sau khi tạo.
-                                </span>
-                            </span>
-                        </label>
-                    )}
-                    <label className={modeClass(mode === 'existing')}>
-                        <input
-                            type="radio"
-                            name="mode"
-                            checked={mode === 'existing'}
-                            onChange={() => setMode('existing')}
-                            className="mt-1 accent-[var(--color-brand)]"
-                        />
-                        <span>
-                            <span className="block text-[13px] font-semibold text-ink">Dùng project có sẵn</span>
-                            <span className="block text-xs text-ink-muted">Gắn một project bạn đang viết vào hội nghị.</span>
-                        </span>
-                    </label>
-                </fieldset>
-
-                {mode === 'existing' && (
-                    <label className="flex flex-col gap-1.5">
-                        <span className="text-sm font-semibold text-ink-muted">
-                            Project LaTeX <span className="text-danger-ink">*</span>
-                        </span>
-                        <select
-                            required
-                            value={projectId}
-                            onChange={(event) => {
-                                setProjectId(event.target.value);
-                                const project = projects?.find((item) => item.id === event.target.value);
-                                if (project && !title) setTitle(project.title);
-                            }}
-                            disabled={!projects}
-                            className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-                        >
-                            <option value="">{projects ? '— Chọn project —' : 'Đang tải…'}</option>
-                            {projects?.map((project) => (
-                                <option key={project.id} value={project.id}>
-                                    {project.title}
-                                </option>
-                            ))}
-                        </select>
-                        {projects?.length === 0 && <span className="text-xs text-ink-subtle">Không còn project nào để gắn.</span>}
-                        <span className="text-xs text-ink-muted">Mỗi hội nghị dùng project riêng. Muốn dùng nội dung từ hội nghị khác, hãy tạo bản sao hoặc chép sang project mới trước khi gắn.</span>
-                    </label>
-                )}
-
-                <Input
-                    label="Tên bài"
-                    required={mode === 'template'}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder={mode === 'template' ? 'VD: Vietnamese AI-Text Detection' : 'Mặc định lấy theo tên project'}
-                    maxLength={200}
-                />
-                <p className="text-xs text-ink-subtle">
-                    Bài thuộc {group.name}, cả nhóm cùng thấy. Nhớ chia sẻ project cho các bạn trong nhóm để cùng chỉnh sửa.
-                </p>
-
-                <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
-
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
-                    <Button type="submit" loading={submitting} disabled={mode === 'existing' ? !projectId : !title.trim()}>
-                        {mode === 'template' ? 'Tạo và mở editor' : 'Thêm bài'}
-                    </Button>
-                </div>
-            </form>
-        </Modal>
     );
 }
