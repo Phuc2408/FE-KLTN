@@ -76,10 +76,12 @@ export function usePaperReview(paperId: string) {
             }
         );
 
-    const addComment = async (input: Omit<CreateCommentInput, 'versionId'>) => {
-        if (!versionId) return;
-        const comment = await conferenceService.addComment(paperId, { ...input, versionId });
+    const addComment = async (input: Omit<CreateCommentInput, 'versionId'> & { versionId?: string }) => {
+        const targetVersion = input.versionId ?? versionId;
+        if (!targetVersion) return;
+        const comment = await conferenceService.addComment(paperId, { ...input, versionId: targetVersion });
         setPaper((current) => current && { ...current, comments: [...current.comments, comment] });
+        return comment;
     };
 
     const toggleResolved = async (comment: PaperComment) => {

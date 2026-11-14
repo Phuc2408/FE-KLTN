@@ -75,6 +75,18 @@ export interface CommentAttachment {
     size: number;
 }
 
+export interface PdfTextSelection {
+    quote: string;
+    rects: { page: number; x: number; y: number; width: number; height: number }[];
+}
+
+export interface CommentDraft {
+    page: number;
+    x: number;
+    y: number;
+    selection?: PdfTextSelection | null;
+}
+
 export interface PaperComment {
     id: string;
     versionId: string;
@@ -91,6 +103,7 @@ export interface PaperComment {
     createdAt: string;
     resolved: boolean;
     parentId: string | null;
+    selection?: PdfTextSelection | null;
 }
 
 export type PaperEventType = 'created' | 'submitted' | 'changes_requested' | 'approved' | 'completed' | 'legacy_downloaded';
@@ -174,6 +187,7 @@ export interface CreateCommentInput {
     y: number;
     text: string;
     images: File[];
+    selection?: PdfTextSelection | null;
 }
 
 export const MAX_COMMENT_IMAGES = 4;

@@ -122,7 +122,9 @@ export const conferenceService = {
 
     addComment: (paperId: string, { images, ...fields }: CreateCommentInput) => {
         const formData = new FormData();
-        Object.entries(fields).forEach(([key, value]) => { if (value !== undefined) formData.append(key, String(value)); });
+        Object.entries(fields).forEach(([key, value]) => {
+            if (value !== undefined && value !== null) formData.append(key, key === 'selection' ? JSON.stringify(value) : String(value));
+        });
         images.forEach((image) => formData.append("images", image, image.name));
 
         return clientApi.post<FormData, PaperComment>(`/papers/${paperId}/comments`, formData);

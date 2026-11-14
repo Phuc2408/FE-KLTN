@@ -725,6 +725,7 @@ async function handleConferences({ method, segments, body, config }: MockContext
                 x: Number(form.get("x")),
                 y: Number(form.get("y")),
                 text: String(form.get("text") ?? ""),
+                ...(form.get('selection') ? { selection: JSON.parse(String(form.get('selection'))) as import('@/features/conferences/types/conference.type').PdfTextSelection } : {}),
             },
             images.map((image) => ({ name: image.name || "image", mimeType: image.type, size: image.size })),
             user

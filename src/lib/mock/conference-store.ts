@@ -934,6 +934,7 @@ export const conferenceStore = {
             y: parent?.y ?? clamp(input.y),
             text,
             attachments: images.map((image) => ({ id: uid(), ...image })),
+            selection: parent ? null : input.selection ?? null,
             author: toPerson(user),
             authorRole: role === 'student' ? 'student' : 'advisor',
             createdAt: new Date().toISOString(),
