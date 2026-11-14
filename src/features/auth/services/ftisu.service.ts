@@ -1,5 +1,5 @@
 import { clientApi } from '@/lib/api-instance';
-import { clearSession, markFtisuSession } from '@/lib/auth/session';
+import { clearSession, markFtisuSession, safeInternalPath } from '@/lib/auth/session';
 import type { IBackendRes, IUser } from '@/types/base.type';
 import { isMockEnabled } from '@/lib/mock/config';
 
@@ -11,6 +11,12 @@ export interface FtisuConfiguration {
     accountUrl: string;
 }
 
+async function requireSuccess<T>(request: Promise<IBackendRes<T>>, message: string) {
+    const response = await request;
+    if (!response.success) throw new Error(response.message || message);
+    return response;
+}
+
 export const ftisuService = {
     config: () => isMockEnabled() ? Promise.resolve<FtisuConfiguration>({ enabled: false,
         directAuthEnabled: false, issuer: 'https://lms.ftisu.vn', redirectUri: '', accountUrl: 'https://lms.ftisu.vn/dashboard' })
@@ -19,7 +25,7 @@ export const ftisuService = {
         clearSession();
         const base = process.env.NEXT_PUBLIC_API_URL || '/api';
         const url = new URL(`${base.replace(/\/$/, '')}/auth/ftisu/start`, window.location.origin);
-        if (next) url.searchParams.set('next', next);
+        if (next) url.searchParams.set('next', safeInternalPath(next));
         window.location.assign(url.toString());
     },
     session: () => clientApi.get<void, IBackendRes<IUser>>('/auth/ftisu/session'),
@@ -35,12 +41,20 @@ export const ftisuService = {
         markFtisuSession();
         return response.data;
     },
-    register: (input: Record<string, string>) => clientApi.post<Record<string, string>, IBackendRes<unknown>>('/auth/ftisu/register', input),
-    forgotPassword: (email: string) => clientApi.post<{ email: string }, IBackendRes<unknown>>('/auth/ftisu/forgot-password', { email }),
+    register: (input: Record<string, string>) => requireSuccess(
+        clientApi.post<Record<string, string>, IBackendRes<unknown>>('/auth/ftisu/register', input),
+        'Đăng ký FTISU chưa hoàn tất.',
+    ),
+    forgotPassword: (email: string) => requireSuccess(
+        clientApi.post<{ email: string }, IBackendRes<unknown>>('/auth/ftisu/forgot-password', { email }),
+        'Yêu cầu khôi phục mật khẩu FTISU chưa hoàn tất.',
+    ),
     resetPassword: (input: { token: string; new_password: string; confirm_password: string }) =>
-        clientApi.post<typeof input, IBackendRes<unknown>>('/auth/ftisu/reset-password', input),
+        requireSuccess(clientApi.post<typeof input, IBackendRes<unknown>>('/auth/ftisu/reset-password', input),
+            'Đặt lại mật khẩu FTISU chưa hoàn tất.'),
     changePassword: (input: { current_password: string; new_password: string; confirm_password: string }) =>
-        clientApi.post<typeof input, IBackendRes<unknown>>('/auth/ftisu/change-password', input),
+        requireSuccess(clientApi.post<typeof input, IBackendRes<unknown>>('/auth/ftisu/change-password', input),
+            'Đổi mật khẩu FTISU chưa hoàn tất.'),
     me: () => clientApi.get<void, IBackendRes<Record<string, unknown>>>('/auth/ftisu/me'),
     verify: () => clientApi.get<void, IBackendRes<{ active: boolean; status: string }>>('/auth/ftisu/verify'),
 };
