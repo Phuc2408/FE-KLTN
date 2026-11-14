@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, GraduationCap, LayoutDashboard, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { clientApi } from "@/lib/api-instance";
 import { getInitials } from "@/lib/format";
@@ -115,12 +115,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Admin navigation">
                     {navLinks}
                 </nav>
-                <div className="border-t border-chrome-line p-4">
-                    <Link href="/dashboard" className="flex items-center gap-2 rounded px-3 py-2 text-[13px] font-medium text-chrome-ink transition-colors hover:bg-canvas-accent hover:text-brand">
-                        <ArrowLeft className="size-4" aria-hidden />
-                        User dashboard
-                    </Link>
-                </div>
             </aside>
 
             <div className="lg:ml-64">
