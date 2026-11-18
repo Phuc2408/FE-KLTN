@@ -31,6 +31,7 @@ export function StatusSummary({ papers }: { papers: Paper[] }) {
 }
 
 interface GroupSectionProps {
+    canManage?: boolean;
     group: ConferenceGroup;
     /** The group's papers that pass the page's filters. */
     papers: Paper[];
@@ -63,6 +64,7 @@ export function GroupSection({
     onDelete,
     onRemoveMember,
     table,
+    canManage = false,
 }: GroupSectionProps) {
     const bodyId = `group-${group.id}`;
 
@@ -88,7 +90,7 @@ export function GroupSection({
                     </span>
                 </button>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                {canManage && <div className="flex shrink-0 items-center gap-1.5">
                     <Button size="sm" variant="secondary" onClick={onCopyLink} title="Sao chép link mời vào nhóm này" className="shadow-xs">
                         <Link2 className="size-3.5" aria-hidden />
                         Link nhóm
@@ -114,7 +116,7 @@ export function GroupSection({
                             },
                         ]}
                     />
-                </div>
+                </div>}
             </div>
 
             {expanded && (
@@ -126,7 +128,7 @@ export function GroupSection({
                             group.memberEmails.map((email) => (
                                 <span key={email} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs font-medium text-ink shadow-2xs">
                                     <span className="truncate">{email}</span>
-                                    <button
+                                    {canManage && <button
                                         type="button"
                                         onClick={() => onRemoveMember(email)}
                                         aria-label={`Bỏ ${email} khỏi ${group.name}`}
@@ -134,7 +136,7 @@ export function GroupSection({
                                         className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"
                                     >
                                         <X className="size-3" aria-hidden />
-                                    </button>
+                                    </button>}
                                 </span>
                             ))
                         )}

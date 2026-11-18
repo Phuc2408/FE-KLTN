@@ -26,8 +26,8 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         }
         setLoading(true);
         try {
-            const response = await authService.resetPassword({ token, password });
-            setStatus({ type: "success", text: response.message });
+            const response = await authService.resetPassword({ token, new_password: password, confirm_password: confirmPassword });
+            setStatus({ type: "success", text: response.data.message });
         } catch (error) {
             setStatus({ type: "error", text: error instanceof Error ? error.message : "Unable to reset password" });
         } finally {

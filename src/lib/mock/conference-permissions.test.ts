@@ -36,13 +36,13 @@ describe("mock conference API authorization", () => {
         }
     );
 
-    it.each(["thay@uit.edu.vn", "admin@ftisu.vn"])("allows %s to create a conference", async (email) => {
+    it.each(["admin@ftisu.vn"])("allows %s to create a conference", async (email) => {
         await login(email);
         expect((await api.post("/conferences", input)).status).toBe(201);
     });
 
     it("keeps invited students able to join and read a conference", async () => {
-        await login("thay@uit.edu.vn");
+        await login("admin@ftisu.vn");
         const { data: conference } = await api.post("/conferences", input);
         await login("sv1@gm.uit.edu.vn");
         expect((await api.get(`/conferences/${conference.id}`)).data.currentUserRole).toBe("student");

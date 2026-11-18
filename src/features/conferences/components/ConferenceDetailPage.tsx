@@ -12,7 +12,6 @@ import {
     Download,
     ExternalLink,
     FileCode2,
-    FilePlus2,
     GraduationCap,
     Link2,
     Loader2,
@@ -34,8 +33,6 @@ import { StatusMessage } from '@/components/ui/StatusMessage';
 import { SHARING_ENABLED } from '@/lib/capabilities';
 import { cn } from '@/lib/cn';
 import { normalizeForSearch } from '@/lib/format';
-import { projectService } from '@/features/projects/services/project.service';
-import type { IProject } from '@/features/projects/types/project.type';
 import { ShareProjectDialog } from '@/features/sharing';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
@@ -50,12 +47,13 @@ import {
     PAPER_STATUS_META,
     saveBlob,
 } from '../utils/paper';
-import { createProjectFromTemplate } from '../utils/project';
-import { BACK_TO_CONFERENCES, ConferencePage } from './ConferenceHeader';
+import { AddPaperDialog } from './AddPaperDialog';
+import { BACK_TO_CONFERENCES, ConferenceContent, ConferencePage } from './ConferenceHeader';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
 import { AddGroupMembersDialog, EditPaperDialog, GroupNameDialog } from './GroupDialogs';
 import { GroupSection } from './GroupSection';
-import { Modal, parseEmails } from './Modal';
+import { parseEmails } from './Modal';
 import { MyGroupCard } from './MyGroupCard';
 import type { PaperAction } from './PaperActionsMenu';
 
@@ -71,6 +69,7 @@ const urgency = (papers: Paper[]) =>
 
 export default function ConferenceDetailPage({ conferenceId }: { conferenceId: string }) {
     const router = useRouter();
+    const { basePath } = useConferenceWorkspace();
     const [conference, setConference] = useState<Conference | null>(null);
     const [groups, setGroups] = useState<ConferenceGroup[]>([]);
     const [papers, setPapers] = useState<Paper[]>([]);
@@ -159,10 +158,6 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         try {
             const blob = await conferenceService.getVersionPdf(paper.id, version.id);
             saveBlob(blob, finalFileName(conference.name, paper, version.number));
-            if (paper.status === 'approved') {
-                const completed = await conferenceService.completePaper(paper.id);
-                setPapers((current) => current.map((item) => (item.id === completed.id ? completed : item)));
-            }
         } catch (downloadError) {
             fail(downloadError, 'Không tải được bản final.');
         } finally {
@@ -190,6 +185,9 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     const paperActions = (paper: Paper): PaperAction[] => {
         if (role === 'advisor') {
+            return [];
+        }
+        if (role === 'admin') {
             return [{ label: 'Gỡ bài khỏi hội nghị', icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
         }
         const approved = paper.status === 'approved' || paper.status === 'completed';
@@ -201,7 +199,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 icon: Trash2,
                 tone: 'danger',
                 onSelect: () => void removePaper(paper),
-                disabledReason: approved ? 'Bài đã được duyệt, chỉ người hướng dẫn mới gỡ được.' : undefined,
+                disabledReason: approved ? 'Bài đã được duyệt, chỉ Admin mới gỡ được.' : undefined,
             },
         ];
     };
@@ -294,7 +292,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
         try {
             await conferenceService.remove(conference.id);
-            router.push('/conferences');
+            router.push(basePath);
         } catch (deleteError) {
             fail(deleteError, 'Không xoá được hội nghị.');
         }
@@ -314,23 +312,24 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     if (!conference || !role) {
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
-                <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+                <ConferenceContent className="py-16">
                     <StatusMessage type="error" text={error ?? 'Không tìm thấy hội nghị.'} />
-                    <Link href="/conferences" className="mt-4 inline-block text-sm font-semibold text-brand">
+                    <Link href={basePath} className="mt-4 inline-block text-sm font-semibold text-brand">
                         ← Về danh sách hội nghị
                     </Link>
-                </main>
+                </ConferenceContent>
             </ConferencePage>
         );
     }
 
-    const isAdvisor = role === 'advisor';
+    const isAdvisor = role !== 'student';
+    const canManage = user?.role === 'admin';
     const deadline = formatDeadline(conference.deadline);
     const myGroup = isAdvisor ? null : groups.find((group) => group.memberEmails.includes(selfEmail)) ?? null;
 
     return (
         <ConferencePage back={BACK_TO_CONFERENCES}>
-            <main id="main-content" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+            <ConferenceContent>
                 {/* Conference Hero Header: Solid white card with high contrast against the canvas background */}
                 <div className="rounded-2xl border border-line-strong bg-surface p-6 sm:p-8 shadow-card">
                     <div className="flex flex-wrap items-start justify-between gap-5">
@@ -348,7 +347,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                             : 'bg-surface-muted text-ink-muted border-line'
                                     )}
                                 >
-                                    {isAdvisor ? 'Bạn hướng dẫn' : 'Tác giả'}
+                                    {canManage ? 'Quản trị hội nghị' : isAdvisor ? 'Giảng viên review' : 'Tác giả'}
                                 </span>
                             </div>
 
@@ -365,7 +364,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                 </span>
                                 <span className="inline-flex items-center gap-1.5">
                                     <UserRound className="size-4 text-ink-subtle" aria-hidden />
-                                    Hướng dẫn: <strong className="font-semibold text-ink">{conference.advisor.name}</strong>
+                                    Giảng viên: <strong className="font-semibold text-ink">{conference.reviewers.map(reviewer => reviewer.name || reviewer.email).join(', ') || 'Chưa phân công'}</strong>
                                 </span>
                                 {conference.website && (
                                     <a
@@ -386,7 +385,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                             )}
                         </div>
 
-                        {isAdvisor && (
+                        {canManage && (
                             <div className="flex shrink-0 items-center gap-2">
                                 {groups.length > 0 && (
                                     <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
@@ -472,15 +471,16 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                     onDelete={() => void deleteGroup(group)}
                                     onRemoveMember={(email) => void removeMember(group, email)}
                                     table={table}
+                                    canManage={canManage}
                                 />
                             )}
-                            onCreateGroup={() => setGroupDialog({ kind: 'create' })}
+                            onCreateGroup={canManage ? () => setGroupDialog({ kind: 'create' }) : undefined}
                         />
-                        <MembersPanel
+                        {canManage && <MembersPanel
                             conference={conference}
                             ungroupedEmails={ungroupedEmails}
                             onChange={() => void load()}
-                        />
+                        />}
                     </div>
                 ) : myGroup ? (
                     <div className="mt-8">
@@ -502,15 +502,11 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         </div>
                         <p className="mt-4 text-base font-bold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Tạo nhóm của bạn rồi thêm thành viên bằng email, hoặc tham gia qua link mời nhóm.
+                            Nhờ Admin phân nhóm hoặc tham gia qua link mời nhóm do Admin cung cấp.
                         </p>
-                        <Button className="mt-5 shadow-xs" onClick={() => setGroupDialog({ kind: 'create' })}>
-                            <Users className="size-4" aria-hidden />
-                            Tạo nhóm
-                        </Button>
                     </section>
                 )}
-            </main>
+            </ConferenceContent>
 
             {isEditing && (
                 <ConferenceSettingsDialog conference={conference} onClose={() => setIsEditing(false)} onSaved={setConference} />
@@ -621,7 +617,7 @@ function AdvisorGroups({
     expanded: Set<string>;
     onExpandedChange: (expanded: Set<string>) => void;
     renderGroup: (group: ConferenceGroup, papers: Paper[], isOpen: boolean, toggle: () => void) => React.ReactNode;
-    onCreateGroup: () => void;
+    onCreateGroup?: () => void;
 }) {
     const term = normalizeForSearch(query);
     const narrowing = filter !== 'all' || term.length > 0;
@@ -659,13 +655,13 @@ function AdvisorGroups({
 
     return (
         <section className="min-w-0">
-            <div className="grid items-center gap-3 md:grid-cols-[1fr_minmax(0,24rem)_1fr]">
-                <p className="text-[13px] text-ink-muted">
+            <div className="flex flex-col gap-3">
+                <p className="shrink-0 text-[13px] text-ink-muted">
                     <strong className="text-ink">{groups.length}</strong> nhóm · <strong className="text-ink">{paperCount}</strong> bài
                     {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} chờ duyệt</strong></>}
                 </p>
-                <div className="mx-auto flex w-full max-w-sm items-center gap-2">
-                    <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm nhóm, bài hoặc email…" label="Tìm nhóm hoặc bài" className="flex-1" />
+                <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-md">
+                    <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm nhóm, bài hoặc email…" label="Tìm nhóm hoặc bài" className="min-w-0 flex-1" />
                     {shown.length > 0 && !narrowing && (
                         <Button
                             size="sm"
@@ -708,12 +704,12 @@ function AdvisorGroups({
                         </div>
                         <p className="mt-4 text-base font-bold text-ink">Chưa có nhóm nào</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Tạo nhóm rồi gửi link mời của từng nhóm cho sinh viên: mở link là vào hội nghị và vào luôn nhóm.
+                            Admin tạo nhóm và gửi link mời cho sinh viên tham gia.
                         </p>
-                        <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
+                        {onCreateGroup && <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
                             <Users className="size-4" aria-hidden />
                             Tạo nhóm
-                        </Button>
+                        </Button>}
                     </div>
                 ) : shown.length === 0 ? (
                     <p className="rounded-2xl border border-slate-200 bg-surface px-6 py-10 text-center text-[13px] text-ink-muted shadow-2xs">
@@ -867,159 +863,5 @@ function MembersPanel({
                 ))}
             </ul>
         </aside>
-    );
-}
-
-function AddPaperDialog({
-    conference,
-    group,
-    attachedProjectIds,
-    onClose,
-    onCreated,
-}: {
-    conference: Conference;
-    group: ConferenceGroup;
-    attachedProjectIds: string[];
-    onClose: () => void;
-    onCreated: () => void;
-}) {
-    const router = useRouter();
-    const hasTemplate = Boolean(conference.templateContent);
-    const [mode, setMode] = useState<'template' | 'existing'>(hasTemplate ? 'template' : 'existing');
-    const [projects, setProjects] = useState<IProject[] | null>(null);
-    const [projectId, setProjectId] = useState('');
-    const [title, setTitle] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (mode !== 'existing' || projects) return;
-
-        projectService
-            .getAll('all')
-            .then((response) =>
-                setProjects(
-                    (response.projects ?? []).filter(
-                        (project) => (project.status ?? 'active') === 'active' && !attachedProjectIds.includes(project.id)
-                    )
-                )
-            )
-            .catch(() => {
-                setProjects([]);
-                setError('Không tải được danh sách project.');
-            });
-    }, [attachedProjectIds, mode, projects]);
-
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        setSubmitting(true);
-        setError(null);
-        try {
-            const targetProjectId =
-                mode === 'template' ? await createProjectFromTemplate(title, conference.templateContent) : projectId;
-            await conferenceService.createPaper(conference.id, {
-                projectId: targetProjectId,
-                title: title || projects?.find((project) => project.id === projectId)?.title || '',
-            });
-
-            if (mode === 'template') {
-                router.push(`/editor/${targetProjectId}`);
-            } else {
-                onCreated();
-            }
-        } catch (createError) {
-            setError(conferenceErrorMessage(createError, 'Không thêm được bài.'));
-            setSubmitting(false);
-        }
-    };
-
-    const modeClass = (active: boolean) =>
-        cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5', active ? 'border-brand bg-brand-soft/50' : 'border-line-strong');
-
-    return (
-        <Modal title="Thêm bài của nhóm" subtitle={`${group.name} · ${conference.name}`} icon={<FilePlus2 className="size-[18px]" aria-hidden />} onClose={onClose}>
-            <form onSubmit={submit} className="flex flex-col gap-4">
-                <fieldset className="grid gap-2">
-                    {hasTemplate && (
-                        <label className={modeClass(mode === 'template')}>
-                            <input
-                                type="radio"
-                                name="mode"
-                                checked={mode === 'template'}
-                                onChange={() => setMode('template')}
-                                className="mt-1 accent-[var(--color-brand)]"
-                            />
-                            <span>
-                                <span className="block text-[13px] font-semibold text-ink">Tạo project mới từ template</span>
-                                <span className="block text-xs text-ink-muted">
-                                    main.tex dùng template {conference.templateName}, mở editor ngay sau khi tạo.
-                                </span>
-                            </span>
-                        </label>
-                    )}
-                    <label className={modeClass(mode === 'existing')}>
-                        <input
-                            type="radio"
-                            name="mode"
-                            checked={mode === 'existing'}
-                            onChange={() => setMode('existing')}
-                            className="mt-1 accent-[var(--color-brand)]"
-                        />
-                        <span>
-                            <span className="block text-[13px] font-semibold text-ink">Dùng project có sẵn</span>
-                            <span className="block text-xs text-ink-muted">Gắn một project bạn đang viết vào hội nghị.</span>
-                        </span>
-                    </label>
-                </fieldset>
-
-                {mode === 'existing' && (
-                    <label className="flex flex-col gap-1.5">
-                        <span className="text-sm font-semibold text-ink-muted">
-                            Project LaTeX <span className="text-danger-ink">*</span>
-                        </span>
-                        <select
-                            required
-                            value={projectId}
-                            onChange={(event) => {
-                                setProjectId(event.target.value);
-                                const project = projects?.find((item) => item.id === event.target.value);
-                                if (project && !title) setTitle(project.title);
-                            }}
-                            disabled={!projects}
-                            className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-                        >
-                            <option value="">{projects ? '— Chọn project —' : 'Đang tải…'}</option>
-                            {projects?.map((project) => (
-                                <option key={project.id} value={project.id}>
-                                    {project.title}
-                                </option>
-                            ))}
-                        </select>
-                        {projects?.length === 0 && <span className="text-xs text-ink-subtle">Không còn project nào để gắn.</span>}
-                    </label>
-                )}
-
-                <Input
-                    label="Tên bài"
-                    required={mode === 'template'}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder={mode === 'template' ? 'VD: Vietnamese AI-Text Detection' : 'Mặc định lấy theo tên project'}
-                    maxLength={200}
-                />
-                <p className="text-xs text-ink-subtle">
-                    Bài thuộc {group.name}, cả nhóm cùng thấy. Nhớ chia sẻ project cho các bạn trong nhóm để cùng chỉnh sửa.
-                </p>
-
-                <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
-
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
-                    <Button type="submit" loading={submitting} disabled={mode === 'existing' ? !projectId : !title.trim()}>
-                        {mode === 'template' ? 'Tạo và mở editor' : 'Thêm bài'}
-                    </Button>
-                </div>
-            </form>
-        </Modal>
     );
 }

@@ -9,20 +9,32 @@ const REMEMBER_KEY = "isRemember";
 const PROVIDER_KEY = "auth_provider";
 
 const canUseBrowserStorage = () => typeof window !== "undefined";
+const providerHint = () => canUseBrowserStorage() ? localStorage.getItem(PROVIDER_KEY) : null;
 
 export const getAccessToken = () => {
     if (!canUseBrowserStorage()) return null;
+    if (providerHint() === 'local' || providerHint() === 'ftisu') return null;
     return localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY);
 };
 
 export const getRefreshToken = () => {
     if (!canUseBrowserStorage()) return null;
+    if (providerHint() === 'local' || providerHint() === 'ftisu') return null;
     return localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY);
 };
 
 /** A display/bootstrapping hint only. The HttpOnly cookie is verified by BE. */
 export const isFtisuSession = () => canUseBrowserStorage() && localStorage.getItem(PROVIDER_KEY) === 'ftisu';
-export const hasSession = () => Boolean(isFtisuSession() || getAccessToken() || getRefreshToken());
+export const isLocalSession = () => providerHint() === 'local';
+export const hasSession = () => Boolean(isFtisuSession() || isLocalSession() || getAccessToken() || getRefreshToken());
+
+export const markLocalSession = (remember = false) => {
+    if (!canUseBrowserStorage()) return;
+    clearSession();
+    localStorage.setItem(PROVIDER_KEY, 'local');
+    localStorage.setItem(REMEMBER_KEY, String(remember));
+    window.dispatchEvent(new Event('auth-session-change'));
+};
 
 export const markFtisuSession = () => {
     if (!canUseBrowserStorage()) return;

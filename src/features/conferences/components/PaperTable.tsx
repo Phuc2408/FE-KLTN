@@ -10,6 +10,7 @@ import type { Paper } from '../types/conference.type';
 import { latestVersion, openCommentCount } from '../utils/paper';
 import { PaperActionsMenu, type PaperAction } from './PaperActionsMenu';
 import { PaperStatusBadge } from './PaperStatusBadge';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 interface PaperTableProps {
     papers: Paper[];
@@ -70,9 +71,10 @@ function PaperRow({
     onDownload: () => void;
 }) {
     const router = useRouter();
+    const { basePath } = useConferenceWorkspace();
     const latest = latestVersion(paper);
     const openComments = openCommentCount(paper);
-    const reviewHref = `/conferences/${paper.conferenceId}/papers/${paper.id}`;
+    const reviewHref = `${basePath}/${paper.conferenceId}/papers/${paper.id}`;
     // The group writes in the editor; the advisor, who has no access to the
     // group's project, reviews instead.
     const openHref = isAdvisor ? reviewHref : `/editor/${paper.projectId}`;

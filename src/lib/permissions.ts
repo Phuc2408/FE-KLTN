@@ -1,5 +1,6 @@
 import type { ProjectRole } from "@/features/sharing/types/sharing.type";
 import type { IUser } from "@/types/base.type";
+import type { Conference } from '@/features/conferences/types/conference.type';
 
 export const projectPermissions = (role: ProjectRole) => ({
     canView: true,
@@ -18,4 +19,7 @@ export const ACCOUNT_ROLE_LABELS: Record<IUser["role"], string> = {
 };
 
 export const canCreateConference = (user: IUser | null | undefined): boolean =>
-    user?.role === "admin" || user?.academicRole === "advisor";
+    user?.role === "admin";
+
+export const canReviewConference = (conference: Conference, user: IUser | null | undefined): boolean =>
+    user?.academicRole === 'advisor' && conference.reviewers.some(reviewer => reviewer.email.toLowerCase() === user.email.toLowerCase());

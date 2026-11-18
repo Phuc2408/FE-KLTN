@@ -36,7 +36,10 @@ export function createApi({
     let refreshPromise: Promise<string | true | null> | null = null;
 
     api.interceptors.response.use(
-        (response) => response.data,
+        (response) => {
+            if (response.data?.success === false) return Promise.reject(normalizeApiError(response.data));
+            return response.data;
+        },
         async (error: AxiosError) => {
             const originalRequest = error.config as RetryableRequest | undefined;
 
@@ -60,9 +63,20 @@ export function createApi({
             }
 
             if (error.response?.status === 401) onUnauthorized?.();
-            return Promise.reject(error.response?.data || error);
+            return Promise.reject(normalizeApiError(error.response?.data || error));
         }
     );
 
     return api;
+}
+
+function normalizeApiError(value: unknown): unknown {
+    if (value && typeof value === 'object' && 'error' in value) {
+        const failure = (value as { error?: { code?: string; message?: string; fields?: Record<string, string[]> } }).error;
+        if (failure && typeof failure === 'object') {
+            return Object.assign(new Error(failure.message || 'Yêu cầu không thành công.'),
+                { code: failure.code, fields: failure.fields });
+        }
+    }
+    return value;
 }

@@ -6,6 +6,7 @@ import type { IUser } from '@/types/base.type';
 import { conferenceService } from '../services/conference.service';
 import type { ConferenceSummary } from '../types/conference.type';
 import ConferenceListPage from './ConferenceListPage';
+import { AdminConferenceWorkspace } from './ConferenceWorkspace';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -75,7 +76,6 @@ describe('ConferenceListPage create button', () => {
 
     it.each([
         ['an admin', account({ role: 'admin' })],
-        ['an advisor', account({ academicRole: 'advisor' })],
     ])('shows %s one create button when there are no conferences', async (_, user) => {
         await renderPage(user);
 
@@ -90,7 +90,7 @@ describe('ConferenceListPage create button', () => {
         expect(container.querySelector('header')?.textContent).not.toContain('Hội nghị');
         expect(container.querySelector('main')?.textContent).not.toContain('FTISU Research Lab');
         expect(createButtons()).toHaveLength(0);
-        expect(container.textContent).toContain('Bạn cần được giảng viên mời');
+        expect(container.textContent).toContain('Admin');
     });
 
     it('does not show the invitation note to someone who can create', async () => {
@@ -111,6 +111,8 @@ describe('ConferenceListPage search and pagination', () => {
             description: '',
             deadline: null,
             advisor: { id: 'a', name: advisorName, email: 'a@example.com' },
+            createdBy: { id: 'admin', name: 'Admin', email: 'admin@example.com' },
+            reviewers: [{ accountId: 'a', name: advisorName, email: 'a@example.com' }],
             memberEmails: [],
             paperCount: 0,
             pendingCount: 0,
@@ -120,11 +122,23 @@ describe('ConferenceListPage search and pagination', () => {
 
     const manyConferences = (count: number) => Array.from({ length: count }, (_, index) => conference(index + 1));
 
-    const renderPage = async (conferences: ConferenceSummary[]) => {
-        useAuthStore.setState({ user: account({}) });
+    const renderPage = async (conferences: ConferenceSummary[], administration = false) => {
+        useAuthStore.setState({ user: account({ role: administration ? 'admin' : 'user' }) });
         vi.mocked(conferenceService.list).mockResolvedValue({ conferences } as Awaited<ReturnType<typeof conferenceService.list>>);
-        await act(async () => root.render(createElement(ConferenceListPage)));
+        await act(async () => root.render(administration
+            ? createElement(AdminConferenceWorkspace, null, createElement(ConferenceListPage))
+            : createElement(ConferenceListPage)));
     };
+
+    it('keeps conference management in the Admin console without adding a user header or main landmark', async () => {
+        await renderPage([conference(1)], true);
+
+        expect(container.querySelector('h1')?.textContent).toBe('Quản lý hội nghị');
+        expect(container.querySelector('h2 a')?.getAttribute('href')).toBe('/admin/conferences/c1');
+        expect(container.querySelector('header')).toBeNull();
+        expect(container.querySelector('main')).toBeNull();
+        expect(container.textContent).toContain('Tạo hội nghị');
+    });
 
     const cardNames = () => [...container.querySelectorAll('h2')].map((heading) => heading.textContent);
     const searchField = () => container.querySelector<HTMLInputElement>('input[type="search"]');
@@ -230,7 +244,7 @@ describe('ConferenceListPage search and pagination', () => {
 
     describe('edit and delete', () => {
         const advised = (index: number, name = `Hội nghị ${index}`) =>
-            ({ ...conference(index, name), currentUserRole: 'advisor', paperCount: 7 }) as ConferenceSummary;
+            ({ ...conference(index, name), currentUserRole: 'admin', paperCount: 7 }) as ConferenceSummary;
 
         const action = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
         const click = (button: HTMLElement | null) => act(async () => button?.click());

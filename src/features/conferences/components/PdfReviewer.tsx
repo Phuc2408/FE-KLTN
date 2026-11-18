@@ -1,21 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Document, Page } from 'react-pdf';
-import { FileText, Loader2, MessageSquarePlus } from 'lucide-react';
+import { FileText, Loader2, Maximize2, MessageSquarePlus, Minus, MousePointer2, Plus } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import type { PaperComment } from '../types/conference.type';
+import type { CommentDraft, PaperComment, PdfTextSelection } from '../types/conference.type';
 import { orderComments } from '../utils/paper';
+import { selectionFromRects } from '../utils/pdf-selection';
 import '../utils/pdfjs';
-import { CommentComposer } from './CommentComposer';
-
-const MAX_PAGE_WIDTH = 920;
-
-interface Draft {
-    page: number;
-    x: number;
-    y: number;
-}
+import 'react-pdf/dist/Page/TextLayer.css';
 
 interface PdfReviewerProps {
     file: Blob | null;
@@ -23,165 +16,376 @@ interface PdfReviewerProps {
     activeCommentId: string | null;
     onSelectComment: (commentId: string | null) => void;
     canComment: boolean;
-    onAddComment: (draft: Draft & { text: string; images: File[] }) => Promise<void>;
+    draft: CommentDraft | null;
+    onDraft: (draft: CommentDraft) => void;
 }
 
-/**
- * Renders a PDF with pdf.js so comments can be pinned to a spot on a page —
- * the browser's built-in viewer (an iframe) hides its coordinates.
- * Must be loaded with `next/dynamic` and `ssr: false`; key it by version so
- * switching versions starts from a clean page count and no open draft.
- */
+/** Select text to comment; point annotations are an explicit mode for figures/scans. */
 export default function PdfReviewer({
     file,
     comments,
     activeCommentId,
     onSelectComment,
     canComment,
-    onAddComment,
+    draft,
+    onDraft,
 }: PdfReviewerProps) {
     const containerRef = useRef<HTMLDivElement>(null);
+    const pageRefs = useRef(new Map<number, HTMLDivElement>());
     const pinRefs = useRef(new Map<string, HTMLButtonElement>());
     const [pageCount, setPageCount] = useState(0);
-    const [width, setWidth] = useState(0);
-    const [draft, setDraft] = useState<Draft | null>(null);
+    const [availableWidth, setAvailableWidth] = useState(0);
+    const [zoom, setZoom] = useState(1);
+    const [pointMode, setPointMode] = useState(false);
+    const [pending, setPending] = useState<PdfTextSelection | null>(null);
+    const [selectionError, setSelectionError] = useState('');
+    const width = Math.round(Math.max(180, Math.min(920, availableWidth - 64)) * zoom);
 
     useEffect(() => {
         const element = containerRef.current;
-        if (!element) {
-            return;
-        }
-
-        const observer = new ResizeObserver(([entry]) => {
-            setWidth(Math.min(MAX_PAGE_WIDTH, Math.floor(entry.contentRect.width) - 48));
-        });
+        if (!element) return;
+        const observer = new ResizeObserver(([entry]) => setAvailableWidth(Math.floor(entry.contentRect.width)));
         observer.observe(element);
         return () => observer.disconnect();
     }, []);
 
     useEffect(() => {
-        if (activeCommentId) {
+        if (activeCommentId)
             pinRefs.current.get(activeCommentId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-    }, [activeCommentId]);
+    }, [activeCommentId, pageCount]);
 
+    const captureSelection = useCallback(() => {
+        if (!canComment || pointMode) return null;
+        const selected = window.getSelection();
+        const start = selected?.anchorNode?.parentElement?.closest('.textLayer');
+        const end = selected?.focusNode?.parentElement?.closest('.textLayer');
+        if (
+            !selected?.rangeCount ||
+            selected.isCollapsed ||
+            !start ||
+            !end ||
+            !containerRef.current?.contains(start) ||
+            !containerRef.current.contains(end)
+        ) {
+            setPending(null);
+            return null;
+        }
+        try {
+            const pages = [...pageRefs.current].map(([page, element]) => ({
+                page,
+                ...boxOf(element.getBoundingClientRect()),
+            }));
+            const selection = selectionFromRects(
+                selected.toString(),
+                [...selected.getRangeAt(0).getClientRects()].map(boxOf),
+                pages,
+            );
+            setPending(selection);
+            setSelectionError('');
+            return selection;
+        } catch (error) {
+            setPending(null);
+            setSelectionError(error instanceof Error ? error.message : 'Hãy chọn lại đoạn cần nhận xét.');
+            return null;
+        }
+    }, [canComment, pointMode]);
+
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout>;
+        const changed = () => {
+            clearTimeout(timer);
+            timer = setTimeout(captureSelection, 120);
+        };
+        document.addEventListener('selectionchange', changed);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener('selectionchange', changed);
+        };
+    }, [captureSelection]);
+
+    const beginSelection = (selection: PdfTextSelection) => {
+        const first = selection.rects[0];
+        onDraft({ page: first.page, x: first.x, y: first.y + first.height / 2, selection });
+        onSelectComment(null);
+        setPending(null);
+        window.getSelection()?.removeAllRanges();
+    };
     const ordered = orderComments(comments);
     const numberOf = new Map(ordered.map((comment, index) => [comment.id, index + 1]));
+    const lastPending = pending?.rects.at(-1);
 
-    const handlePageClick = (page: number, event: React.MouseEvent<HTMLDivElement>) => {
-        if (!canComment || (event.target as HTMLElement).closest('[data-pin],[data-draft]')) {
-            return;
+    const clickPage = (page: number, event: React.MouseEvent<HTMLDivElement>) => {
+        if ((event.target as HTMLElement).closest('[data-pin],[data-selection-action]')) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
+        const y = Math.max(0, Math.min(1, (event.clientY - box.top) / box.height));
+        if (canComment && pointMode) {
+            onDraft({ page, x, y });
+            onSelectComment(null);
+            setPointMode(false);
+        } else if (!window.getSelection()?.toString().trim()) {
+            const comment = ordered.find((item) =>
+                item.selection?.rects.some(
+                    (rect) =>
+                        rect.page === page &&
+                        x >= rect.x &&
+                        x <= rect.x + rect.width &&
+                        y >= rect.y &&
+                        y <= rect.y + rect.height,
+                ),
+            );
+            if (comment) onSelectComment(comment.id);
         }
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        setDraft({
-            page,
-            x: (event.clientX - rect.left) / rect.width,
-            y: (event.clientY - rect.top) / rect.height,
-        });
-        onSelectComment(null);
-    };
-
-    /** Errors propagate so the composer keeps the draft open and shows them. */
-    const saveDraft = async (text: string, images: File[]) => {
-        if (!draft) return;
-        await onAddComment({ ...draft, text, images });
-        setDraft(null);
     };
 
     return (
-        <div ref={containerRef} className="scrollbar-slim relative h-full overflow-auto bg-viewer">
+        <div
+            ref={containerRef}
+            role="region"
+            aria-label="Tài liệu PDF"
+            tabIndex={0}
+            className="scrollbar-slim relative h-full overflow-auto bg-slate-100 outline-none"
+            onMouseDownCapture={(event) => {
+                const target = event.target as HTMLElement;
+                if (target.closest('[data-review-page]') && !target.closest('button'))
+                    containerRef.current?.focus({ preventScroll: true });
+            }}
+            onKeyDown={(event) => {
+                if ((event.ctrlKey || event.metaKey) && event.altKey && event.key.toLowerCase() === 'm') {
+                    event.preventDefault();
+                    const selection = pending ?? captureSelection();
+                    if (selection) beginSelection(selection);
+                }
+                if (event.key === 'Escape') {
+                    setPending(null);
+                    setPointMode(false);
+                }
+            }}
+        >
+            <div className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-600 backdrop-blur">
+                <div className="flex items-center rounded-lg border border-line bg-surface">
+                    <button
+                        type="button"
+                        aria-label="Thu nhỏ PDF"
+                        onClick={() => setZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))}
+                        disabled={zoom <= 0.5}
+                        className="grid size-8 place-items-center disabled:opacity-35"
+                    >
+                        <Minus className="size-4" aria-hidden />
+                    </button>
+                    <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                    <button
+                        type="button"
+                        aria-label="Phóng to PDF"
+                        onClick={() => setZoom((value) => Math.min(2, Math.round((value + 0.1) * 10) / 10))}
+                        disabled={zoom >= 2}
+                        className="grid size-8 place-items-center disabled:opacity-35"
+                    >
+                        <Plus className="size-4" aria-hidden />
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => setZoom(1)}
+                    title="Vừa chiều ngang"
+                    aria-label="Vừa chiều ngang"
+                    className="grid size-8 place-items-center rounded hover:bg-surface-muted"
+                >
+                    <Maximize2 className="size-4" aria-hidden />
+                </button>
+                {pageCount > 0 && (
+                    <label className="flex items-center gap-1">
+                        Trang
+                        <select
+                            aria-label="Đi đến trang PDF"
+                            className="h-8 rounded border border-line bg-white px-1"
+                            defaultValue="1"
+                            onChange={(event) =>
+                                pageRefs.current
+                                    .get(Number(event.target.value))
+                                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                            }
+                        >
+                            {Array.from({ length: pageCount }, (_, index) => (
+                                <option key={index + 1} value={index + 1}>
+                                    {index + 1}/{pageCount}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                {canComment && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setPointMode((value) => !value);
+                            setPending(null);
+                        }}
+                        aria-pressed={pointMode}
+                        className={cn(
+                            'ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 font-medium',
+                            pointMode ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink-muted',
+                        )}
+                    >
+                        <MessageSquarePlus className="size-4" aria-hidden />
+                        Ghim vào hình/vị trí
+                    </button>
+                )}
+            </div>
+            {canComment && file && (
+                <p
+                    role="note"
+                    className="flex items-center justify-center gap-2 px-4 py-2 text-center text-xs text-ink-muted"
+                >
+                    <MousePointer2 className="size-3.5 shrink-0" aria-hidden />
+                    {pointMode
+                        ? 'Bấm lên hình hoặc vị trí muốn nhận xét.'
+                        : 'Bôi đen đoạn cần góp ý, rồi chọn “Thêm nhận xét”.'}
+                </p>
+            )}
+            {selectionError && (
+                <p role="alert" className="px-4 py-2 text-center text-xs text-danger-ink">
+                    {selectionError}
+                </p>
+            )}
             {!file ? (
-                <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-                    <FileText className="size-14 text-white/15" strokeWidth={1} aria-hidden />
-                    <p className="mt-4 text-sm font-medium text-white/70">Chưa có bản PDF nào được gửi</p>
+                <div className="flex min-h-[45vh] flex-col items-center justify-center px-8 text-center text-ink-muted">
+                    <FileText className="size-14 text-ink-subtle" strokeWidth={1} aria-hidden />
+                    <p className="mt-4 text-sm">Chưa có bản PDF nào được gửi</p>
                 </div>
             ) : (
-                <>
-                    {canComment && (
-                        <p className="sticky top-0 z-[var(--z-sticky)] flex items-center justify-center gap-2 bg-viewer/90 py-2 text-xs text-white/70 backdrop-blur-sm">
-                            <MessageSquarePlus className="size-3.5" aria-hidden />
-                            Bấm vào vị trí bất kỳ trên trang để ghim góp ý
-                        </p>
-                    )}
-
-                    <Document
-                        file={file}
-                        onLoadSuccess={({ numPages }) => setPageCount(numPages)}
-                        loading={
-                            <div className="flex items-center justify-center gap-2 py-20 text-sm text-white/70">
-                                <Loader2 className="size-4 animate-spin" aria-hidden /> Đang mở PDF…
-                            </div>
-                        }
-                        error={
-                            <p className="py-20 text-center text-sm text-white/70">Không mở được file PDF.</p>
-                        }
-                        className="flex flex-col items-center gap-5 px-6 py-6"
-                    >
-                        {width > 0 &&
-                            Array.from({ length: pageCount }, (_, index) => index + 1).map((page) => (
-                                <div
-                                    key={page}
-                                    onClick={(event) => handlePageClick(page, event)}
-                                    className={cn('relative bg-white shadow-pop', canComment && 'cursor-crosshair')}
-                                >
-                                    <Page
-                                        pageNumber={page}
-                                        width={width}
-                                        renderTextLayer={false}
-                                        renderAnnotationLayer={false}
-                                    />
-
-                                    <span className="absolute bottom-2 right-3 text-[10.5px] font-medium text-black/35">
-                                        Trang {page}/{pageCount}
-                                    </span>
-
-                                    {ordered
-                                        .filter((comment) => comment.page === page)
-                                        .map((comment) => (
-                                            <button
-                                                key={comment.id}
-                                                ref={(element) => {
-                                                    if (element) pinRefs.current.set(comment.id, element);
-                                                    else pinRefs.current.delete(comment.id);
-                                                }}
-                                                type="button"
-                                                data-pin
-                                                onClick={() => onSelectComment(comment.id)}
-                                                title={comment.text || `${comment.attachments.length} ảnh`}
-                                                aria-label={`Góp ý ${numberOf.get(comment.id)}: ${comment.text || 'ảnh đính kèm'}`}
-                                                style={{ left: `${comment.x * 100}%`, top: `${comment.y * 100}%` }}
+                <Document
+                    file={file}
+                    onLoadSuccess={({ numPages }) => setPageCount(numPages)}
+                    loading={
+                        <div className="flex items-center justify-center gap-2 py-20 text-sm text-ink-muted">
+                            <Loader2 className="size-4 animate-spin" aria-hidden />
+                            Đang mở PDF…
+                        </div>
+                    }
+                    error={<p className="py-20 text-center text-sm text-danger-ink">Không mở được file PDF.</p>}
+                    onMouseUp={() => {
+                        captureSelection();
+                    }}
+                    className="flex min-w-fit flex-col items-center gap-6 px-8 py-5"
+                >
+                    {availableWidth > 0 &&
+                        Array.from({ length: pageCount }, (_, index) => index + 1).map((page) => (
+                            <div
+                                key={page}
+                                data-review-page={page}
+                                ref={(element) => {
+                                    if (element) pageRefs.current.set(page, element);
+                                    else pageRefs.current.delete(page);
+                                }}
+                                onClick={(event) => clickPage(page, event)}
+                                className={cn(
+                                    'relative isolate scroll-mt-16 bg-white shadow-card',
+                                    pointMode && 'cursor-crosshair select-none [&_.textLayer]:pointer-events-none',
+                                )}
+                            >
+                                <Page pageNumber={page} width={width} renderTextLayer renderAnnotationLayer={false} />
+                                <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">
+                                    Trang {page}/{pageCount}
+                                </span>
+                                {ordered.flatMap((comment) =>
+                                    (comment.selection?.rects ?? [])
+                                        .filter((rect) => rect.page === page)
+                                        .map((rect, index) => (
+                                            <span
+                                                key={`${comment.id}-${index}`}
+                                                data-comment-highlight={comment.id}
+                                                aria-hidden
                                                 className={cn(
-                                                    'absolute grid size-7 -translate-x-1/2 -translate-y-full cursor-pointer place-items-center rounded-full rounded-bl-none border-2 border-white text-[11px] font-bold shadow-pop transition-transform',
-                                                    comment.resolved
-                                                        ? 'bg-ink-subtle text-white'
-                                                        : 'bg-danger text-danger-fg',
-                                                    comment.id === activeCommentId && 'z-[1] scale-125 ring-4 ring-brand-line'
+                                                    'pointer-events-none absolute z-[3] mix-blend-multiply',
+                                                    comment.id === activeCommentId
+                                                        ? 'bg-amber-300/75 ring-1 ring-amber-500'
+                                                        : 'bg-amber-200/55',
                                                 )}
-                                            >
-                                                {numberOf.get(comment.id)}
-                                            </button>
-                                        ))}
-
-                                    {draft?.page === page && (
-                                        <div
-                                            data-draft
-                                            style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }}
-                                            className="absolute z-[2] cursor-default"
-                                        >
-                                            <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand shadow-pop" />
-                                            <CommentComposer
-                                                onSave={(text, images) => saveDraft(text, images)}
-                                                onCancel={() => setDraft(null)}
-                                                className={cn('absolute top-3', draft.x > 0.6 ? 'right-0' : 'left-0')}
+                                                style={rectStyle(rect)}
                                             />
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                    </Document>
-                </>
+                                        )),
+                                )}
+                                {[...(draft?.selection?.rects ?? []), ...(pending?.rects ?? [])]
+                                    .filter((rect) => rect.page === page)
+                                    .map((rect, index) => (
+                                        <span
+                                            key={`draft-${index}`}
+                                            data-draft-highlight
+                                            aria-hidden
+                                            className="pointer-events-none absolute z-[3] bg-blue-200/60 mix-blend-multiply"
+                                            style={rectStyle(rect)}
+                                        />
+                                    ))}
+                                {ordered
+                                    .filter((comment) => comment.page === page)
+                                    .map((comment) => (
+                                        <button
+                                            key={comment.id}
+                                            type="button"
+                                            data-pin
+                                            ref={(element) => {
+                                                if (element) pinRefs.current.set(comment.id, element);
+                                                else pinRefs.current.delete(comment.id);
+                                            }}
+                                            onClick={() => onSelectComment(comment.id)}
+                                            title={comment.text || 'Nhận xét có ảnh'}
+                                            aria-label={`Góp ý ${numberOf.get(comment.id)}: ${comment.text || 'ảnh đính kèm'}`}
+                                            style={{
+                                                left: comment.selection ? 'calc(100% + 4px)' : `${comment.x * 100}%`,
+                                                top: `${comment.y * 100}%`,
+                                            }}
+                                            className={cn(
+                                                'absolute z-[4] grid size-6 -translate-y-1/2 place-items-center rounded-full border border-white text-[11px] font-bold shadow',
+                                                comment.selection ? '' : '-translate-x-1/2',
+                                                comment.id === activeCommentId
+                                                    ? 'bg-brand text-white ring-2 ring-brand-line'
+                                                    : 'bg-white text-brand ring-1 ring-brand-line',
+                                            )}
+                                        >
+                                            {numberOf.get(comment.id)}
+                                        </button>
+                                    ))}
+                                {draft?.page === page && !draft.selection && (
+                                    <span
+                                        aria-hidden
+                                        data-draft-highlight
+                                        style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }}
+                                        className="pointer-events-none absolute z-[4] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-4 ring-brand-line"
+                                    />
+                                )}
+                                {pending && lastPending?.page === page && (
+                                    <button
+                                        type="button"
+                                        data-selection-action
+                                        onMouseDown={(event) => event.preventDefault()}
+                                        onClick={() => beginSelection(pending)}
+                                        style={{
+                                            left: `${Math.min(lastPending.x, 0.65) * 100}%`,
+                                            top: `${(lastPending.y + lastPending.height) * 100}%`,
+                                        }}
+                                        className="absolute z-10 mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-line bg-white px-3 py-2 text-xs font-semibold text-brand shadow-pop"
+                                    >
+                                        <MessageSquarePlus className="size-4" aria-hidden />
+                                        Thêm nhận xét
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                </Document>
             )}
         </div>
     );
+}
+
+function boxOf(rect: DOMRect): { left: number; top: number; width: number; height: number } {
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+}
+function rectStyle(rect: PdfTextSelection['rects'][number]): React.CSSProperties {
+    return {
+        left: `${rect.x * 100}%`,
+        top: `${rect.y * 100}%`,
+        width: `${rect.width * 100}%`,
+        height: `${rect.height * 100}%`,
+    };
 }

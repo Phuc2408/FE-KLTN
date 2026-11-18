@@ -14,6 +14,7 @@ import { CUSTOM_TEMPLATE_ID, DEFAULT_TEMPLATE, LATEX_TEMPLATES } from '../templa
 import type { Conference } from '../types/conference.type';
 import { conferenceErrorMessage } from '../utils/paper';
 import { fieldLabelClass, Modal, parseEmails, textareaClass } from './Modal';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 interface ConferenceSettingsDialogProps {
     /** Edits this conference; omitted = create a new one. */
@@ -24,8 +25,9 @@ interface ConferenceSettingsDialogProps {
 
 export function ConferenceSettingsDialog({ conference, onClose, onSaved }: ConferenceSettingsDialogProps) {
     const router = useRouter();
+    const { basePath } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
-    const canManage = canCreateConference(user) && (!conference || conference.advisor.id === user?.id);
+    const canManage = canCreateConference(user);
     const isEdit = Boolean(conference);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [name, setName] = useState(conference?.name ?? '');
@@ -34,6 +36,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
     const [website, setWebsite] = useState(conference?.website ?? '');
     const [description, setDescription] = useState(conference?.description ?? '');
     const [emails, setEmails] = useState('');
+    const [reviewerEmails, setReviewerEmails] = useState(conference?.reviewers.map(reviewer => reviewer.email).join('\n') ?? '');
     const [templateId, setTemplateId] = useState(conference?.templateId ?? DEFAULT_TEMPLATE.id);
     const [custom, setCustom] = useState(
         conference?.templateId === CUSTOM_TEMPLATE_ID
@@ -76,12 +79,15 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
         setSubmitting(true);
         setError(null);
         try {
+            const reviewers = parseEmails(reviewerEmails);
+            if (!reviewers.length) throw new Error('Hãy phân công ít nhất một giảng viên.');
             if (conference) {
-                onSaved?.(await conferenceService.update(conference.id, settings));
+                await conferenceService.update(conference.id, settings);
+                onSaved?.(await conferenceService.setReviewers(conference.id, reviewers));
                 onClose();
             } else {
-                const created = await conferenceService.create({ ...settings, memberEmails: parseEmails(emails) });
-                router.push(`/conferences/${created.id}`);
+                const created = await conferenceService.create({ ...settings, memberEmails: parseEmails(emails), reviewerEmails: reviewers });
+                router.push(`${basePath}/${created.id}`);
             }
         } catch (saveError) {
             setError(conferenceErrorMessage(saveError, 'Không lưu được hội nghị.'));
@@ -99,7 +105,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
     return (
         <Modal
             title={isEdit ? 'Cài đặt hội nghị' : 'Tạo hội nghị'}
-            subtitle={isEdit ? conference?.name : 'Bạn sẽ là người hướng dẫn, duyệt bài của các nhóm'}
+            subtitle={isEdit ? conference?.name : 'Admin cấu hình hội nghị và phân công giảng viên review'}
             icon={
                 isEdit ? (
                     <Settings2 className="size-[18px]" aria-hidden />
@@ -227,6 +233,13 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                         </span>
                     </label>
                 )}
+
+                <label className="flex flex-col gap-1.5">
+                    <span className={fieldLabelClass}>Email giảng viên được phân công</span>
+                    <textarea rows={3} required value={reviewerEmails} onChange={event => setReviewerEmails(event.target.value)}
+                        placeholder={'gv1@example.com\ngv2@example.com'} className={textareaClass} />
+                    <span className="text-xs text-ink-subtle">Tất cả giảng viên trong danh sách hiện tại phải cùng duyệt một PDF. Người mới review tiếp, phiếu của người còn trong danh sách được giữ.</span>
+                </label>
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
 

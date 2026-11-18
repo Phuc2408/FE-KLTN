@@ -28,13 +28,15 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
 import type { ConferenceSummary } from '../types/conference.type';
 import { conferenceErrorMessage, deleteConferenceConfirmation, formatDeadline } from '../utils/paper';
-import { ConferencePage } from './ConferenceHeader';
+import { ConferenceContent, ConferencePage } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 /** Fills whole rows in the one, two and three column layouts. */
 const CONFERENCES_PER_PAGE = 12;
 
 export default function ConferenceListPage() {
+    const { administration } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
     const canCreate = canCreateConference(user);
     const [conferences, setConferences] = useState<ConferenceSummary[]>([]);
@@ -52,7 +54,7 @@ export default function ConferenceListPage() {
         const term = normalizeForSearch(query);
         return term
             ? conferences.filter((conference) =>
-                  normalizeForSearch(`${conference.name} ${conference.advisor.name}`).includes(term)
+                  normalizeForSearch(`${conference.name} ${conference.reviewers.map(reviewer => `${reviewer.name} ${reviewer.email}`).join(' ')}`).includes(term)
               )
             : conferences;
     }, [conferences, query]);
@@ -66,8 +68,8 @@ export default function ConferenceListPage() {
 
     const changePage = (nextPage: number) => {
         setPage(nextPage);
-        // The page scrolls inside its frame, not the window.
-        scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+        if (administration) window.scrollTo({ top: 0, behavior: 'instant' });
+        else scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     const load = useCallback(async () => {
@@ -111,7 +113,7 @@ export default function ConferenceListPage() {
 
     return (
         <ConferencePage scrollRef={scrollRef}>
-            <main id="main-content" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">
+            <ConferenceContent>
                 {/* Hero Header: Solid white card with high contrast against the canvas background */}
                 <div className="rounded-2xl border border-line-strong bg-surface p-6 sm:p-8 shadow-card">
                     <div className="flex flex-wrap items-start justify-between gap-5">
@@ -121,10 +123,10 @@ export default function ConferenceListPage() {
                                 Quản lý Hội nghị & Nghiên cứu
                             </div>
                             <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-                                Hội nghị
+                                {administration ? 'Quản lý hội nghị' : 'Hội nghị'}
                             </h1>
                             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                                Viết bài, gửi thầy/cô góp ý ngay trên PDF, sửa và nhận bản final - không cần gửi mail qua lại.
+                                {administration ? 'Tạo hội nghị, quản lý nhóm sinh viên, phân công giảng viên và theo dõi tiến độ duyệt bài.' : 'Viết bài, gửi thầy/cô góp ý ngay trên PDF, sửa và nhận bản final - không cần gửi mail qua lại.'}
                             </p>
                         </div>
                         {canCreate && (
@@ -211,7 +213,7 @@ export default function ConferenceListPage() {
                         </div>
                     </>
                 )}
-            </main>
+            </ConferenceContent>
 
             {canCreate && isCreating && <ConferenceSettingsDialog onClose={() => setIsCreating(false)} />}
             {editing && (
@@ -242,8 +244,10 @@ function ConferenceCard({
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const { basePath } = useConferenceWorkspace();
     const deadline = formatDeadline(conference.deadline);
     const isAdvisor = conference.currentUserRole === 'advisor';
+    const canManage = conference.currentUserRole === 'admin';
 
     return (
         // The link stretches over the card through its ::after, because buttons cannot sit inside a link.
@@ -253,7 +257,7 @@ function ConferenceCard({
                     title={conference.name}
                     className="line-clamp-2 min-w-0 font-display text-lg font-bold leading-snug text-ink [overflow-wrap:anywhere] group-hover:text-brand transition-colors"
                 >
-                    <Link href={`/conferences/${conference.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
+                    <Link href={`${basePath}/${conference.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
                         {conference.name}
                     </Link>
                 </h2>
@@ -264,9 +268,9 @@ function ConferenceCard({
                             isAdvisor ? 'bg-accent-soft text-accent-soft-ink border-accent-line/40' : 'bg-surface-muted text-ink-muted border-line'
                         )}
                     >
-                        {isAdvisor ? 'Bạn hướng dẫn' : 'Tác giả'}
+                        {canManage ? 'Quản trị hội nghị' : isAdvisor ? 'Giảng viên review' : 'Tác giả'}
                     </span>
-                    {isAdvisor && (
+                    {canManage && (
                         <ConferenceCardMenu name={conference.name} busy={deleting} onEdit={onEdit} onDelete={onDelete} />
                     )}
                 </div>
@@ -274,7 +278,7 @@ function ConferenceCard({
 
             <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
                 <UserRound className="size-3.5 text-ink-subtle" aria-hidden />
-                GVHD: <span className="font-medium text-ink">{conference.advisor.name}</span>
+                Giảng viên: <span className="font-medium text-ink">{conference.reviewers.map(reviewer => reviewer.name || reviewer.email).join(', ') || 'Chưa phân công'}</span>
             </p>
 
             <p
@@ -476,10 +480,10 @@ function NoMatches() {
 
 function EmptyState({ canCreate }: { canCreate: boolean }) {
     const steps = [
-        'Thầy/cô tạo hội nghị: chọn template LaTeX, đặt deadline, số trang và mời sinh viên (email hoặc link).',
+        'Admin tạo hội nghị: chọn template, deadline, giới hạn trang, phân công giảng viên và mời nhóm sinh viên.',
         'Mỗi nhóm tạo project từ template, viết bài, Compile và bấm “Gửi thầy duyệt”.',
         'Thầy/cô ghim góp ý lên PDF; nhóm sửa và gửi lại phiên bản mới.',
-        'Khi bài ổn, thầy/cô bấm Duyệt rồi tải PDF final - bài được đánh dấu hoàn tất.',
+        'Tất cả giảng viên hiện tại cùng duyệt một PDF thì có FINAL. Sau khi nộp ngoài AIO, giảng viên bấm Đã nộp.',
     ];
 
     return (
@@ -500,7 +504,7 @@ function EmptyState({ canCreate }: { canCreate: boolean }) {
             </ol>
             {!canCreate && (
                 <p className="mt-6 text-sm text-slate-500">
-                    Bạn cần được giảng viên mời bằng email hoặc gửi link để tham gia hội nghị.
+                    Sinh viên nhận lời mời từ Admin; giảng viên review các hội nghị được Admin phân công.
                 </p>
             )}
         </div>

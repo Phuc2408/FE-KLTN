@@ -1,6 +1,6 @@
 'use client';
 
-import { FilePlus2, LogOut, PencilLine, UserRoundPlus, Users } from 'lucide-react';
+import { FilePlus2, LogOut, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { ConferenceGroup, Paper } from '../types/conference.type';
 import { PaperActionsMenu } from './PaperActionsMenu';
@@ -19,7 +19,7 @@ interface MyGroupCardProps {
 }
 
 /** A student's view of their group: who is in it and the papers they share. */
-export function MyGroupCard({ group, papers, selfEmail, onAddMembers, onRename, onLeave, onAddPaper, table }: MyGroupCardProps) {
+export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, table }: MyGroupCardProps) {
     return (
         <section className="overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line bg-surface px-6 py-5">
@@ -42,14 +42,9 @@ export function MyGroupCard({ group, papers, selfEmail, onAddMembers, onRename, 
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Button size="sm" variant="secondary" onClick={onAddMembers} className="shadow-xs">
-                        <UserRoundPlus className="size-3.5" aria-hidden />
-                        Thêm thành viên
-                    </Button>
                     <PaperActionsMenu
                         label={`Tuỳ chọn ${group.name}`}
                         actions={[
-                            { label: 'Đổi tên nhóm', icon: PencilLine, onSelect: onRename },
                             { label: 'Rời nhóm', icon: LogOut, tone: 'danger', onSelect: onLeave },
                         ]}
                     />
@@ -78,7 +73,7 @@ export function MyGroupCard({ group, papers, selfEmail, onAddMembers, onRename, 
                     </div>
                     <p className="mt-3 text-sm font-medium text-ink">Chưa có bài nào trong nhóm</p>
                     <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
-                        Nhóm chưa có bài nào. Bấm “Thêm bài” để tạo project từ template của hội nghị hoặc gắn project có sẵn.
+                        Bấm “Thêm bài” để dùng template hội nghị, nhập ZIP hoặc chọn project có sẵn trong dashboard.
                     </p>
                     <Button size="sm" onClick={onAddPaper} className="mt-4 shadow-xs">
                         <FilePlus2 className="size-3.5" aria-hidden />

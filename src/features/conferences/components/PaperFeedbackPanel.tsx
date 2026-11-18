@@ -39,6 +39,7 @@ import {
 import { CommentList } from './CommentList';
 import { textareaClass } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
+import { ReviewProgress } from './ReviewProgress';
 
 interface PaperFeedbackPanelProps {
     projectId: string;
@@ -131,7 +132,7 @@ export default function PaperFeedbackPanel({
     const deadline = formatDeadline(conference.deadline);
     const lastDecision = [...paper.history]
         .reverse()
-        .find((event) => event.type === 'changes_requested' || event.type === 'approved');
+        .find((event) => event.versionNumber === latest?.number && (event.type === 'changes_requested' || event.type === 'approved'));
 
     return (
         <div className="flex h-full flex-col bg-surface">
@@ -196,11 +197,11 @@ export default function PaperFeedbackPanel({
                 {role === 'student' && paper.status === 'completed' && (
                     <p className="mt-3 flex items-center gap-1.5 text-[12.5px] font-medium text-brand">
                         <CheckCircle2 className="size-3.5" aria-hidden />
-                        Bài đã hoàn tất — không cần gửi thêm.
+                        Giảng viên đã xác nhận nộp bản FINAL. Nếu gửi PDF mới, bản mới cần được duyệt lại.
                     </p>
                 )}
 
-                {role === 'student' && paper.status !== 'completed' && (
+                {role === 'student' && (
                     <SubmitVersion
                         conference={conference}
                         paper={paper}
@@ -212,6 +213,7 @@ export default function PaperFeedbackPanel({
             </div>
 
             {error && <StatusMessage type="error" text={error} className="m-3" />}
+            <ReviewProgress conference={conference} paper={paper} />
 
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
                 <p className="text-[12.5px] font-semibold text-ink">
@@ -235,7 +237,20 @@ export default function PaperFeedbackPanel({
                     activeCommentId={null}
                     onSelect={(commentId) => window.open(`${reviewHref}?comment=${commentId}`, '_blank')}
                     onToggleResolved={(comment) => void toggleResolved(comment)}
-                    onDelete={() => undefined}
+                    onDelete={comment => void (async () => {
+                        try {
+                            await conferenceService.deleteComment(paper.id,comment.id);
+                            setPaper(current => current && {...current,comments:current.comments.filter(item=>item.id!==comment.id)
+                                .map(item=>item.parentId===comment.id?{...item,parentId:null}:item)});
+                        } catch (failure) { setError(conferenceErrorMessage(failure,'Không xoá được nhận xét.')); }
+                    })()}
+                    onReply={role === 'student' ? async (comment, text) => {
+                        const reply = await conferenceService.addComment(paper.id, {
+                            versionId: comment.versionId, parentId: comment.parentId ?? comment.id,
+                            page: comment.page, x: comment.x, y: comment.y, text, images: [],
+                        });
+                        setPaper(current => current && { ...current, comments: [...current.comments, reply] });
+                    } : undefined}
                     currentUserId={user?.id ?? null}
                     emptyText={
                         latest
@@ -267,9 +282,6 @@ function SubmitVersion({
     const [pageCount, setPageCount] = useState<number | null>(null);
     const latest = latestVersion(paper);
     const nextNumber = paper.versions.length + 1;
-    const openComments = latest
-        ? paper.comments.filter((comment) => comment.versionId === latest.id && !comment.resolved).length
-        : 0;
 
     // Counted in the browser with pdf.js, loaded lazily because it needs the DOM.
     useEffect(() => {
@@ -354,11 +366,6 @@ function SubmitVersion({
                     </li>
                 ))}
             </ul>
-            {openComments > 0 && (
-                <p className="mt-1.5 text-[12px] text-warn-ink">
-                    Còn {openComments} góp ý chưa đánh dấu đã sửa.
-                </p>
-            )}
             <Button
                 fullWidth
                 className="mt-2"
@@ -439,7 +446,7 @@ function AttachPaper({
                 <Loader2 className="mt-5 size-5 animate-spin text-brand" aria-hidden />
             ) : conferences.length === 0 ? (
                 <p className="mt-5 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-ink-muted">
-                    Bạn chưa được thầy/cô thêm vào hội nghị nào. Nhờ thầy/cô tạo hội nghị ở trang{' '}
+                    Bạn chưa được Admin thêm vào hội nghị nào. Nhờ Admin tạo hội nghị ở trang{' '}
                     <Link href="/conferences" className="font-semibold text-brand hover:underline">
                         Hội nghị
                     </Link>{' '}
@@ -485,7 +492,7 @@ function AttachPaper({
                         placeholder={projectName}
                         className="h-10"
                     />
-                    <p className="text-xs text-ink-muted">Bài thuộc nhóm của bạn trong hội nghị, cả nhóm cùng thấy.</p>
+                    <p className="text-xs text-ink-muted">Bài thuộc nhóm của bạn trong hội nghị. Mỗi hội nghị dùng project riêng; muốn gửi hội nghị khác, hãy tạo bản sao rồi tự chép nội dung cần dùng.</p>
                     {error && <p className="text-xs font-medium text-danger-ink">{error}</p>}
                     <Button type="submit" loading={submitting} disabled={!conferenceId}>
                         Gắn vào hội nghị

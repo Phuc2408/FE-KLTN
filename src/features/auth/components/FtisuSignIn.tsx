@@ -10,7 +10,8 @@ import { safeInternalPath } from '@/lib/auth/session';
 const errors: Record<string, string> = {
     FTISU_ACCESS_DENIED: 'Bạn đã hủy hoặc từ chối đăng nhập FTISU.',
     FTISU_STATE_INVALID: 'Phiên đăng nhập đã hết hạn. Vui lòng thử lại.',
-    FTISU_ACCOUNT_LINK_REQUIRED: 'Email đã thuộc một tài khoản khác trên LaTeX Studio. Hãy liên hệ quản trị viên để xác minh liên kết.',
+    FTISU_ACCOUNT_LINK_REQUIRED: 'Email đã có tài khoản local. Hãy đăng nhập tài khoản đó, mở Hồ sơ và chọn Liên kết FTISU để giữ các dự án hiện có.',
+    FTISU_LINK_EMAIL_MISMATCH: 'Hãy chọn tài khoản FTISU có cùng email đã xác minh với tài khoản local.',
     FTISU_NOT_CONFIGURED: 'Đăng nhập FTISU chưa sẵn sàng.',
     FTISU_UNAVAILABLE: 'FTISU chưa phản hồi. Vui lòng thử lại sau.',
     FTISU_EMAIL_REQUIRED: 'Tài khoản FTISU cần email đã xác minh.',
