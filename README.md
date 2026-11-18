@@ -61,6 +61,43 @@ The real-detector integration tests remain opt-in and are skipped without their
 gateway/token environment variables. This workflow validates the web; it does not
 deploy it.
 
+## Vercel deployment from dev
+
+The Vercel project connects to `Phuc2408/FE-KLTN` through the Git integration.
+In Project Settings > Environments > Production > Branch Tracking, set the
+Production Branch to `dev`. Each push to `dev`, including a merged pull request,
+then starts a production deployment. Other branches can create previews.
+FE-CI continues to validate pull requests and commits; deployment is handled by
+Vercel, so GitHub Actions does not need a Vercel access token.
+
+Use the Next.js framework preset and Node.js 24.x. `vercel.json` records the
+install/build commands; leave the Output Directory on the Next.js default.
+Configure these variables in the Vercel Production environment:
+
+| Variable | Value |
+|---|---|
+| `API_GATEWAY_URL` | Public HTTPS origin of the local API gateway, with no trailing `/api` |
+| `NEXT_PUBLIC_API_URL` | `/api` |
+| `NEXT_PUBLIC_USE_MOCK` | `false` |
+| `NEXT_PUBLIC_SITE_URL` | Stable public origin of the production FE |
+
+`next.config.ts` forwards `/api/*` to the gateway. Keep browser requests on
+`/api` so HttpOnly session cookies use the FE origin. Configure that exact FE
+origin in the backend's `FRONTEND_URL` and `CORS_ORIGINS`; register its callback
+with FTISU before enabling real FTISU sign-in. Do not expose signing keys,
+provider secrets, database passwords, or internal tokens as `NEXT_PUBLIC_*`.
+
+The local Docker stack and its HTTPS tunnel must remain running. Vercel hosts
+the FE, while the database, files, compiler and AI stay on the local machine.
+When a gateway URL changes, update `API_GATEWAY_URL` and redeploy, because the
+external rewrite is generated during the build. Preview FE origins require
+their own explicit backend allowlist entry before session login will work.
+
+After a merge, verify the production deployment is Ready at the merged commit,
+then check `/api/auth/config`, login, an authenticated page and logout.
+Vercel external rewrites wait at most 120 seconds for the backend to start
+responding, so long operations should acknowledge a job and fetch results later.
+
 ## Real-time collaboration
 
 The editor has an optional Yjs collaboration path. Without configuration it
