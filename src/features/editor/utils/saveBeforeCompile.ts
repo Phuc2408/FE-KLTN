@@ -20,7 +20,7 @@ export async function saveBeforeCompile(
             if (latest.content === content) return;
             if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 250));
         }
-        throw new Error('Chưa xác nhận được nội dung đã lưu. Hãy đợi đồng bộ rồi thử lại.');
+        throw new Error('Could not confirm the content was saved. Wait for it to sync, then try again.');
     }
     signal?.throwIfAborted();
 }

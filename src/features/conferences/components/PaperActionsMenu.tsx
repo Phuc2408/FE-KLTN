@@ -88,7 +88,7 @@ export function PaperActionsMenu({ label, actions }: { label: string; actions: P
                 // `detail` is 0 when Enter or Space pressed the button.
                 onClick={(event) => setOpen((current) => (current ? null : { fromKeyboard: event.detail === 0 }))}
                 aria-label={label}
-                title="Tuỳ chọn"
+                title="Options"
                 aria-haspopup="menu"
                 aria-expanded={Boolean(open)}
                 aria-controls={open ? menuId : undefined}

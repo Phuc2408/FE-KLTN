@@ -59,7 +59,7 @@ export function Modal({ title, subtitle, icon, onClose, busy = false, children }
                         type="button"
                         onClick={onClose}
                         disabled={busy}
-                        aria-label="Đóng"
+                        aria-label="Close"
                         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-canvas-accent hover:text-ink disabled:cursor-wait disabled:opacity-50"
                     >
                         <X className="size-4" aria-hidden />

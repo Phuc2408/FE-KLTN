@@ -30,7 +30,7 @@ export default function ConferenceJoinPage({ code }: { code: string }) {
         conferenceService
             .getInvite(code)
             .then(setInvite)
-            .catch((loadError) => setError(conferenceErrorMessage(loadError, 'Link mời không hợp lệ.')))
+            .catch((loadError) => setError(conferenceErrorMessage(loadError, 'This invite link is not valid.')))
             .finally(() => setLoading(false));
     }, [code]);
 
@@ -43,7 +43,7 @@ export default function ConferenceJoinPage({ code }: { code: string }) {
             const { conferenceId } = await conferenceService.joinByInvite(code);
             router.push(`/conferences/${conferenceId}`);
         } catch (joinError) {
-            setError(conferenceErrorMessage(joinError, 'Không tham gia được.'));
+            setError(conferenceErrorMessage(joinError, 'Could not join.'));
             setJoining(false);
         }
     };
@@ -55,26 +55,26 @@ export default function ConferenceJoinPage({ code }: { code: string }) {
             <ConferenceListPage />
 
             <Modal
-                title="Lời mời tham gia hội nghị"
+                title="Conference invitation"
                 icon={<GraduationCap className="size-[18px]" aria-hidden />}
                 onClose={close}
             >
                 {loading ? (
                     <div className="grid place-items-center py-8" role="status">
                         <Loader2 className="size-6 animate-spin text-brand" aria-hidden />
-                        <span className="sr-only">Đang tải lời mời</span>
+                        <span className="sr-only">Loading the invitation</span>
                     </div>
                 ) : invite ? (
                     <div className="text-center">
                         <h3 className="font-display text-2xl font-bold text-ink">{invite.name}</h3>
                         {invite.groupName && (
                             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-soft-ink">
-                                <Users className="size-4" aria-hidden /> Vào nhóm: {invite.groupName}
+                                <Users className="size-4" aria-hidden /> Group: {invite.groupName}
                             </p>
                         )}
                         <div className="mt-3 flex flex-col items-center gap-1 text-[13px] text-ink-muted">
                             <span className="inline-flex items-center gap-1.5">
-                                <UserRound className="size-4" aria-hidden /> Hướng dẫn: {invite.advisorName}
+                                <UserRound className="size-4" aria-hidden /> Organiser: {invite.advisorName}
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <CalendarClock className="size-4" aria-hidden /> Deadline: {deadline.label}
@@ -86,20 +86,20 @@ export default function ConferenceJoinPage({ code }: { code: string }) {
                                 href={`/conferences/${invite.conferenceId}`}
                                 className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-lg bg-brand text-sm font-semibold text-brand-ink hover:opacity-90"
                             >
-                                Bạn đã tham gia — mở hội nghị
+                                You have joined: open the conference
                             </Link>
                         ) : (
                             <>
                                 <div className="mt-6 grid grid-cols-2 gap-2">
                                     <Button variant="secondary" size="lg" onClick={close}>
-                                        Để sau
+                                        Not now
                                     </Button>
                                     <Button size="lg" onClick={() => void join()} loading={joining}>
-                                        Tham gia
+                                        Join
                                     </Button>
                                 </div>
                                 <p className="mt-3 text-xs text-ink-subtle">
-                                    Tham gia với tài khoản <strong>{user?.email}</strong>
+                                    Joining as <strong>{user?.email}</strong>
                                 </p>
                             </>
                         )}

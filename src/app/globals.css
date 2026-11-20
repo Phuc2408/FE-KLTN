@@ -72,6 +72,9 @@
      is left to mean "interactive": a row turns indigo only under the pointer. */
   --workspace: #f1f5f9; /* slate-100 — behind the content card */
   --row-hover: #eef0ff; /* keeps --ink-subtle at 4.7:1 */
+  /* Tables sit on the lavender canvas, where an indigo row would barely show; a
+     hovered row turns light slate instead, under a slate-50 heading. */
+  --row-highlight: #f1f5f9; /* slate-100 */
 
   --shadow-color: 228 60% 18%;
 
@@ -151,6 +154,7 @@
 
   --workspace: #111219;
   --row-hover: rgb(192 193 255 / 0.08);
+  --row-highlight: rgb(255 255 255 / 0.05);
 
   --shadow-color: 228 60% 3%;
 
@@ -190,6 +194,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-workspace: var(--workspace);
   --color-row-hover: var(--row-hover);
+  --color-row-highlight: var(--row-highlight);
 
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);

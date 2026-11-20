@@ -87,7 +87,7 @@ function Thumbnail({
             onClick={onOpen}
             disabled={!url}
             title={attachment.name}
-            aria-label={`Xem ảnh ${attachment.name}`}
+            aria-label={`View image ${attachment.name}`}
             className="grid size-16 cursor-zoom-in place-items-center overflow-hidden rounded-lg border border-line bg-surface-muted transition-colors hover:border-brand disabled:cursor-default"
         >
             {url ? (
@@ -138,7 +138,7 @@ function Lightbox({
                         <a
                             href={url}
                             download={attachment.name}
-                            aria-label="Tải ảnh"
+                            aria-label="Download image"
                             className="grid size-9 place-items-center rounded-full transition-colors hover:bg-white/10"
                         >
                             <Download className="size-4" aria-hidden />
@@ -147,7 +147,7 @@ function Lightbox({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Đóng"
+                        aria-label="Close"
                         className="grid size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/10"
                     >
                         <X className="size-5" aria-hidden />

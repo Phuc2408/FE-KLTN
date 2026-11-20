@@ -30,7 +30,7 @@ export default function ForgotPasswordForm() {
             const form = new FormData(event.currentTarget);
             if (provider === 'ftisu') {
                 await ftisuService.forgotPassword(String(form.get('email') || ''));
-                setStatus({ type: 'success', text: 'FTISU đã tiếp nhận yêu cầu. Kiểm tra email và làm theo hướng dẫn của FTISU.' });
+                setStatus({ type: 'success', text: 'FTISU received the request. Check your email and follow FTISU’s instructions.' });
                 return;
             }
             const response = await authService.forgotPassword({ email: String(form.get("email") || "") });
@@ -49,8 +49,8 @@ export default function ForgotPasswordForm() {
                 Enter your account email. We will send a one-time reset link if the account exists.
             </p>
             <form className="mt-7 space-y-4" onSubmit={submit}>
-                {configuration?.provider === 'local' && <label className="block text-sm">Loại tài khoản
-                    <select aria-label="Loại tài khoản" className="mt-2 block w-full rounded border border-line bg-surface p-2" value={provider} onChange={event => setProvider(event.target.value)}>
+                {configuration?.provider === 'local' && <label className="block text-sm">Account type
+                    <select aria-label="Account type" className="mt-2 block w-full rounded border border-line bg-surface p-2" value={provider} onChange={event => setProvider(event.target.value)}>
                         <option value="local">LaTeX Studio</option><option value="ftisu">FTISU LMS</option>
                     </select>
                 </label>}

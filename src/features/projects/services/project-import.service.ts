@@ -15,14 +15,14 @@ const MIME_TYPES: Record<string, string> = {
 const readBytes = (file: File) => new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
-    reader.onerror = () => reject(new Error("Không đọc được tệp ZIP."));
+    reader.onerror = () => reject(new Error("Could not read the ZIP file."));
     reader.readAsArrayBuffer(file);
 });
 
 /** Validate the entire archive before creating a project or uploading any files. */
 export async function readProjectArchive(file: File) {
-    if (!/\.zip$/i.test(file.name)) throw new Error("Hãy chọn tệp có định dạng .zip.");
-    if (file.size > MAX_ZIP_BYTES) throw new Error("Tệp ZIP không được vượt quá 20 MB.");
+    if (!/\.zip$/i.test(file.name)) throw new Error("Choose a file in .zip format.");
+    if (file.size > MAX_ZIP_BYTES) throw new Error("The ZIP file cannot be larger than 20 MB.");
     const bytes = await readBytes(file);
     let totalBytes = 0;
     let count = 0;
@@ -32,24 +32,24 @@ export async function readProjectArchive(file: File) {
         extracted = unzipSync(bytes, { filter: (entry) => {
             const path = entry.name.replace(/\\/g, "/");
             if (path.startsWith("/") || /^[a-z]:/i.test(path) || path.includes("\0") || path.split("/").includes("..")) {
-                throw new Error("Tệp ZIP chứa đường dẫn không hợp lệ.");
+                throw new Error("The ZIP file contains an invalid path.");
             }
             if (path.endsWith("/") || path.split("/").includes("__MACOSX") || path.split("/").pop() === ".DS_Store") return false;
             if (path.split("/").some((part) => !part || part === ".") || paths.has(path)) {
-                throw new Error("Tệp ZIP chứa đường dẫn trùng lặp hoặc không hợp lệ.");
+                throw new Error("The ZIP file contains a duplicate or invalid path.");
             }
             paths.add(path);
             totalBytes += entry.originalSize;
-            if (++count > MAX_FILES) throw new Error("Dự án chỉ hỗ trợ tối đa 500 tệp.");
-            if (totalBytes > MAX_EXTRACTED_BYTES) throw new Error("Dữ liệu sau giải nén không được vượt quá 50 MB.");
+            if (++count > MAX_FILES) throw new Error("A project can have at most 500 files.");
+            if (totalBytes > MAX_EXTRACTED_BYTES) throw new Error("The extracted data cannot be larger than 50 MB.");
             return true;
         } });
     } catch (error) {
-        if (error instanceof Error && /^(Tệp ZIP|Dự án|Dữ liệu)/.test(error.message)) throw error;
-        throw new Error("Không giải nén được tệp ZIP. Tệp có thể bị hỏng hoặc được bảo vệ bằng mật khẩu.");
+        if (error instanceof Error && /^(The ZIP file|A project|The extracted data)/.test(error.message)) throw error;
+        throw new Error("Could not extract the ZIP file. It may be damaged or password-protected.");
     }
     const entries = Object.entries(extracted).map(([path, data]) => ({ path: path.replace(/\\/g, "/"), data }));
-    if (!entries.length) throw new Error("Tệp ZIP không chứa tệp dự án nào.");
+    if (!entries.length) throw new Error("The ZIP file contains no project files.");
 
     // ZIP exports often wrap the project in one outer directory.
     const wrapper = entries[0].path.split("/")[0] + "/";
@@ -60,7 +60,7 @@ export async function readProjectArchive(file: File) {
     for (const entry of entries) {
         const parts = entry.path.split("/");
         for (let depth = 1; depth < parts.length; depth++) {
-            if (files.has(parts.slice(0, depth).join("/"))) throw new Error("Tệp ZIP chứa tên tệp trùng với tên thư mục.");
+            if (files.has(parts.slice(0, depth).join("/"))) throw new Error("The ZIP file contains a file with the same name as a folder.");
         }
     }
     const texFiles = entries.filter((entry) => /\.tex$/i.test(entry.path));
@@ -68,15 +68,15 @@ export async function readProjectArchive(file: File) {
     const candidates = documents.length ? documents : texFiles;
     const main = candidates.find((entry) => entry.path === "main.tex")
         ?? candidates.find((entry) => /(^|\/)main\.tex$/i.test(entry.path)) ?? candidates[0];
-    if (!main) throw new Error("Tệp ZIP phải chứa ít nhất một tệp LaTeX (.tex).");
+    if (!main) throw new Error("The ZIP file must contain at least one LaTeX (.tex) file.");
     return { entries, mainPath: main.path };
 }
 
 /** Uses the existing project/node/asset endpoints in both mock and backend modes. */
 export async function importProjectZip(file: File, onProgress?: (message: string) => void) {
-    onProgress?.("Đang giải nén và kiểm tra dự án…");
+    onProgress?.("Extracting and checking the project…");
     const { entries, mainPath } = await readProjectArchive(file);
-    const { projectId } = await projectService.create(file.name.replace(/\.zip$/i, "").trim() || "Dự án đã nhập");
+    const { projectId } = await projectService.create(file.name.replace(/\.zip$/i, "").trim() || "Imported project");
     try {
         const project = await editorService.getProject(projectId);
         const { nodes } = await editorService.getProjectTree(projectId);
@@ -88,7 +88,7 @@ export async function importProjectZip(file: File, onProgress?: (message: string
         const folders = new Map<string, string>([["", project.rootNodeId]]);
         let mainNodeId = "";
         for (const [index, entry] of entries.entries()) {
-            onProgress?.(`Đang nhập tệp ${index + 1}/${entries.length}…`);
+            onProgress?.(`Importing file ${index + 1}/${entries.length}…`);
             const parts = entry.path.split("/");
             const name = parts.pop()!;
             let parentPath = "";
@@ -120,7 +120,7 @@ export async function importProjectZip(file: File, onProgress?: (message: string
         try {
             await projectService.delete(projectId);
         } catch {
-            throw new Error("Nhập ZIP thất bại. Dự án chưa hoàn tất vẫn còn trong danh sách; bạn có thể xoá rồi thử lại.", { cause: error });
+            throw new Error("The ZIP import failed. The incomplete project is still in your list; you can delete it and try again.", { cause: error });
         }
         throw error;
     }

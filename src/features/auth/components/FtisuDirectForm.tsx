@@ -20,8 +20,8 @@ export function FtisuDirectForm() {
     useEffect(() => {
         void ftisuService.config().then(config => {
             setEnabled(config.directAuthEnabled);
-            if (!config.directAuthEnabled) setMessage('Đăng nhập/đăng ký trực tiếp chưa được bật. Hãy dùng Tiếp tục với tài khoản FTISU.');
-        }).catch(() => setMessage('Chưa kết nối được FTISU.'));
+            if (!config.directAuthEnabled) setMessage('Direct sign-in and sign-up are not enabled. Use Continue with FTISU instead.');
+        }).catch(() => setMessage('Could not reach FTISU.'));
     }, []);
     const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -31,34 +31,34 @@ export function FtisuDirectForm() {
         try {
             if (register) {
                 await ftisuService.register(values);
-                setMessage('FTISU đã tiếp nhận đăng ký. Hãy kiểm tra email và yêu cầu xác minh/duyệt trên FTISU.');
+                setMessage('FTISU received your sign-up. Check your email and complete the verification or approval on FTISU.');
             } else {
                 const user = await ftisuService.login({ email: values.email, password: values.password });
                 setUser(user);
                 window.location.assign(next);
             }
         } catch (error) {
-            setMessage(typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Yêu cầu FTISU chưa hoàn tất.');
+            setMessage(typeof error === 'object' && error && 'message' in error ? String(error.message) : 'The FTISU request did not complete.');
         } finally { setBusy(false); }
     };
     return <div className="rounded-xl border border-line bg-surface p-6">
-        <h1 className="text-xl font-bold">{register ? 'Đăng ký tài khoản sinh viên FTISU' : 'Đăng nhập FTISU trực tiếp'}</h1>
-        <p className="my-3 text-sm text-ink-muted">Dành cho ứng dụng nội bộ đã được FTISU cấp quyền.</p>
+        <h1 className="text-xl font-bold">{register ? 'Create an FTISU student account' : 'Sign in to FTISU directly'}</h1>
+        <p className="my-3 text-sm text-ink-muted">For internal applications that FTISU has authorised.</p>
         {enabled && <form onSubmit={submit} className="space-y-3">
             {register ? <>
-                <Input label="Mã số sinh viên" name="student_code" required />
-                <Input label="Họ và tên" name="full_name" required />
-                <label className="block text-sm">Loại email<select name="email_kind" className="ml-2 rounded border border-line p-2" onChange={event => setPersonal(event.target.value === 'PERSONAL')}>
-                    <option value="UIT">Email sinh viên UIT</option><option value="PERSONAL">Email cá nhân</option>
+                <Input label="Student ID" name="student_code" required />
+                <Input label="Full name" name="full_name" required />
+                <label className="block text-sm">Email type<select name="email_kind" className="ml-2 rounded border border-line p-2" onChange={event => setPersonal(event.target.value === 'PERSONAL')}>
+                    <option value="UIT">UIT student email</option><option value="PERSONAL">Personal email</option>
                 </select></label>
-                {personal && <Input label="Email cá nhân" type="email" name="personal_email" required />}
+                {personal && <Input label="Personal email" type="email" name="personal_email" required />}
             </> : <Input label="Email FTISU" name="email" type="email" autoComplete="email" required />}
-            <Input label="Mật khẩu" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 8 : undefined} />
-            {register && <Input label="Nhập lại mật khẩu" name="confirm_password" type="password" autoComplete="new-password" minLength={8} required />}
-            <Button type="submit" loading={busy} fullWidth>{register ? 'Đăng ký FTISU' : 'Đăng nhập FTISU'}</Button>
-            <Button type="button" variant="secondary" fullWidth onClick={() => setRegister(!register)}>{register ? 'Tôi đã có tài khoản' : 'Đăng ký tài khoản FTISU'}</Button>
+            <Input label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 8 : undefined} />
+            {register && <Input label="Confirm password" name="confirm_password" type="password" autoComplete="new-password" minLength={8} required />}
+            <Button type="submit" loading={busy} fullWidth>{register ? 'Sign up with FTISU' : 'Sign in with FTISU'}</Button>
+            <Button type="button" variant="secondary" fullWidth onClick={() => setRegister(!register)}>{register ? 'I already have an account' : 'Create an FTISU account'}</Button>
         </form>}
         {message && <p role="status" className="my-3 text-sm">{message}</p>}
-        <Link href={withNext('/auth/login', next)} className="mt-4 block text-brand underline">Quay lại đăng nhập</Link>
+        <Link href={withNext('/auth/login', next)} className="mt-4 block text-brand underline">Back to sign in</Link>
     </div>;
 }

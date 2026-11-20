@@ -7,7 +7,7 @@ function readDetection(response: IBackendRes<AiDetectionResult>): AiDetectionRes
     const data = response.data;
     if (!response.success || !data || data.offsetEncoding !== 'utf-16' || !Array.isArray(data.units)
         || typeof data.text !== 'string' || !data.input || !data.estimation || !data.decision) {
-        throw new Error(!response.success && response.message ? response.message : 'Kết quả AI không khớp phiên bản detector.');
+        throw new Error(!response.success && response.message ? response.message : 'The AI result does not match the detector version.');
     }
     return data;
 }

@@ -64,7 +64,7 @@ const getTextSegments = (source: string): TextSegment[] => {
 };
 
 const firstSegment = (source: string): TextSegment =>
-    getTextSegments(source)[0] ?? { text: 'Nội dung tài liệu hiện tại', line: 1 };
+    getTextSegments(source)[0] ?? { text: 'Current document content', line: 1 };
 
 const severityWeight: Record<FindingSeverity, number> = {
     info: 3,
@@ -101,12 +101,12 @@ const buildGrammarReviewer = (source: string, segments: TextSegment[]): Reviewer
             findings.push(
                 makeFinding('grammar', findings.length, {
                     category: 'Spacing',
-                    title: 'Khoảng trắng không nhất quán',
-                    detail: 'Phát hiện nhiều khoảng trắng liên tiếp trong cùng một câu.',
+                    title: 'Inconsistent spacing',
+                    detail: 'Several consecutive spaces were found in one sentence.',
                     severity: 'info',
                     line: index + 1,
                     excerpt: line,
-                    suggestion: 'Chuẩn hóa về một khoảng trắng giữa các từ.',
+                    suggestion: 'Use a single space between words.',
                     replacement: line.replace(/ {2,}/g, ' '),
                 })
             );
@@ -124,8 +124,8 @@ const buildGrammarReviewer = (source: string, segments: TextSegment[]): Reviewer
             findings.push(
                 makeFinding('grammar', findings.length, {
                     category: 'Word choice',
-                    title: 'Từ ngữ chưa đủ chính xác',
-                    detail: `Cụm “${vague[0]}” làm câu kém cụ thể trong văn bản học thuật.`,
+                    title: 'Imprecise wording',
+                    detail: `“${vague[0]}” makes the sentence less specific for academic writing.`,
                     severity: 'warning',
                     line: segment.line,
                     excerpt: segment.text,
@@ -141,8 +141,8 @@ const buildGrammarReviewer = (source: string, segments: TextSegment[]): Reviewer
             findings.push(
                 makeFinding('grammar', findings.length, {
                     category: 'Grammar',
-                    title: 'Từ bị lặp',
-                    detail: `Từ “${repeated[1]}” xuất hiện hai lần liên tiếp.`,
+                    title: 'Repeated word',
+                    detail: `The word “${repeated[1]}” appears twice in a row.`,
                     severity: 'warning',
                     line: segment.line,
                     excerpt: segment.text,
@@ -158,8 +158,8 @@ const buildGrammarReviewer = (source: string, segments: TextSegment[]): Reviewer
         findings.push(
             makeFinding('grammar', 0, {
                 category: 'Proofreading',
-                title: 'Không phát hiện lỗi ngữ pháp nổi bật',
-                detail: 'Bản quét heuristic không thấy mẫu lỗi phổ biến; vẫn nên proofreading thủ công trước khi nộp.',
+                title: 'No notable grammar issues found',
+                detail: 'The heuristic scan found no common error patterns; still proofread by hand before submitting.',
                 severity: 'info',
                 line: sample.line,
                 excerpt: sample.text,
@@ -171,9 +171,9 @@ const buildGrammarReviewer = (source: string, segments: TextSegment[]): Reviewer
     return {
         role: 'grammar',
         name: 'Reviewer 1 · Grammar',
-        focus: 'Chính tả, ngữ pháp và lựa chọn từ',
+        focus: 'Spelling, grammar and word choice',
         score,
-        summary: score >= 90 ? 'Ngôn ngữ nhìn chung sạch và nhất quán.' : 'Cần rà lại một số lỗi diễn đạt và hình thức.',
+        summary: score >= 90 ? 'The language is clean and consistent overall.' : 'Some wording and formatting issues need another look.',
         findings,
     };
 };
@@ -191,12 +191,12 @@ const buildAcademicReviewer = (source: string, segments: TextSegment[]): Reviewe
             findings.push(
                 makeFinding('academic', findings.length, {
                     category: 'Clarity',
-                    title: 'Câu quá dài',
-                    detail: `Câu có ${words} từ; nên tách thành hai câu để giảm tải nhận thức.`,
+                    title: 'Sentence too long',
+                    detail: `The sentence has ${words} words; split it in two to make it easier to read.`,
                     severity: words > 48 ? 'critical' : 'warning',
                     line: segment.line,
                     excerpt: segment.text,
-                    suggestion: 'Tách luận điểm chính và phần giải thích thành hai câu độc lập.',
+                    suggestion: 'Put the main point and the explanation in two separate sentences.',
                 })
             );
         }
@@ -207,8 +207,8 @@ const buildAcademicReviewer = (source: string, segments: TextSegment[]): Reviewe
             findings.push(
                 makeFinding('academic', findings.length, {
                     category: 'Academic tone',
-                    title: 'Khẳng định mang tính chủ quan',
-                    detail: `Cụm “${informal[0]}” nên được thay bằng diễn đạt dựa trên bằng chứng.`,
+                    title: 'Subjective claim',
+                    detail: `Replace “${informal[0]}” with wording backed by evidence.`,
                     severity: 'warning',
                     line: segment.line,
                     excerpt: segment.text,
@@ -224,12 +224,12 @@ const buildAcademicReviewer = (source: string, segments: TextSegment[]): Reviewe
         findings.push(
             makeFinding('academic', findings.length, {
                 category: 'Abstract',
-                title: 'Chưa tìm thấy abstract',
-                detail: 'Bản thảo nên có abstract nêu vấn đề, phương pháp, kết quả chính và đóng góp.',
+                title: 'No abstract found',
+                detail: 'The draft should have an abstract stating the problem, method, main results and contribution.',
                 severity: 'critical',
                 line: sample.line,
                 excerpt: sample.text,
-                suggestion: 'Bổ sung môi trường \\begin{abstract} ... \\end{abstract}.',
+                suggestion: 'Add a \\begin{abstract} ... \\end{abstract} environment.',
             })
         );
     }
@@ -239,8 +239,8 @@ const buildAcademicReviewer = (source: string, segments: TextSegment[]): Reviewe
         findings.push(
             makeFinding('academic', findings.length, {
                 category: 'Metadata',
-                title: 'Chưa khai báo từ khóa',
-                detail: 'Từ khóa giúp định vị chủ đề và hỗ trợ lập chỉ mục bài báo.',
+                title: 'No keywords declared',
+                detail: 'Keywords place the topic and help index the paper.',
                 severity: 'info',
                 line: sample.line,
                 excerpt: sample.text,
@@ -252,9 +252,9 @@ const buildAcademicReviewer = (source: string, segments: TextSegment[]): Reviewe
     return {
         role: 'academic-style',
         name: 'Reviewer 2 · Academic Writing',
-        focus: 'Văn phong học thuật, độ rõ ràng và tính khách quan',
+        focus: 'Academic style, clarity and objectivity',
         score,
-        summary: score >= 85 ? 'Văn phong phù hợp với bản thảo học thuật.' : 'Cần tăng độ rõ ràng và bổ sung thành phần học thuật còn thiếu.',
+        summary: score >= 85 ? 'The style suits an academic draft.' : 'The draft needs more clarity and the missing academic parts.',
         findings,
     };
 };
@@ -265,36 +265,36 @@ const buildStructureReviewer = (source: string): ReviewerResult => {
         {
             pattern: /\\section\*?\{[^}]*introduction[^}]*\}/i,
             category: 'Structure',
-            title: 'Chưa nhận diện phần Introduction',
-            detail: 'Cần có phần giới thiệu nêu bối cảnh, khoảng trống và đóng góp.',
+            title: 'No Introduction found',
+            detail: 'Add an introduction that sets out the context, the gap and the contribution.',
             severity: 'critical' as const,
         },
         {
             pattern: /\\section\*?\{[^}]*(method|methodology|approach)[^}]*\}/i,
             category: 'Structure',
-            title: 'Chưa nhận diện phần Method',
-            detail: 'Cần mô tả phương pháp đủ chi tiết để có thể tái lập.',
+            title: 'No Method section found',
+            detail: 'Describe the method in enough detail to be reproduced.',
             severity: 'warning' as const,
         },
         {
             pattern: /\\section\*?\{[^}]*(result|experiment|evaluation)[^}]*\}/i,
             category: 'Evidence',
-            title: 'Chưa nhận diện phần Results/Evaluation',
-            detail: 'Nên tách rõ kết quả thực nghiệm khỏi diễn giải phương pháp.',
+            title: 'No Results/Evaluation section found',
+            detail: 'Keep the experimental results apart from the description of the method.',
             severity: 'warning' as const,
         },
         {
             pattern: /\\section\*?\{[^}]*(conclusion|discussion)[^}]*\}/i,
             category: 'Structure',
-            title: 'Chưa nhận diện phần Conclusion/Discussion',
-            detail: 'Cần tổng kết đóng góp, hạn chế và hướng phát triển.',
+            title: 'No Conclusion/Discussion section found',
+            detail: 'Sum up the contribution, the limitations and future work.',
             severity: 'warning' as const,
         },
         {
             pattern: /\\(?:bibliography\{|begin\{thebibliography\})/i,
             category: 'References',
-            title: 'Chưa nhận diện danh mục tài liệu tham khảo',
-            detail: 'Bản thảo chưa có bibliography hoặc thebibliography trong file hiện tại.',
+            title: 'No bibliography found',
+            detail: 'The current file has no bibliography or thebibliography.',
             severity: 'critical' as const,
         },
     ];
@@ -319,9 +319,9 @@ const buildStructureReviewer = (source: string): ReviewerResult => {
     return {
         role: 'structure',
         name: 'Reviewer 3 · Structure',
-        focus: 'Cấu trúc, tính nhất quán và cách trình bày',
+        focus: 'Structure, consistency and presentation',
         score,
-        summary: score >= 85 ? 'Cấu trúc chính đã đầy đủ.' : 'Một số section cốt lõi chưa được nhận diện trong file đang mở.',
+        summary: score >= 85 ? 'The main structure is complete.' : 'Some core sections were not found in the open file.',
         findings,
     };
 };
@@ -346,10 +346,10 @@ const createReviewResult = (source: string): ReviewResult => {
         decision,
         summary:
             decision === 'ready'
-                ? `Ba reviewer đánh giá bản thảo đã khá sẵn sàng; còn ${totalFindings} lưu ý nên rà soát.`
+                ? `The three reviewers find the draft nearly ready; ${totalFindings} ${totalFindings === 1 ? 'note is' : 'notes are'} worth checking.`
                 : decision === 'minor-revision'
-                  ? `Bản thảo cần chỉnh sửa nhẹ. Ba reviewer ghi nhận ${totalFindings} vấn đề hoặc khuyến nghị.`
-                  : `Bản thảo cần chỉnh sửa đáng kể trước khi nộp. Có ${totalFindings} vấn đề cần xem xét.`,
+                  ? `The draft needs a minor revision. The three reviewers noted ${totalFindings} ${totalFindings === 1 ? 'issue or recommendation' : 'issues or recommendations'}.`
+                  : `The draft needs a major revision before submission. ${totalFindings} ${totalFindings === 1 ? 'issue needs' : 'issues need'} attention.`,
         reviewers,
         analyzedAt: new Date().toISOString(),
     };
@@ -409,7 +409,7 @@ const venueFromFilename = (name: string) =>
         .replace(/[-_]+/g, ' ')
         .replace(/\b(guideline|author|instructions?)\b/gi, '')
         .replace(/\s+/g, ' ')
-        .trim() || 'Venue mô phỏng';
+        .trim() || 'Simulated venue';
 
 const createGuidelineResult = (source: string, guideline: GuidelineInput): GuidelineResult => {
     const words = wordCount(stripLatex(source));
@@ -418,58 +418,58 @@ const createGuidelineResult = (source: string, guideline: GuidelineInput): Guide
         {
             id: 'template',
             category: 'Template',
-            requirement: 'Khai báo document class của venue',
+            requirement: 'Declares the venue’s document class',
             status: /\\documentclass(?:\[[^\]]*\])?\{[^}]+\}/.test(source) ? 'pass' as const : 'fail' as const,
             severity: 'critical' as const,
-            evidence: /\\documentclass/.test(source) ? 'Đã tìm thấy \\documentclass trong source.' : 'Không tìm thấy \\documentclass.',
+            evidence: /\\documentclass/.test(source) ? 'Found \\documentclass in the source.' : 'No \\documentclass found.',
         },
         {
             id: 'abstract',
             category: 'Required section',
-            requirement: 'Bài báo phải có abstract',
+            requirement: 'The paper has an abstract',
             status: /\\begin\{abstract\}[\s\S]*?\\end\{abstract\}/i.test(source) ? 'pass' as const : 'fail' as const,
             severity: 'critical' as const,
-            evidence: /\\begin\{abstract\}/i.test(source) ? 'Đã nhận diện môi trường abstract.' : 'Chưa nhận diện môi trường abstract.',
+            evidence: /\\begin\{abstract\}/i.test(source) ? 'Found the abstract environment.' : 'No abstract environment found.',
         },
         {
             id: 'title-author',
             category: 'Metadata',
-            requirement: 'Có tiêu đề và thông tin tác giả',
+            requirement: 'Has a title and author information',
             status: /\\title\{[^}]+\}/.test(source) && /\\author\{[^}]+\}/.test(source) ? 'pass' as const : 'warning' as const,
             severity: 'warning' as const,
-            evidence: 'Kiểm tra khai báo \\title và \\author trong file hiện tại.',
+            evidence: 'Checks the \\title and \\author declarations in the current file.',
         },
         {
             id: 'references',
             category: 'References',
-            requirement: 'Có citation và danh mục tài liệu tham khảo',
+            requirement: 'Has citations and a bibliography',
             status: /\\cite\{/.test(source) && /\\(?:bibliography\{|begin\{thebibliography\})/.test(source) ? 'pass' as const : 'warning' as const,
             severity: 'warning' as const,
-            evidence: 'Đối chiếu lệnh \\cite với bibliography trong source.',
+            evidence: 'Matches the \\cite commands against the bibliography in the source.',
         },
         {
             id: 'figures',
             category: 'Figures',
-            requirement: 'Hình phải có caption',
+            requirement: 'Figures have captions',
             status: !hasFigure || /\\caption\{[^}]+\}/.test(source) ? 'pass' as const : 'warning' as const,
             severity: 'warning' as const,
-            evidence: hasFigure ? 'Đã kiểm tra includegraphics và caption.' : 'Không có hình trong file hiện tại.',
+            evidence: hasFigure ? 'Checked includegraphics and caption.' : 'The current file has no figures.',
         },
         {
             id: 'length',
             category: 'Length',
-            requirement: 'Bản thảo không vượt quá giới hạn mô phỏng 8.000 từ',
+            requirement: 'The draft stays within the simulated 8,000-word limit',
             status: words <= 8000 ? 'pass' as const : 'fail' as const,
             severity: 'critical' as const,
-            evidence: `Đếm được khoảng ${words.toLocaleString('vi-VN')} từ trong file đang mở.`,
+            evidence: `Counted about ${words.toLocaleString('en-GB')} words in the open file.`,
         },
         {
             id: 'blind-review',
             category: 'Anonymity',
-            requirement: 'Kiểm tra nguy cơ lộ danh tính trong chế độ blind review',
+            requirement: 'Checks for identity leaks under blind review',
             status: /\\author\{[^}]+\}/.test(source) ? 'warning' as const : 'pass' as const,
             severity: 'warning' as const,
-            evidence: /\\author\{[^}]+\}/.test(source) ? 'Source có khai báo author; cần đối chiếu loại submission.' : 'Không thấy khai báo author trực tiếp.',
+            evidence: /\\author\{[^}]+\}/.test(source) ? 'The source declares an author; check the submission type.' : 'No direct author declaration found.',
         },
     ];
 
@@ -530,25 +530,25 @@ const createReferenceResult = (source: string): ReferenceResult => {
         const issues: string[] = [];
 
         if (!entry) {
-            issues.push('Citation chưa có bibitem tương ứng trong file đang mở.');
+            issues.push('The citation has no matching bibitem in the open file.');
         }
         if (entry && !year) {
-            issues.push('Không nhận diện được năm xuất bản.');
+            issues.push('The publication year could not be found.');
         }
         if (entry && !doi) {
-            issues.push('Không tìm thấy DOI để đối chiếu tự động.');
+            issues.push('No DOI found for an automatic check.');
         }
 
         const status = !entry ? 'not-found' : issues.length > 0 ? 'mismatch' : 'verified';
         const title = text
             ? text.split(/[.!?]/)[0].slice(0, 110) || `Reference ${key}`
-            : `Chưa tìm thấy metadata cho ${key}`;
+            : `No metadata found for ${key}`;
 
         return {
             id: `ref-${hashText(key)}`,
             citationKey: key,
             title,
-            authors: text ? text.split(/[,.]/)[0].slice(0, 70) : 'Không xác định',
+            authors: text ? text.split(/[,.]/)[0].slice(0, 70) : 'Unknown',
             year,
             doi,
             line: entry?.line ?? citation?.line ?? 1,
@@ -650,7 +650,7 @@ const createFigureDraft = (
 ): FigureDraft => {
     const normalized = prompt.trim();
     const title = normalized.length > 54 ? `${normalized.slice(0, 51)}…` : normalized;
-    const caption = `Sơ đồ kỹ thuật mô phỏng: ${normalized}`;
+    const caption = `Simulated technical diagram: ${normalized}`;
 
     return {
         id: `figure-${Date.now()}`,

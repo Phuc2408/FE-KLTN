@@ -98,7 +98,7 @@ export const parseLatexLog = (log: string): LatexLogEntry[] => {
                 id: (id += 1),
                 severity: "info",
                 message: `${boxMatch[1]} \\${boxMatch[2]}box (${boxMatch[3]})`,
-                detail: "Dòng bị tràn lề — thường chỉ ảnh hưởng trình bày.",
+                detail: "A line overflows the margin; usually this only affects the layout.",
                 line: atLine ? Number(atLine) : undefined,
                 file: currentFile,
             });

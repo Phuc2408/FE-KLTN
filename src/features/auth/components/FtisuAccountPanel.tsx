@@ -26,8 +26,8 @@ export function FtisuAccountPanel({ roles }: { roles: string[] }) {
         setLoading(true);
         try {
             const result = await ftisuService.verify();
-            setStatus({ type: result.data?.active ? 'success' : 'error', text: result.data?.active ? 'Phiên FTISU đang hoạt động.' : 'Phiên FTISU không còn hiệu lực.' });
-        } catch { setStatus({ type: 'error', text: 'Chưa kiểm tra được phiên FTISU.' }); }
+            setStatus({ type: result.data?.active ? 'success' : 'error', text: result.data?.active ? 'The FTISU session is active.' : 'The FTISU session has expired.' });
+        } catch { setStatus({ type: 'error', text: 'Could not check the FTISU session.' }); }
         finally { setLoading(false); }
     };
     const changePassword = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -37,29 +37,29 @@ export function FtisuAccountPanel({ roles }: { roles: string[] }) {
         const current_password = String(values.get('current_password') || '');
         const new_password = String(values.get('new_password') || '');
         const confirm_password = String(values.get('confirm_password') || '');
-        if (new_password !== confirm_password) { setStatus({ type: 'error', text: 'Mật khẩu nhập lại chưa khớp.' }); return; }
+        if (new_password !== confirm_password) { setStatus({ type: 'error', text: 'The passwords do not match.' }); return; }
         setLoading(true);
         try {
             await ftisuService.changePassword({ current_password, new_password, confirm_password });
             form.reset();
-            setStatus({ type: 'success', text: 'Đã đổi mật khẩu FTISU. Các phiên FTISU khác đã được đăng xuất.' });
+            setStatus({ type: 'success', text: 'Your FTISU password was changed and your other FTISU sessions were signed out.' });
         } catch (error) {
-            setStatus({ type: 'error', text: typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Không đổi được mật khẩu FTISU.' });
+            setStatus({ type: 'error', text: typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Could not change the FTISU password.' });
         } finally { setLoading(false); }
     };
     return <section className="mt-6 rounded-xl border border-line-strong bg-surface p-5 sm:p-7">
-        <h2 className="text-lg font-semibold">Tài khoản FTISU</h2>
-        <p className="mt-2 text-sm text-ink-muted">Vai trò: {roles.join(', ') || 'Chưa có vai trò'}. Họ tên và email được đồng bộ từ FTISU LMS.</p>
+        <h2 className="text-lg font-semibold">FTISU account</h2>
+        <p className="mt-2 text-sm text-ink-muted">Roles: {roles.join(', ') || 'none'}. Your name and email are synced from FTISU LMS.</p>
         <div className="my-4 flex flex-wrap gap-3">
-            <Button type="button" variant="secondary" loading={loading} onClick={() => void verify()}>Kiểm tra phiên FTISU</Button>
-            {accountUrl && <a href={accountUrl} target="_blank" rel="noreferrer" className="self-center text-sm text-brand underline">Mở FTISU LMS</a>}
+            <Button type="button" variant="secondary" loading={loading} onClick={() => void verify()}>Check the FTISU session</Button>
+            {accountUrl && <a href={accountUrl} target="_blank" rel="noreferrer" className="self-center text-sm text-brand underline">Open FTISU LMS</a>}
         </div>
         <form onSubmit={changePassword} className="max-w-lg space-y-3">
-            <h3 className="font-semibold">Đổi mật khẩu FTISU</h3>
-            <Input name="current_password" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" required />
-            <Input name="new_password" label="Mật khẩu mới" type="password" autoComplete="new-password" minLength={8} required />
-            <Input name="confirm_password" label="Nhập lại mật khẩu mới" type="password" autoComplete="new-password" minLength={8} required />
-            <Button type="submit" loading={loading}>Đổi mật khẩu FTISU</Button>
+            <h3 className="font-semibold">Change the FTISU password</h3>
+            <Input name="current_password" label="Current password" type="password" autoComplete="current-password" required />
+            <Input name="new_password" label="New password" type="password" autoComplete="new-password" minLength={8} required />
+            <Input name="confirm_password" label="Confirm the new password" type="password" autoComplete="new-password" minLength={8} required />
+            <Button type="submit" loading={loading}>Change the FTISU password</Button>
         </form>
         <StatusMessage type={status.type} text={status.text} />
     </section>;

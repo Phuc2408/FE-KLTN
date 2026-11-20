@@ -54,13 +54,13 @@ describe('PDF text-selection geometry', () => {
         ).toBeNull();
     });
     it('rejects excessive selections instead of silently losing their context', () => {
-        expect(() => selectionFromRects('a'.repeat(4001), [], pages)).toThrow('4.000');
+        expect(() => selectionFromRects('a'.repeat(4001), [], pages)).toThrow('4,000');
         expect(() =>
             selectionFromRects(
                 'text',
                 Array.from({ length: 101 }, (_, index) => ({ left: 110, top: 110 + index * 2, width: 20, height: 1 })),
                 pages,
             ),
-        ).toThrow('quá dài');
+        ).toThrow('too long');
     });
 });

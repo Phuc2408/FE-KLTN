@@ -243,21 +243,21 @@ function Sidebar({
 
                         <div className="flex items-center gap-0.5">
                             <IconButton
-                                label="Tệp mới"
+                                label="New file"
                                 disabled={!canManageNodes}
                                 onClick={() => setDraft({ type: 'file' })}
                             >
                                 <FilePlus className="size-3.5" aria-hidden />
                             </IconButton>
                             <IconButton
-                                label="Thư mục mới"
+                                label="New folder"
                                 disabled={!canManageNodes}
                                 onClick={() => setDraft({ type: 'folder' })}
                             >
                                 <FolderPlus className="size-3.5" aria-hidden />
                             </IconButton>
                             <IconButton
-                                label="Tải ảnh lên"
+                                label="Upload images"
                                 disabled={isUploadingAsset || !canManageNodes}
                                 onClick={() => fileInputRef.current?.click()}
                             >
@@ -286,8 +286,8 @@ function Sidebar({
                             type="text"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Tìm tệp…"
-                            aria-label="Tìm tệp"
+                            placeholder="Search files…"
+                            aria-label="Search files"
                             className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-xs text-ink transition-colors placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
                         />
                     </div>
@@ -304,7 +304,7 @@ function Sidebar({
 
                     {tree.length === 0 ? (
                         <p className="px-4 py-3 text-xs text-ink-subtle">
-                            {term ? 'Không có tệp nào khớp.' : 'Chưa có tệp nào.'}
+                            {term ? 'No files match.' : 'No files yet.'}
                         </p>
                     ) : (
                         <FileTree
@@ -332,7 +332,7 @@ function Sidebar({
 
                 {dropTarget !== null && (
                     <p className="pointer-events-none shrink-0 border-t border-brand-line bg-brand-soft px-3 py-2 text-center text-xs font-medium text-brand-soft-ink">
-                        {dropFolderName ? `Thả để tải lên thư mục “${dropFolderName}”` : 'Thả để tải lên thư mục gốc'}
+                        {dropFolderName ? `Drop to upload to the “${dropFolderName}” folder` : 'Drop to upload to the root folder'}
                     </p>
                 )}
             </div>
@@ -342,7 +342,7 @@ function Sidebar({
                 onMouseDown={startResizingY}
                 role="separator"
                 aria-orientation="horizontal"
-                aria-label="Đổi chiều cao danh sách tệp"
+                aria-label="Resize the file list"
                 className={cn(
                     'group flex h-1.5 shrink-0 cursor-row-resize items-center justify-center border-y border-line transition-colors',
                     isResizingY ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40'
@@ -369,8 +369,8 @@ function Sidebar({
                 <div className="scrollbar-slim flex-1 overflow-y-auto py-1.5">
                     {outlineData.length === 0 ? (
                         <p className="px-4 py-3 text-center text-xs leading-relaxed text-ink-subtle">
-                            Chưa có mục nào. Thêm <code className="font-mono">\section{'{}'}</code> để
-                            tạo outline.
+                            No sections yet. Add a <code className="font-mono">\section{'{}'}</code> to
+                            build the outline.
                         </p>
                     ) : (
                         outlineData.map((item) => (
@@ -378,7 +378,7 @@ function Sidebar({
                                 key={item.id}
                                 type="button"
                                 onClick={() => onSelectOutline?.(item)}
-                                title={`Dòng ${item.lineNumber}`}
+                                title={`Line ${item.lineNumber}`}
                                 className={cn(
                                     'group flex w-full cursor-pointer items-center gap-2 py-1.5 pr-3 text-left text-[13px] transition-colors hover:bg-brand-soft hover:text-brand-soft-ink',
                                     item.type === 'section' && 'pl-3 font-medium text-ink',

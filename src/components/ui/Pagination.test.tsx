@@ -89,7 +89,7 @@ describe("Pagination", () => {
         await renderPagination(1, 1);
 
         expect([...container.querySelectorAll("button")].map((item) => item.textContent)).toEqual(["1"]);
-        expect(button("Trang 1")?.getAttribute("aria-current")).toBe("page");
+        expect(button("Page 1")?.getAttribute("aria-current")).toBe("page");
     });
 
     it("switches the current page instantly, with no colour transition", async () => {
@@ -103,18 +103,18 @@ describe("Pagination", () => {
     it("marks only the current page", async () => {
         await renderPagination(2, 3);
 
-        expect(button("Trang 2")?.getAttribute("aria-current")).toBe("page");
-        expect(button("Trang 1")?.hasAttribute("aria-current")).toBe(false);
-        expect(button("Trang 3")?.hasAttribute("aria-current")).toBe(false);
+        expect(button("Page 2")?.getAttribute("aria-current")).toBe("page");
+        expect(button("Page 1")?.hasAttribute("aria-current")).toBe(false);
+        expect(button("Page 3")?.hasAttribute("aria-current")).toBe(false);
     });
 
     it("reports the page for a number and for each arrow", async () => {
         const onPageChange = vi.fn();
         await renderPagination(2, 3, onPageChange);
 
-        await act(async () => button("Trang 3")?.click());
-        await act(async () => button("Trang trước")?.click());
-        await act(async () => button("Trang sau")?.click());
+        await act(async () => button("Page 3")?.click());
+        await act(async () => button("Previous page")?.click());
+        await act(async () => button("Next page")?.click());
 
         expect(onPageChange.mock.calls.map(([page]) => page)).toEqual([3, 1, 3]);
     });
@@ -123,12 +123,12 @@ describe("Pagination", () => {
         const onPageChange = vi.fn();
         await renderPagination(1, 3, onPageChange);
 
-        const previous = button("Trang trước");
+        const previous = button("Previous page");
         await act(async () => previous?.click());
 
         expect(previous?.getAttribute("aria-disabled")).toBe("true");
         expect(previous?.disabled).toBe(false);
-        expect(button("Trang sau")?.getAttribute("aria-disabled")).toBe("false");
+        expect(button("Next page")?.getAttribute("aria-disabled")).toBe("false");
         expect(onPageChange).not.toHaveBeenCalled();
     });
 

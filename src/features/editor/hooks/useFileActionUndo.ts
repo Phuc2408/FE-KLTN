@@ -8,7 +8,7 @@ export const DELETE_UNDO_MS = 8000;
 const MAX_ENTRIES = 20;
 
 interface UndoEntry {
-    /** Shown once the action is undone, e.g. "Đã khôi phục tệp “a.tex”". */
+    /** Shown once the action is undone, e.g. "Restored the file “a.tex”". */
     undone: string;
     undo: () => Promise<void> | void;
     /** Set for a delete still waiting to be sent; it leaves the stack once sent. */

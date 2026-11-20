@@ -27,10 +27,10 @@ describe('detector text and errors', () => {
     });
 
     it('explains busy, authorization, dependency, and timeout failures', () => {
-        expect(aiErrorMessage({ code: 'AI_BUSY' })).toContain('tài liệu khác');
+        expect(aiErrorMessage({ code: 'AI_BUSY' })).toContain('another document');
         expect(aiErrorMessage({ code: 'PROJECT_FORBIDDEN' })).toContain('owner');
-        expect(aiErrorMessage({ code: 'DEPENDENCY_UNAVAILABLE' })).toContain('chưa sẵn sàng');
-        expect(aiErrorMessage({ code: 'ECONNABORTED' })).toContain('thời gian');
+        expect(aiErrorMessage({ code: 'DEPENDENCY_UNAVAILABLE' })).toContain('not ready');
+        expect(aiErrorMessage({ code: 'ECONNABORTED' })).toContain('timed out');
         expect(aiErrorMessage({ code: 'AI_TEXT_LENGTH_INVALID', message: 'Need five units' })).toBe('Need five units');
     });
 });

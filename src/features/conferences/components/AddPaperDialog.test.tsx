@@ -64,7 +64,7 @@ describe("AddPaperDialog", () => {
     const radio = [
       ...container.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
     ].find((element) =>
-      element.closest("label")?.textContent?.includes("Nhập từ ZIP"),
+      element.closest("label")?.textContent?.includes("Import a ZIP"),
     )!;
     await act(async () => radio.click());
     const input =
@@ -138,7 +138,7 @@ describe("AddPaperDialog", () => {
     await chooseZip();
     await submit();
     await vi.waitFor(() =>
-      expect(container.textContent).toContain("Project đã lưu trong dashboard"),
+      expect(container.textContent).toContain("The project is saved in your dashboard"),
     );
     expect(container.querySelector("a")?.getAttribute("href")).toBe(
       "/editor/imported",
@@ -154,13 +154,13 @@ describe("AddPaperDialog", () => {
 
   it("shows archive-validation errors without attaching or opening a project", async () => {
     vi.mocked(importProjectZip).mockRejectedValueOnce(
-      new Error("Tệp ZIP phải chứa ít nhất một tệp LaTeX (.tex)."),
+      new Error("The ZIP file must contain at least one LaTeX (.tex) file."),
     );
     await render();
     await chooseZip();
     await submit();
     await vi.waitFor(() =>
-      expect(container.textContent).toContain("ít nhất một tệp LaTeX"),
+      expect(container.textContent).toContain("at least one LaTeX"),
     );
     expect(conferenceService.createPaper).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
@@ -173,7 +173,7 @@ describe("AddPaperDialog", () => {
   it("shows import progress, prevents duplicate imports and blocks closing during the upload", async () => {
     let finish!: (result: { projectId: string }) => void;
     vi.mocked(importProjectZip).mockImplementationOnce((_file, progress) => {
-      progress?.("Đang nhập tệp 1/3…");
+      progress?.("Importing file 1/3…");
       return new Promise((resolve) => {
         finish = resolve;
       });
@@ -182,10 +182,10 @@ describe("AddPaperDialog", () => {
     await chooseZip();
     await submit();
     await vi.waitFor(() =>
-      expect(container.textContent).toContain("Đang nhập tệp 1/3"),
+      expect(container.textContent).toContain("Importing file 1/3"),
     );
     expect(
-      container.querySelector<HTMLButtonElement>('button[aria-label="Đóng"]')
+      container.querySelector<HTMLButtonElement>('button[aria-label="Close"]')
         ?.disabled,
     ).toBe(true);
     await act(async () =>

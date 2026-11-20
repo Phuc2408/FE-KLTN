@@ -74,11 +74,11 @@ describe('editor sidebar', () => {
         expect(menu?.style.position || menu?.className).toContain('fixed');
         expect(menu?.style.left).toBe('40px');
         expect(Array.from(menu?.querySelectorAll('[role="menuitem"]') ?? [], (item) => item.textContent))
-            .toEqual(['Đổi tên', 'Xoá']);
-        // Focus would draw the brand focus ring on "Đổi tên" before the pointer reaches it.
+            .toEqual(['Rename', 'Delete']);
+        // Focus would draw the brand focus ring on "Rename" before the pointer reaches it.
         expect(menu?.contains(document.activeElement)).toBe(false);
 
-        const remove = Array.from(menu!.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Xoá');
+        const remove = Array.from(menu!.querySelectorAll<HTMLElement>('[role="menuitem"]')).find((item) => item.textContent === 'Delete');
         await act(async () => remove!.click());
 
         expect(value.onDeleteNode).toHaveBeenCalledWith(expect.objectContaining({ id: 'main' }));
@@ -93,7 +93,7 @@ describe('editor sidebar', () => {
             row('main.tex').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 0 }));
         });
 
-        expect(document.activeElement?.textContent).toBe('Đổi tên');
+        expect(document.activeElement?.textContent).toBe('Rename');
     });
 
     it('leaves the browser menu alone for a viewer', async () => {
@@ -132,7 +132,7 @@ describe('editor sidebar', () => {
         await act(async () => {
             row('images').dispatchEvent(dragEvent('dragover', [image]));
         });
-        expect(container.textContent).toContain('Thả để tải lên thư mục “images”');
+        expect(container.textContent).toContain('Drop to upload to the “images” folder');
 
         await act(async () => {
             row('images').dispatchEvent(dragEvent('drop', [image]));

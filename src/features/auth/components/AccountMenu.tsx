@@ -69,7 +69,7 @@ export function AccountMenu({
                 </span>
                 <span className="hidden max-w-44 text-left leading-tight sm:block">
                     <span className="block truncate text-[13px] font-medium text-ink">
-                        {fullName || "Tài khoản"}
+                        {fullName || "Account"}
                     </span>
                     {user && (
                         <span className="block truncate text-[11px] text-ink-muted">
@@ -85,7 +85,7 @@ export function AccountMenu({
                     className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-60 animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface-raised shadow-pop"
                 >
                     <div className="border-b border-line px-4 py-3">
-                        <p className="truncate text-sm font-semibold text-ink">{fullName || "Đã đăng nhập"}</p>
+                        <p className="truncate text-sm font-semibold text-ink">{fullName || "Signed in"}</p>
                         <p className="truncate text-xs text-ink-muted">{user?.email || "—"}</p>
                     </div>
 
@@ -97,7 +97,7 @@ export function AccountMenu({
                                 className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                             >
                                 <ShieldCheck className="size-4" aria-hidden />
-                                Trang quản trị
+                                Administration
                             </Link>
                         )}
                         <Link
@@ -106,7 +106,7 @@ export function AccountMenu({
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                         >
                             <UserIcon className="size-4" aria-hidden />
-                            Hồ sơ cá nhân
+                            Profile
                         </Link>
                         <Link
                             href="/auth/forgot-password"
@@ -114,7 +114,7 @@ export function AccountMenu({
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                         >
                             <KeyRound className="size-4" aria-hidden />
-                            Đổi mật khẩu
+                            Change password
                         </Link>
                     </div>
 
@@ -126,7 +126,7 @@ export function AccountMenu({
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
                         >
                             <LogOut className="size-4" aria-hidden />
-                            Đăng xuất
+                            Sign out
                         </button>
                     </div>
                 </div>

@@ -367,7 +367,7 @@ export default function CodeEditor({
                 }
                 if (!isLatexGraphicName(path)) {
                     onDropProblemRef.current?.(
-                        `pdfLaTeX không chèn được “${path.slice(path.lastIndexOf('/') + 1)}”: chỉ hỗ trợ PNG, JPG, PDF hoặc EPS.`
+                        `pdfLaTeX cannot include “${path.slice(path.lastIndexOf('/') + 1)}”: only PNG, JPG, PDF or EPS are supported.`
                     );
                     return;
                 }
@@ -537,13 +537,13 @@ export default function CodeEditor({
         <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
             {/* Toolbar */}
             <div className="flex h-11 shrink-0 select-none items-center gap-0.5 border-b border-line bg-surface px-2">
-                <ToolbarButton disabled={readOnly} label="In đậm" onClick={() => wrapSelection('\\textbf{', '}')}>
+                <ToolbarButton disabled={readOnly} label="Bold" onClick={() => wrapSelection('\\textbf{', '}')}>
                     <Bold className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="In nghiêng" onClick={() => wrapSelection('\\textit{', '}')}>
+                <ToolbarButton disabled={readOnly} label="Italic" onClick={() => wrapSelection('\\textit{', '}')}>
                     <Italic className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="Mã lệnh" onClick={() => wrapSelection('\\texttt{', '}')}>
+                <ToolbarButton disabled={readOnly} label="Code" onClick={() => wrapSelection('\\texttt{', '}')}>
                     <Code className="size-4" aria-hidden />
                 </ToolbarButton>
 
@@ -556,13 +556,13 @@ export default function CodeEditor({
                     <Heading2 className="size-4" aria-hidden />
                 </ToolbarButton>
                 <ToolbarButton
-                    label="Danh sách"
+                    label="List"
                     disabled={readOnly}
                     onClick={() => wrapSelection('\\begin{itemize}\n  \\item ', '\n\\end{itemize}')}
                 >
                     <List className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="Công thức" onClick={() => wrapSelection('$', '$')}>
+                <ToolbarButton disabled={readOnly} label="Math" onClick={() => wrapSelection('$', '$')}>
                     <Sigma className="size-4" aria-hidden />
                 </ToolbarButton>
 
@@ -570,7 +570,7 @@ export default function CodeEditor({
                     <>
                         <Divider />
                         <ToolbarButton
-                            label="Chèn ảnh"
+                            label="Insert image"
                             disabled={isUploadingAsset || readOnly}
                             onClick={() => fileInputRef.current?.click()}
                         >
@@ -590,12 +590,12 @@ export default function CodeEditor({
                     {isUploadingAsset && (
                         <span role="status" className="flex items-center gap-1.5 text-[11px] text-ink-muted">
                             <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                            Đang tải ảnh…
+                            Uploading image…
                         </span>
                     )}
-                    <label className="flex items-center gap-1 text-ink-subtle" title="Cỡ chữ">
+                    <label className="flex items-center gap-1 text-ink-subtle" title="Font size">
                         <Type className="size-3.5" aria-hidden />
-                        <span className="sr-only">Cỡ chữ</span>
+                        <span className="sr-only">Font size</span>
                         <select
                             value={fontSize}
                             onChange={(event) => changeFontSize(Number(event.target.value))}
@@ -610,7 +610,7 @@ export default function CodeEditor({
                     </label>
 
                     <span className="hidden whitespace-nowrap font-mono text-[11px] text-ink-subtle xl:inline">
-                        {lineCount} dòng · {wordCount} từ
+                        {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {wordCount} {wordCount === 1 ? 'word' : 'words'}
                     </span>
                 </div>
             </div>
@@ -626,7 +626,7 @@ export default function CodeEditor({
                 {isFileDragOver && !readOnly && (
                     <div className="pointer-events-none absolute inset-2 flex items-end justify-center rounded-lg border-2 border-dashed border-brand bg-brand-soft/20 pb-6">
                         <span className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink shadow-pop">
-                            Thả ảnh để chèn hình tại vị trí con trỏ
+                            Drop images to insert them at the cursor
                         </span>
                     </div>
                 )}

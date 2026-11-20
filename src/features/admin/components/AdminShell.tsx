@@ -3,25 +3,28 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { GraduationCap, LayoutDashboard, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Loader2, Menu, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { clientApi } from "@/lib/api-instance";
-import { getInitials } from "@/lib/format";
-import { getRefreshToken, hasSession, loginUrlFor } from "@/lib/auth/session";
+import { hasSession, loginUrlFor } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
+import { usePersistentFlag } from "@/lib/usePersistentFlag";
 import { canAccessAdmin } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { authService } from "@/features/auth/services/auth.service";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
+import { NotificationBell } from "@/features/conferences/components/NotificationBell";
 import type { IUser } from "@/types/base.type";
 import type { IUserProfileRes } from "@/types/user.type";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const pathname = usePathname();
-    const { setLogout, setUser } = useAuthStore();
+    const { setUser } = useAuthStore();
     const [user, setLocalUser] = useState<IUser | null>(null);
     const [checking, setChecking] = useState(true);
     const [denied, setDenied] = useState(false);
+    // On wide screens the sidebar folds to an icon rail, remembered in this browser.
+    const [collapsed, setCollapsed] = usePersistentFlag("admin-sidebar-collapsed", false);
 
     useEffect(() => {
         let active = true;
@@ -52,7 +55,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <main className="flex min-h-dvh items-center justify-center bg-canvas">
                 <div className="flex items-center gap-2 text-sm text-ink-muted">
                     <Loader2 className="size-5 animate-spin text-brand" aria-hidden />
-                    Đang xác minh quyền quản trị…
+                    Checking administrator access…
                 </div>
             </main>
         );
@@ -65,83 +68,80 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <span className="mx-auto grid size-12 place-items-center rounded-full bg-danger-soft text-danger-ink">
                         <ShieldCheck className="size-6" aria-hidden />
                     </span>
-                    <h1 className="mt-4 text-xl font-bold text-ink">Không có quyền truy cập</h1>
+                    <h1 className="mt-4 text-xl font-bold text-ink">Access denied</h1>
                     <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                        Khu vực này chỉ dành cho tài khoản có role admin.
+                        This area is for administrator accounts only.
                     </p>
                     <Link href="/dashboard" className="mt-5 inline-flex h-10 items-center justify-center rounded bg-brand px-4 text-sm font-medium text-brand-ink hover:opacity-90">
-                        Về dashboard
+                        Back to dashboard
                     </Link>
                 </div>
             </main>
         );
     }
 
-    const name = [user.first_name, user.last_name].filter(Boolean).join(" ");
     const navigation = [
         { href: "/admin", label: "Account management", icon: LayoutDashboard, active: pathname === "/admin" },
-        { href: "/admin/conferences", label: "Quản lý hội nghị", icon: GraduationCap, active: pathname.startsWith("/admin/conferences") },
+        { href: "/admin/conferences", label: "Conference management", icon: GraduationCap, active: pathname.startsWith("/admin/conferences") },
     ];
     const activePage = navigation.find((item) => item.active)?.label ?? "Administration";
-    const navLinks = navigation.map(({ href, label, icon: Icon, active }) => (
-        <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(
-            "flex items-center gap-3 rounded px-3 py-2.5 text-[13.5px] font-semibold transition-colors",
+    /** In the folded rail only the icons show; the label stays for screen readers and as a tooltip. */
+    const navLinks = (iconsOnly: boolean) => navigation.map(({ href, label, icon: Icon, active }) => (
+        <Link key={href} href={href} aria-current={active ? "page" : undefined} title={iconsOnly ? label : undefined} className={cn(
+            "flex items-center gap-3 rounded py-2.5 text-[13.5px] font-semibold transition-colors",
+            iconsOnly ? "justify-center px-0" : "px-3",
             active ? "bg-brand-soft text-brand-soft-ink" : "text-chrome-ink hover:bg-canvas-accent hover:text-brand",
         )}>
             <Icon className="size-[18px] shrink-0" aria-hidden />
-            {label}
+            <span className={cn(iconsOnly && "sr-only")}>{label}</span>
         </Link>
     ));
-    const signOut = async () => {
-        const refreshToken = getRefreshToken();
-        try {
-            await authService.logout(refreshToken ?? undefined);
-        } catch (error) {
-            console.error("Logout request failed:", error);
-        } finally {
-            setLogout();
-            router.push("/auth/login");
-        }
-    };
-
     return (
         <div className="min-h-dvh bg-canvas">
-            <aside className="fixed inset-y-0 left-0 z-[var(--z-sidebar)] hidden w-64 border-r border-chrome-line bg-chrome lg:flex lg:flex-col">
-                <div className="flex h-20 items-center border-b border-chrome-line px-5">
-                    <Link href="/" aria-label="Về trang chủ" className="rounded focus-visible:ring-2 focus-visible:ring-brand-line">
-                        <Logo subtitle="Admin" />
+            <aside id="admin-sidebar" className={cn(
+                "fixed inset-y-0 left-0 z-[var(--z-sidebar)] hidden overflow-hidden border-r border-chrome-line bg-chrome transition-[width] duration-200 lg:flex lg:flex-col",
+                collapsed ? "w-20" : "w-64",
+            )}>
+                {/* As tall as the page header, so the two bottom borders form one line. */}
+                <div className={cn("flex h-16 shrink-0 items-center border-b border-chrome-line", collapsed ? "justify-center px-2" : "px-5")}>
+                    <Link href="/" aria-label="Home" className="rounded focus-visible:ring-2 focus-visible:ring-brand-line">
+                        <Logo subtitle="Admin" size={collapsed ? "sm" : "md"} markOnly={collapsed} />
                     </Link>
                 </div>
-                <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Admin navigation">
-                    {navLinks}
+                <nav className={cn("flex-1 space-y-1 py-5", collapsed ? "px-2.5" : "px-3")} aria-label="Admin navigation">
+                    {navLinks(collapsed)}
                 </nav>
             </aside>
 
-            <div className="lg:ml-64">
+            <div className={cn("transition-[margin] duration-200", collapsed ? "lg:ml-20" : "lg:ml-64")}>
                 <header className="sticky top-0 z-[var(--z-header)] flex h-16 items-center justify-between border-b border-chrome-line bg-chrome px-5 sm:px-8">
                     <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setCollapsed((current) => !current)}
+                            aria-controls="admin-sidebar"
+                            aria-expanded={!collapsed}
+                            aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+                            title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+                            className="-ml-2 hidden size-9 cursor-pointer place-items-center rounded text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand lg:grid"
+                        >
+                            <Menu className="size-5" aria-hidden />
+                        </button>
                         <ShieldCheck className="size-5 text-brand lg:hidden" aria-hidden />
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Administration</p>
                             <p className="text-sm font-bold text-ink lg:hidden">{activePage}</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <div className="hidden text-right sm:block">
-                            <p className="text-[13px] font-semibold text-ink">{name}</p>
-                            <p className="text-[11px] text-ink-muted">{user.email}</p>
-                        </div>
-                        <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-soft-ink">
-                            {getInitials(user.first_name, user.last_name)}
-                        </span>
-                        <button type="button" onClick={() => void signOut()} title="Đăng xuất" aria-label="Đăng xuất" className="grid size-9 cursor-pointer place-items-center rounded text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-ink">
-                            <LogOut className="size-[18px]" aria-hidden />
-                        </button>
+                    {/* The same bell and account menu as the dashboard and conference pages. */}
+                    <div className="flex items-center gap-2">
+                        <NotificationBell />
+                        <AccountMenu user={user} />
                     </div>
                 </header>
 
                 <nav aria-label="Admin navigation" className="flex flex-wrap gap-1 border-b border-chrome-line bg-chrome px-3 py-2 lg:hidden">
-                    {navLinks}
+                    {navLinks(false)}
                 </nav>
 
                 <main id="main-content" tabIndex={-1} className="px-5 py-6 outline-none sm:px-8">

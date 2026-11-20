@@ -133,14 +133,14 @@ describe("mock conference review workflow", () => {
         const paper = createPaperA(conference.id);
 
         expect(() => conferenceStore.submitVersion(paper.id, pdf(7), "", studentA, BEFORE_DEADLINE)).toThrow(
-            "vượt giới hạn 6 trang"
+            "over the 6-page limit"
         );
         // The deadline day counts in full.
         const lastMinute = new Date("2026-12-01T23:59:00").getTime();
         expect(conferenceStore.submitVersion(paper.id, pdf(6), "", studentA, lastMinute).version.pageCount).toBe(6);
 
         const nextDay = new Date("2026-12-02T00:00:01").getTime();
-        expect(() => conferenceStore.submitVersion(paper.id, pdf(6), "", studentA, nextDay)).toThrow("quá deadline");
+        expect(() => conferenceStore.submitVersion(paper.id, pdf(6), "", studentA, nextDay)).toThrow("has passed");
 
         conferenceStore.updateConference(
             conference.id,
@@ -181,18 +181,18 @@ describe("mock conference review workflow", () => {
 
         const regenerated = conferenceStore.regenerateInvite(conference.id, admin);
         expect(regenerated.inviteCode).not.toBe(code);
-        expect(() => conferenceStore.joinByInvite(code, studentB)).toThrow("không hợp lệ");
+        expect(() => conferenceStore.joinByInvite(code, studentB)).toThrow("invalid or was replaced");
         expect(() => conferenceStore.regenerateInvite(conference.id, stranger)).toThrow();
     });
 
     it("notifies the advisor of submissions and the group of decisions", () => {
         const conference = createRivf();
-        expect(conferenceStore.listNotifications(studentA)[0].title).toContain("Bạn được mời");
+        expect(conferenceStore.listNotifications(studentA)[0].title).toContain("You were invited");
 
         const paper = createPaperA(conference.id);
         conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
         expect(conferenceStore.listNotifications(advisor)[0]).toMatchObject({
-            title: expect.stringContaining("gửi v1"),
+            title: expect.stringContaining("submitted v1"),
             href: `/conferences/${conference.id}/papers/${paper.id}`,
             read: false,
         });
@@ -216,7 +216,7 @@ describe("mock conference review workflow", () => {
         expect(() => conferenceStore.getConference(conference.id, stranger)).toThrow();
 
         expect(() => conferenceStore.review(paper.id, "approved", "", advisor, currentVersion(paper.id))).toThrow(expect.objectContaining({ code: "PAPER_VERSION_STALE" }));
-        expect(() => conferenceStore.completePaper(paper.id, advisor, currentVersion(paper.id))).toThrow("chưa được duyệt");
+        expect(() => conferenceStore.completePaper(paper.id, advisor, currentVersion(paper.id))).toThrow("not approved yet");
         conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
         expect(() => conferenceStore.review(paper.id, "approved", "", studentA, currentVersion(paper.id))).toThrow();
         expect(() => conferenceStore.submitVersion(paper.id, pdf(), "", advisor, BEFORE_DEADLINE)).toThrow();
@@ -236,20 +236,20 @@ describe("mock conference review workflow", () => {
         expect(conferenceStore.getAttachment(paper.id, imageOnly.attachments[0].id, studentA)).toMatchObject(screenshot);
         expect(() => conferenceStore.getAttachment(paper.id, imageOnly.attachments[0].id, studentB)).toThrow();
 
-        expect(() => conferenceStore.addComment(paper.id, { ...at, text: " " }, [], advisor)).toThrow("đính kèm ảnh");
+        expect(() => conferenceStore.addComment(paper.id, { ...at, text: " " }, [], advisor)).toThrow("attach an image");
         expect(() =>
             conferenceStore.addComment(paper.id, { ...at, text: "x" }, Array(5).fill(screenshot), advisor)
-        ).toThrow("tối đa 4 ảnh");
+        ).toThrow("at most 4 images");
         expect(() =>
             conferenceStore.addComment(paper.id, { ...at, text: "x" }, [{ ...screenshot, mimeType: "application/pdf" }], advisor)
-        ).toThrow("PNG, JPEG, GIF hoặc WebP");
+        ).toThrow("PNG, JPEG, GIF or WebP");
         // An SVG is an image, but one that can carry script.
         expect(() =>
             conferenceStore.addComment(paper.id, { ...at, text: "x" }, [{ ...screenshot, mimeType: "image/svg+xml" }], advisor)
-        ).toThrow("PNG, JPEG, GIF hoặc WebP");
+        ).toThrow("PNG, JPEG, GIF or WebP");
         expect(() =>
             conferenceStore.addComment(paper.id, { ...at, text: "x" }, [{ ...screenshot, size: 6 * 1024 * 1024 }], advisor)
-        ).toThrow("5MB");
+        ).toThrow("5 MB");
 
         expect(conferenceStore.deleteComment(paper.id, imageOnly.id, advisor).removedFileIds).toEqual(
             imageOnly.attachments.map((attachment) => attachment.id)
@@ -262,7 +262,7 @@ describe("mock conference review workflow", () => {
         createGroup(conference.id, "Nhóm B", [studentB]);
         const input = { projectId: "project-a", title: "" };
         conferenceStore.createPaper(conference.id, input, studentA);
-        expect(() => conferenceStore.createPaper(conference.id, input, studentB)).toThrow("đã được gắn");
+        expect(() => conferenceStore.createPaper(conference.id, input, studentB)).toThrow("already attached");
     });
 
     it("lets the group rename its paper", () => {
@@ -270,7 +270,7 @@ describe("mock conference review workflow", () => {
         const paper = createPaperA(conference.id);
 
         expect(conferenceStore.updatePaper(paper.id, { title: "  Paper A v2 " }, studentA).title).toBe("Paper A v2");
-        expect(() => conferenceStore.updatePaper(paper.id, { title: " " }, studentA)).toThrow("không được để trống");
+        expect(() => conferenceStore.updatePaper(paper.id, { title: " " }, studentA)).toThrow("cannot be empty");
         expect(() => conferenceStore.updatePaper(paper.id, { title: "X" }, advisor)).toThrow(expect.objectContaining({ status: 403 }));
     });
 
@@ -281,7 +281,7 @@ describe("mock conference review workflow", () => {
 
         expect(conferenceStore.removePaper(draft.id, studentA)).toEqual({ removedFileIds: [version.id] });
         expect(conferenceStore.getConference(conference.id, advisor).papers).toEqual([]);
-        expect(conferenceStore.listNotifications(advisor)[0]).toMatchObject({ title: "Bài “Paper A” đã bị gỡ" });
+        expect(conferenceStore.listNotifications(advisor)[0]).toMatchObject({ title: "The paper “Paper A” was removed" });
 
         const approved = conferenceStore.createPaper(conference.id, { projectId: "project-b", title: "Paper B" }, studentA);
         conferenceStore.submitVersion(approved.id, pdf(), "", studentA, BEFORE_DEADLINE);
@@ -290,7 +290,7 @@ describe("mock conference review workflow", () => {
 
         expect(() => conferenceStore.removePaper(approved.id, advisor)).toThrow(expect.objectContaining({ status: 403 }));
         conferenceStore.removePaper(approved.id, admin);
-        expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({ title: "Bài “Paper B” đã bị gỡ" });
+        expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({ title: "The paper “Paper B” was removed" });
     });
 
     describe("groups", () => {
@@ -299,9 +299,9 @@ describe("mock conference review workflow", () => {
             const group = conferenceStore.createGroup(conference.id, " Nhóm A ", admin);
 
             expect(group).toMatchObject({ name: "Nhóm A", memberEmails: [], inviteCode: expect.any(String) });
-            expect(() => conferenceStore.createGroup(conference.id, "nhóm a", admin)).toThrow("Đã có nhóm");
+            expect(() => conferenceStore.createGroup(conference.id, "nhóm a", admin)).toThrow("already exists");
             expect(() => conferenceStore.createGroup(conference.id, "Nhóm B", stranger)).toThrow(expect.objectContaining({ status: 403 }));
-            expect(() => conferenceStore.createPaper(conference.id, { projectId: "p", title: "" }, studentA)).toThrow("chưa thuộc nhóm nào");
+            expect(() => conferenceStore.createPaper(conference.id, { projectId: "p", title: "" }, studentA)).toThrow("not in a group yet");
         });
 
         it("keeps student group management with Admin after an invitation", () => {
@@ -327,10 +327,10 @@ describe("mock conference review workflow", () => {
             // A student sees only their own group, without its join code.
             expect(detail.groups).toEqual([expect.objectContaining({ name: "Nhóm A", memberEmails: [stranger.email], inviteCode: null })]);
             expect(conferenceStore.getInvite(groupA.inviteCode!, stranger).alreadyMember).toBe(true);
-            expect(() => conferenceStore.joinByInvite(groupB.inviteCode!, stranger)).toThrow("Bạn đã thuộc Nhóm A");
+            expect(() => conferenceStore.joinByInvite(groupB.inviteCode!, stranger)).toThrow("You are already in Nhóm A");
 
             conferenceStore.regenerateGroupInvite(groupA.id, admin);
-            expect(() => conferenceStore.joinByInvite(groupA.inviteCode!, studentA)).toThrow("không hợp lệ");
+            expect(() => conferenceStore.joinByInvite(groupA.inviteCode!, studentA)).toThrow("invalid or was replaced");
         });
 
         it("let members add people by e-mail, bringing newcomers into the conference, and only leave themselves", () => {
@@ -344,16 +344,16 @@ describe("mock conference review workflow", () => {
             conferenceStore.addGroupMembers(group.id, [stranger.email], admin);
             expect(conferenceStore.getConference(conference.id, stranger).currentUserRole).toBe("student");
             expect(conferenceStore.getPaper(paper.id, stranger).paper.title).toBe("Paper A");
-            expect(() => conferenceStore.addGroupMembers(group.id, [admin.email], admin)).toThrow("Người hướng dẫn");
+            expect(() => conferenceStore.addGroupMembers(group.id, [admin.email], admin)).toThrow("Lecturers do not belong");
 
             createGroup(conference.id, "Nhóm B", [studentB]);
-            expect(() => conferenceStore.addGroupMembers(group.id, [studentB.email], admin)).toThrow("đã thuộc Nhóm B");
+            expect(() => conferenceStore.addGroupMembers(group.id, [studentB.email], admin)).toThrow("is already in Nhóm B");
             conferenceStore.removeGroupMember(conferenceStore.getConference(conference.id, studentB).groups[0].id, studentB.email, studentB);
 
             conferenceStore.addGroupMembers(group.id, [studentB.email], admin);
             // The group's papers follow its members.
             expect(conferenceStore.getPaper(paper.id, studentB).paper.memberEmails).toEqual([studentA.email, stranger.email, studentB.email]);
-            expect(conferenceStore.listNotifications(studentB)[0]).toMatchObject({ title: "Bạn được thêm vào Nhóm A" });
+            expect(conferenceStore.listNotifications(studentB)[0]).toMatchObject({ title: "You were added to Nhóm A" });
 
             expect(() => conferenceStore.removeGroupMember(group.id, studentA.email, studentB)).toThrow(expect.objectContaining({ status: 403 }));
             conferenceStore.removeGroupMember(group.id, studentB.email, studentB);
@@ -375,7 +375,7 @@ describe("mock conference review workflow", () => {
             expect(conferenceStore.renameGroup(group.id, "Nhóm Beta", admin).name).toBe("Nhóm Beta");
             expect(() => conferenceStore.renameGroup(group.id, "X", studentB)).toThrow(expect.objectContaining({ status: 403 }));
 
-            expect(() => conferenceStore.deleteGroup(group.id, admin)).toThrow("còn 1 bài");
+            expect(() => conferenceStore.deleteGroup(group.id, admin)).toThrow("still has 1 paper");
             conferenceStore.removePaper(paper.id, admin);
             conferenceStore.deleteGroup(group.id, admin);
             expect(conferenceStore.getConference(conference.id, advisor).groups).toEqual([]);
@@ -413,8 +413,8 @@ describe("mock conference review workflow", () => {
 
             expect(conferenceStore.remindGroup(group.id, "", admin)).toEqual({ notified: 1 });
             expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({
-                title: "Nhắc nhở: Nhóm A",
-                body: expect.stringContaining("Hạn nộp: 2026-12-01"),
+                title: "Reminder: Nhóm A",
+                body: expect.stringContaining("Deadline: 2026-12-01"),
             });
             expect(() => conferenceStore.remindGroup(group.id, "", studentA)).toThrow(expect.objectContaining({ status: 403 }));
         });

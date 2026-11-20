@@ -19,7 +19,7 @@ export function LocalAccountPanel({ email }: { email?: string | null }) {
     const link = async () => {
         setLoading(true);
         try { await ftisuService.link(); }
-        catch (error) { setStatus({ type: 'error', text: error instanceof Error ? error.message : 'Chưa liên kết được FTISU.' }); setLoading(false); }
+        catch (error) { setStatus({ type: 'error', text: error instanceof Error ? error.message : 'Could not link FTISU.' }); setLoading(false); }
     };
     const changePassword = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -30,22 +30,22 @@ export function LocalAccountPanel({ email }: { email?: string | null }) {
             await authService.changePassword({ current_password: String(fields.get('current_password') || ''),
                 new_password: String(fields.get('new_password') || ''), confirm_password: String(fields.get('confirm_password') || '') });
             form.reset();
-            setStatus({ type: 'success', text: 'Đã đổi mật khẩu và đăng xuất các phiên khác.' });
-        } catch (error) { setStatus({ type: 'error', text: error instanceof Error ? error.message : 'Chưa đổi được mật khẩu.' }); }
+            setStatus({ type: 'success', text: 'Password changed; your other sessions were signed out.' });
+        } catch (error) { setStatus({ type: 'error', text: error instanceof Error ? error.message : 'Could not change the password.' }); }
         finally { setLoading(false); }
     };
     return <section className="mt-6 space-y-6 rounded-xl border border-line-strong bg-surface p-5 sm:p-7">
         {canLink && <div className="space-y-3">
-            <h2 className="text-lg font-semibold">Liên kết tài khoản FTISU</h2>
-            <p className="text-sm text-ink-muted">Xác thực FTISU với email {email}. Các dự án và quyền hiện có được giữ nguyên. Sau khi liên kết, bạn dùng FTISU để đăng nhập; mật khẩu local ngừng hoạt động.</p>
-            <Button type="button" variant="secondary" loading={loading} onClick={() => void link()}>Liên kết FTISU</Button>
+            <h2 className="text-lg font-semibold">Link an FTISU account</h2>
+            <p className="text-sm text-ink-muted">Verify with FTISU using {email}. Your projects and access stay as they are. Once linked, you sign in with FTISU and your local password stops working.</p>
+            <Button type="button" variant="secondary" loading={loading} onClick={() => void link()}>Link FTISU</Button>
         </div>}
         <form onSubmit={changePassword} className="max-w-lg space-y-3">
-            <h2 className="text-lg font-semibold">Đổi mật khẩu</h2>
-            <Input name="current_password" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" required />
-            <Input name="new_password" label="Mật khẩu mới" type="password" autoComplete="new-password" minLength={8} required />
-            <Input name="confirm_password" label="Nhập lại mật khẩu mới" type="password" autoComplete="new-password" minLength={8} required />
-            <Button type="submit" loading={loading}>Đổi mật khẩu</Button>
+            <h2 className="text-lg font-semibold">Change password</h2>
+            <Input name="current_password" label="Current password" type="password" autoComplete="current-password" required />
+            <Input name="new_password" label="New password" type="password" autoComplete="new-password" minLength={8} required />
+            <Input name="confirm_password" label="Confirm the new password" type="password" autoComplete="new-password" minLength={8} required />
+            <Button type="submit" loading={loading}>Change password</Button>
         </form>
         <StatusMessage type={status.type} text={status.text} />
     </section>;

@@ -99,7 +99,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
             if (path.startsWith('v1/auth/')) {
                 const failure = error as { response: { data: { success?: boolean; message?: string; code?: string; error?: unknown } } };
                 const data = failure.response.data;
-                if (!data.error) failure.response.data = { success: false, error: { code: data.code ?? 'INVALID_REQUEST', message: data.message ?? 'Yêu cầu không hợp lệ.' } };
+                if (!data.error) failure.response.data = { success: false, error: { code: data.code ?? 'INVALID_REQUEST', message: data.message ?? 'The request is invalid.' } };
             }
             return Promise.reject(error);
         }
@@ -115,7 +115,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
 
 async function handleAuth({ method, path, body, config }: MockContext) {
     if (path === 'auth/local/session' || path === 'auth/local/refresh') return ok(config, { success: true, data: getMockUser() });
-    if (path === 'auth/local/logout') return ok(config, { success: true, data: { message: 'Đã đăng xuất.' } });
+    if (path === 'auth/local/logout') return ok(config, { success: true, data: { message: 'Signed out.' } });
     if (path.startsWith('v1/auth/')) return handleContractAuth({ method, path, body, config, segments: path.split('/') });
     if (method === "post" && path === "auth/refresh") {
         const refreshToken = String(body.refreshToken ?? "");
@@ -156,19 +156,19 @@ async function handleAuth({ method, path, body, config }: MockContext) {
         const password = String(body.password ?? "");
 
         if (!email || !password) {
-            return fail(401, "Email hoặc mật khẩu không đúng.");
+            return fail(401, "The email or password is incorrect.");
         }
 
         const user = setMockUserFromEmail(email);
         const account = mockAdminStore.ensureAccount(user, true);
         if (account.status === "banned") {
             return fail(403, account.banReason
-                ? `Tài khoản đã bị khóa: ${account.banReason}`
-                : "Tài khoản đã bị khóa.");
+                ? `The account is banned: ${account.banReason}`
+                : "The account is banned.");
         }
         return ok(config, {
             success: true,
-            message: "Đăng nhập thành công.",
+            message: "Signed in.",
             accessToken: `mock-access-${Date.now()}`,
             refreshToken: `mock-refresh-${Date.now()}`,
             userId: user.id,
@@ -180,7 +180,7 @@ async function handleAuth({ method, path, body, config }: MockContext) {
         mockAdminStore.ensureAccount(user);
         return ok(config, {
             success: true,
-            message: "Đăng ký tài khoản thành công!",
+            message: "Account created.",
             userId: user.id,
         });
     }
@@ -215,26 +215,26 @@ async function handleContractAuth(context: MockContext): Promise<AxiosResponse |
             roles:value.roles ?? [value.role === 'admin' ? 'Admin' : value.academicRole === 'advisor' ? 'Lecturer' : 'Student']} : {}) };
     };
     const envelope = (data: unknown) => ok(config, { success: true, data });
-    if (['login', 'register', 'refresh'].includes(action) && body.client_id !== 'aio-local') return fail(401, 'Thông tin ứng dụng không hợp lệ.', 'INVALID_CLIENT');
-    if ('roles' in body || 'role' in body || 'academicRole' in body) return fail(400, 'Không được tự gán vai trò.', 'VALIDATION_ERROR');
-    if (body.scope !== undefined && String(body.scope).trim().split(/\s+/).some(scope=>!['openid','profile','email'].includes(scope))) return fail(400,'Scope không được cấp.','INVALID_SCOPE');
+    if (['login', 'register', 'refresh'].includes(action) && body.client_id !== 'aio-local') return fail(401, 'The client details are invalid.', 'INVALID_CLIENT');
+    if ('roles' in body || 'role' in body || 'academicRole' in body) return fail(400, 'Roles cannot be self-assigned.', 'VALIDATION_ERROR');
+    if (body.scope !== undefined && String(body.scope).trim().split(/\s+/).some(scope=>!['openid','profile','email'].includes(scope))) return fail(400,'The scope is not granted.','INVALID_SCOPE');
     if (method === 'get' && action === 'me') return envelope(user());
     if (method !== 'post') return null;
-    if (action === 'verify') return fail(403, 'Chỉ confidential client được kiểm tra token.', 'UNAUTHORIZED_CLIENT');
-    if (action === 'logout') return envelope({ message: 'Đã đăng xuất.' });
+    if (action === 'verify') return fail(403, 'Only a confidential client can verify tokens.', 'UNAUTHORIZED_CLIENT');
+    if (action === 'logout') return envelope({ message: 'Signed out.' });
     if (action === 'change-password') {
-        if (!body.current_password || String(body.new_password ?? '').length < 8 || body.new_password !== body.confirm_password) return fail(400, 'Mật khẩu không hợp lệ.', 'VALIDATION_ERROR');
-        return envelope({ message: 'Đã đổi mật khẩu.' });
+        if (!body.current_password || String(body.new_password ?? '').length < 8 || body.new_password !== body.confirm_password) return fail(400, 'The password is invalid.', 'VALIDATION_ERROR');
+        return envelope({ message: 'Password changed.' });
     }
     const legacyBody = { ...body };
     if (action === 'refresh') legacyBody.refreshToken = body.refresh_token;
     if (action === 'register') {
         if (!body.student_code || !body.full_name || body.email_kind !== 'PERSONAL' || !body.personal_email ||
-            String(body.password ?? '').length < 8 || body.password !== body.confirm_password) return fail(400, 'Thông tin đăng ký chưa hợp lệ.', 'VALIDATION_ERROR');
+            String(body.password ?? '').length < 8 || body.password !== body.confirm_password) return fail(400, 'The sign-up details are invalid.', 'VALIDATION_ERROR');
         legacyBody.email = body.personal_email;
     }
     if (action === 'reset-password') {
-        if (body.new_password !== body.confirm_password) return fail(400, 'Mật khẩu xác nhận không khớp.', 'VALIDATION_ERROR');
+        if (body.new_password !== body.confirm_password) return fail(400, 'The passwords do not match.', 'VALIDATION_ERROR');
         legacyBody.password = body.new_password;
     }
     const result = await handleAuth({ ...context, path: `auth/${action}`, body: legacyBody });
@@ -454,7 +454,7 @@ async function handleAdmin({ method, segments, body, config }: MockContext) {
 
     const actor = getMockUser();
     if (actor.role !== "admin") {
-        return fail(403, "Bạn không có quyền truy cập khu vực quản trị.");
+        return fail(403, "You do not have access to the administration area.");
     }
 
     const rest = segments.slice(1);
@@ -522,14 +522,14 @@ async function handleAi({ method, path, body, config }: MockContext) {
 
     if (method === 'post' && path === 'ai/detect-file') {
         const file = config.data instanceof FormData ? config.data.get('file') : null;
-        if (!(file instanceof File)) return fail(400, 'Thiếu tệp tải lên.', 'VALIDATION_FAILED');
-        if (file.size > 20 * 1024 * 1024) return fail(413, 'Tệp vượt quá giới hạn 20 MB.', 'UPLOAD_TOO_LARGE');
-        if (/\.pdf$/i.test(file.name)) return fail(503, 'Chế độ mock chỉ phân tích TXT; dùng BE thật để đọc PDF.', 'DEPENDENCY_UNAVAILABLE');
-        if (!/\.txt$/i.test(file.name)) return fail(400, 'Chỉ hỗ trợ TXT/PDF.', 'VALIDATION_FAILED');
+        if (!(file instanceof File)) return fail(400, 'The upload is missing a file.', 'VALIDATION_FAILED');
+        if (file.size > 20 * 1024 * 1024) return fail(413, 'The file is larger than the 20 MB limit.', 'UPLOAD_TOO_LARGE');
+        if (/\.pdf$/i.test(file.name)) return fail(503, 'Mock mode analyses TXT only; use the real backend to read PDFs.', 'DEPENDENCY_UNAVAILABLE');
+        if (!/\.txt$/i.test(file.name)) return fail(400, 'Only TXT/PDF are supported.', 'VALIDATION_FAILED');
         const text = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(new Error('Không đọc được tệp TXT.'));
+            reader.onerror = () => reject(new Error('Could not read the TXT file.'));
             reader.readAsText(file, 'utf-8');
         });
         const data = detectAiText(text);
@@ -687,7 +687,7 @@ async function handleConferences({ method, segments, body, config }: MockContext
         const form = config.data as FormData;
         const file = form.get("pdf") as File | null;
         if (!file) {
-            return fail(400, "Thiếu file PDF.");
+            return fail(400, "The PDF file is missing.");
         }
 
         const pageCount = Number(form.get("pageCount")) || null;
@@ -705,11 +705,11 @@ async function handleConferences({ method, segments, body, config }: MockContext
     if (method === "get" && sub === "versions" && subId && leaf === "pdf") {
         const { paper } = conferenceStore.getPaper(id, user);
         if (!paper.versions.some((version) => version.id === subId)) {
-            return fail(404, "Không tìm thấy phiên bản.");
+            return fail(404, "Version not found.");
         }
 
         const blob = await fileVault.get(subId);
-        return blob ? ok(config, blob) : fail(404, "File PDF của phiên bản này không còn trên trình duyệt.");
+        return blob ? ok(config, blob) : fail(404, "This version’s PDF is no longer in this browser.");
     }
 
     // POST /papers/:paperId/comments  (multipart: fields + images[])
@@ -740,7 +740,7 @@ async function handleConferences({ method, segments, body, config }: MockContext
     if (method === "get" && sub === "attachments" && subId) {
         conferenceStore.getAttachment(id, subId, user);
         const blob = await fileVault.get(subId);
-        return blob ? ok(config, blob) : fail(404, "Ảnh không còn trên trình duyệt này.");
+        return blob ? ok(config, blob) : fail(404, "The image is no longer in this browser.");
     }
     if (method === "patch" && sub === "comments" && subId) {
         return ok(config, conferenceStore.setCommentResolved(id, subId, Boolean(body.resolved), user));

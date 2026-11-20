@@ -69,7 +69,7 @@ const buildReport = (
                 issues.push({
                     id: `ai-${unit.idx}`,
                     module: 'AI Detection',
-                    title: `Đoạn ${unit.idx + 1} được tô theo HMM`,
+                    title: `Unit ${unit.idx + 1} highlighted by the HMM`,
                     detail: ai.text.slice(unit.start, unit.end),
                     severity: 'warning',
                 });
@@ -82,7 +82,7 @@ const buildReport = (
             issues.push({
                 id: `plagiarism-${match.id}`,
                 module: 'Plagiarism',
-                title: `${match.similarity}% tương đồng với nguồn mô phỏng`,
+                title: `${match.similarity}% similar to a simulated source`,
                 detail: match.sourceTitle,
                 severity: match.similarity >= 85 ? 'critical' : 'warning',
                 line: match.line,
@@ -120,7 +120,7 @@ const buildReport = (
                     id: `reference-${reference.id}`,
                     module: 'Reference Verification',
                     title: reference.citationKey,
-                    detail: reference.issues.join(' ') || 'Không xác minh được reference.',
+                    detail: reference.issues.join(' ') || 'The reference could not be verified.',
                     severity: reference.status === 'not-found' ? 'critical' : 'warning',
                     line: reference.line,
                 });
@@ -157,9 +157,9 @@ const buildReport = (
 };
 
 const readinessLabel = {
-    ready: 'Sẵn sàng nộp',
-    'minor-revision': 'Cần sửa nhẹ',
-    'major-revision': 'Cần sửa lớn',
+    ready: 'Ready to submit',
+    'minor-revision': 'Minor revision',
+    'major-revision': 'Major revision',
 };
 
 export default function ReportPanel({
@@ -211,9 +211,9 @@ export default function ReportPanel({
                       (issue) =>
                           `- **[${issue.severity.toUpperCase()}] ${issue.module}: ${issue.title}**${issue.line ? ` (line ${issue.line})` : ''}\n  ${issue.detail}`
                   )
-                : ['- Không có finding nổi bật trong các module đã chạy.']),
+                : ['- No notable findings in the modules that ran.']),
             '',
-            '> Báo cáo được tạo trong chế độ mock và chỉ dùng để kiểm thử giao diện.',
+            '> This report was made in mock mode and only tests the interface.',
         ];
         const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
         const anchor = document.createElement('a');
@@ -227,7 +227,7 @@ export default function ReportPanel({
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
                 title="Final Report"
-                description="Tổng hợp review, AI, plagiarism, guideline và reference verification."
+                description="Brings together the review, AI, plagiarism, guideline and reference checks."
                 action={
                     hasData ? (
                         <button
@@ -248,8 +248,8 @@ export default function ReportPanel({
                     <div>
                         <EmptyPanel
                             icon={FileBarChart}
-                            title="Chưa có dữ liệu báo cáo"
-                            description="Chạy từng module hoặc toàn bộ pipeline để tạo báo cáo tổng hợp."
+                            title="No report data yet"
+                            description="Run the modules one by one or the whole pipeline to build the summary report."
                         />
                         <div className="px-4 pb-6">
                             <RunButton
@@ -257,7 +257,7 @@ export default function ReportPanel({
                                 onClick={onRunAll}
                                 icon={Play}
                             >
-                                Phân tích toàn bộ
+                                Analyse everything
                             </RunButton>
                         </div>
                     </div>
@@ -279,7 +279,7 @@ export default function ReportPanel({
                                         {readinessLabel[data.summary.readiness]}
                                     </h3>
                                     <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
-                                        Đã tổng hợp {data.summary.completedModules}/{data.summary.totalModules} module. Hãy xử lý finding nghiêm trọng trước khi nộp.
+                                        Summarised {data.summary.completedModules}/{data.summary.totalModules} modules. Deal with critical findings before submitting.
                                     </p>
                                 </div>
                             </div>
@@ -287,12 +287,12 @@ export default function ReportPanel({
 
                         <div className="mt-3 grid grid-cols-3 gap-2">
                             <MetricCard label="Module" value={`${data.summary.completedModules}/5`} />
-                            <MetricCard label="Nghiêm trọng" value={data.summary.criticalCount} tone="danger" />
-                            <MetricCard label="Cảnh báo" value={data.summary.warningCount} tone="warning" />
+                            <MetricCard label="Critical" value={data.summary.criticalCount} tone="danger" />
+                            <MetricCard label="Warnings" value={data.summary.warningCount} tone="warning" />
                         </div>
 
                         <section className="mt-3 rounded-xl border border-line bg-surface p-3.5 shadow-soft">
-                            <h3 className="text-[12.5px] font-semibold text-ink">Điểm theo module</h3>
+                            <h3 className="text-[12.5px] font-semibold text-ink">Scores by module</h3>
                             <div className="mt-3 space-y-2.5">
                                 {data.scores.map((score) => (
                                     <div key={score.module}>
@@ -314,12 +314,12 @@ export default function ReportPanel({
                         <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface shadow-soft">
                             <div className="flex items-center gap-2 border-b border-line px-3.5 py-3">
                                 <TriangleAlert className="size-4 text-warn" aria-hidden />
-                                <h3 className="text-[12.5px] font-semibold text-ink">Vấn đề cần xử lý</h3>
+                                <h3 className="text-[12.5px] font-semibold text-ink">Issues to fix</h3>
                                 <span className="ml-auto text-[10px] text-ink-subtle">{data.issues.length}</span>
                             </div>
 
                             {data.issues.length === 0 ? (
-                                <p className="p-6 text-center text-[12px] text-ink-muted">Không có finding nổi bật.</p>
+                                <p className="p-6 text-center text-[12px] text-ink-muted">No notable findings.</p>
                             ) : (
                                 <ul className="divide-y divide-line">
                                     {data.issues.map((issue) => (
@@ -339,7 +339,7 @@ export default function ReportPanel({
                                                 <span className="text-[12px] font-semibold text-ink">{issue.title}</span>
                                                 <span className="mt-1 block text-[11px] leading-relaxed text-ink-muted">{issue.detail}</span>
                                                 {issue.line && (
-                                                    <span className="mt-1 block font-mono text-[9.5px] text-brand">mở dòng {issue.line}</span>
+                                                    <span className="mt-1 block font-mono text-[9.5px] text-brand">open line {issue.line}</span>
                                                 )}
                                             </button>
                                         </li>

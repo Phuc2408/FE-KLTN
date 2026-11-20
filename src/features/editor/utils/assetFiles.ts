@@ -129,10 +129,10 @@ export const uploadErrorMessage = (error: unknown, fileName: string) => {
     const code = (error as { code?: string } | null)?.code;
 
     if (code === 'NODE_NAME_CONFLICT') {
-        return `Đã có tệp tên “${fileName}” ở thư mục này. Hãy đổi tên tệp rồi thử lại.`;
+        return `A file named “${fileName}” already exists in this folder. Rename the file and try again.`;
     }
     if (code === 'UPLOAD_TOO_LARGE') {
-        return `“${fileName}” lớn hơn 10 MB.`;
+        return `“${fileName}” is larger than 10 MB.`;
     }
-    return `Không tải lên được “${fileName}”.`;
+    return `Could not upload “${fileName}”.`;
 };

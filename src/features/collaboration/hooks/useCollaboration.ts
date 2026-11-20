@@ -44,7 +44,7 @@ const buildCurrentUser = (
 
     return {
         id,
-        name: fullName || user?.email || 'Cộng tác viên',
+        name: fullName || user?.email || 'Collaborator',
         color,
         colorLight: withAlpha(color),
     };
@@ -80,7 +80,7 @@ const waitForProviderAck = async (provider: HocuspocusProvider, timeoutMs = 5000
 
     while (provider.hasUnsyncedChanges) {
         if (Date.now() - startedAt >= timeoutMs) {
-            throw new Error('Quá thời gian chờ đồng bộ thay đổi realtime.');
+            throw new Error('Timed out waiting for realtime changes to sync.');
         }
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -183,7 +183,7 @@ export function useCollaboration(projectId: string, nodeId: string | null) {
             onAuthenticationFailed: ({ reason }) => {
                 if (isActive) {
                     setStatus('unauthorized');
-                    setError(reason || 'Bạn không có quyền truy cập tài liệu này.');
+                    setError(reason || 'You do not have access to this document.');
                 }
             },
             onSynced: ({ state }) => {
@@ -236,7 +236,7 @@ export function useCollaboration(projectId: string, nodeId: string | null) {
     const flush = useCallback(async () => {
         const provider = providerRef.current;
         if (!provider || !hasSyncedOnceRef.current) {
-            throw new Error('Tài liệu realtime chưa sẵn sàng để đồng bộ.');
+            throw new Error('The realtime document is not ready to sync.');
         }
 
         await waitForProviderAck(provider);

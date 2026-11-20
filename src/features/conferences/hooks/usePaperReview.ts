@@ -36,7 +36,7 @@ export function usePaperReview(paperId: string) {
                     : latestVersion(detail.paper)?.id ?? null
             );
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Không tải được bài.'));
+            setError(conferenceErrorMessage(loadError, 'Could not load the paper.'));
         } finally {
             setLoading(false);
         }
@@ -60,7 +60,7 @@ export function usePaperReview(paperId: string) {
             .catch((pdfLoadError) => {
                 if (!active) return;
                 setPdf(null);
-                setPdfError(conferenceErrorMessage(pdfLoadError, 'Không tải được file PDF.'));
+                setPdfError(conferenceErrorMessage(pdfLoadError, 'Could not load the PDF.'));
             });
 
         return () => {
@@ -107,7 +107,7 @@ export function usePaperReview(paperId: string) {
     };
 
     const review = async (decision: ReviewDecision, note: string) => {
-        if (!versionId) throw new Error('Hãy chọn phiên bản PDF để review.');
+        if (!versionId) throw new Error('Choose a PDF version to review.');
         try { setPaper(await conferenceService.review(paperId, decision, note, versionId)); }
         catch (failure) {
             if (failure && typeof failure === 'object' && 'code' in failure && failure.code === 'PAPER_VERSION_STALE') await load();
@@ -125,7 +125,7 @@ export function usePaperReview(paperId: string) {
 
     const markSubmitted = async () => {
         const version = paper && approvedVersion(paper);
-        if (!version) throw new Error('Bài chưa có PDF FINAL được tất cả giảng viên duyệt.');
+        if (!version) throw new Error('No PDF has been approved by every lecturer yet, so there is no FINAL version.');
         setPaper(await conferenceService.completePaper(paperId, version.id));
     };
 

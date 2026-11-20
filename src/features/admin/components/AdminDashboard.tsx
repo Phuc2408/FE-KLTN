@@ -16,6 +16,8 @@ import {
     X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { paginate, Pagination } from "@/components/ui/Pagination";
+import { Select, type SelectOption } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { formatRelativeTime, getInitials } from "@/lib/format";
 import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
@@ -30,16 +32,38 @@ import type {
 
 type View = "accounts" | "audit";
 
+/** Ten rows keep the table within one screen next to the statistics. */
+export const ACCOUNTS_PER_PAGE = 10;
+
+const STATUS_FILTERS: SelectOption<AccountStatus | "all">[] = [
+    { value: "all", label: "All statuses" },
+    { value: "active", label: "Active" },
+    { value: "banned", label: "Banned" },
+];
+
+const ROLE_FILTERS: SelectOption<AccountRole | "all">[] = [
+    { value: "all", label: "All roles" },
+    { value: "user", label: ACCOUNT_ROLE_LABELS.user },
+    { value: "admin", label: ACCOUNT_ROLE_LABELS.admin },
+];
+
+const BAN_DURATIONS: SelectOption<string>[] = [
+    { value: "1", label: "1 day" },
+    { value: "7", label: "7 days" },
+    { value: "30", label: "30 days" },
+    { value: "permanent", label: "Indefinitely" },
+];
+
 const messageFromError = (error: unknown) =>
     typeof error === "object" && error !== null && "message" in error
         ? String((error as { message: unknown }).message)
-        : "Không thực hiện được thao tác.";
+        : "The action could not be completed.";
 
 const auditLabel: Record<AdminAuditLog["action"], string> = {
-    "account.banned": "Ban tài khoản",
-    "account.unbanned": "Mở khóa tài khoản",
-    "password_reset.requested": "Gửi reset mật khẩu",
-    "sessions.revoked": "Thu hồi phiên đăng nhập",
+    "account.banned": "Banned the account",
+    "account.unbanned": "Unbanned the account",
+    "password_reset.requested": "Sent a password reset",
+    "sessions.revoked": "Revoked the sign-in sessions",
 };
 
 export function AdminDashboard() {
@@ -55,6 +79,7 @@ export function AdminDashboard() {
     const [query, setQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<AccountStatus | "all">("all");
     const [roleFilter, setRoleFilter] = useState<AccountRole | "all">("all");
+    const [page, setPage] = useState(1);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -87,6 +112,14 @@ export function AdminDashboard() {
         });
     }, [query, roleFilter, statusFilter, users]);
 
+    // A new search or filter starts again from the first page.
+    const { currentPage, pageCount, pageItems } = paginate(filteredUsers, page, ACCOUNTS_PER_PAGE);
+    const firstShown = filteredUsers.length ? (currentPage - 1) * ACCOUNTS_PER_PAGE + 1 : 0;
+    const lastShown = (currentPage - 1) * ACCOUNTS_PER_PAGE + pageItems.length;
+    const changeQuery = (value: string) => { setQuery(value); setPage(1); };
+    const changeStatus = (value: AccountStatus | "all") => { setStatusFilter(value); setPage(1); };
+    const changeRole = (value: AccountRole | "all") => { setRoleFilter(value); setPage(1); };
+
     const refreshAfterMutation = async () => {
         const [statsResponse, usersResponse, auditResponse] = await Promise.all([
             adminService.getStats(),
@@ -99,14 +132,14 @@ export function AdminDashboard() {
     };
 
     const unban = async (user: AdminUser) => {
-        if (!window.confirm(`Mở khóa tài khoản ${user.email}?`)) return;
+        if (!window.confirm(`Unban ${user.email}?`)) return;
         setBusyId(user.id);
         setError(null);
         setNotice(null);
         try {
             await adminService.setAccountStatus(user.id, "active");
             await refreshAfterMutation();
-            setNotice(`Đã mở khóa tài khoản ${user.email}.`);
+            setNotice(`Unbanned ${user.email}.`);
         } catch (actionError) {
             setError(messageFromError(actionError));
         } finally {
@@ -115,14 +148,14 @@ export function AdminDashboard() {
     };
 
     const resetPassword = async (user: AdminUser) => {
-        if (!window.confirm(`Gửi link reset mật khẩu đến ${user.email}?`)) return;
+        if (!window.confirm(`Send a password reset link to ${user.email}?`)) return;
         setBusyId(user.id);
         setError(null);
         setNotice(null);
         try {
             const response = await adminService.requestPasswordReset(user.id);
             await refreshAfterMutation();
-            setNotice(`Đã gửi link reset đến ${response.sentTo}; link hiệu lực 30 phút.`);
+            setNotice(`Sent a reset link to ${response.sentTo}; it is valid for 30 minutes.`);
         } catch (actionError) {
             setError(messageFromError(actionError));
         } finally {
@@ -131,14 +164,14 @@ export function AdminDashboard() {
     };
 
     const revokeSessions = async (user: AdminUser) => {
-        if (!window.confirm(`Đăng xuất ${user.email} khỏi tất cả thiết bị?`)) return;
+        if (!window.confirm(`Sign ${user.email} out on every device?`)) return;
         setBusyId(user.id);
         setError(null);
         setNotice(null);
         try {
             await adminService.revokeSessions(user.id);
             await refreshAfterMutation();
-            setNotice(`Đã thu hồi tất cả phiên đăng nhập của ${user.email}.`);
+            setNotice(`Revoked every sign-in session of ${user.email}.`);
         } catch (actionError) {
             setError(messageFromError(actionError));
         } finally {
@@ -156,7 +189,7 @@ export function AdminDashboard() {
             const email = banTarget.email;
             setBanTarget(null);
             await refreshAfterMutation();
-            setNotice(`Đã khóa tài khoản ${email}.`);
+            setNotice(`Banned ${email}.`);
         } catch (actionError) {
             setError(messageFromError(actionError));
             throw actionError;
@@ -165,13 +198,25 @@ export function AdminDashboard() {
         }
     };
 
+    const actionsFor = (user: AdminUser) => (
+        <>
+            {user.status === "active" ? (
+                <ActionButton disabled={user.role === "admin" || busyId === user.id} icon={Ban} label={`Ban ${user.email}`} tone="danger" onClick={() => setBanTarget(user)} />
+            ) : (
+                <ActionButton disabled={busyId === user.id} icon={RotateCcw} label={`Unban ${user.email}`} onClick={() => void unban(user)} />
+            )}
+            <ActionButton disabled={busyId === user.id} icon={KeyRound} label={`Send a password reset to ${user.email}`} onClick={() => void resetPassword(user)} />
+            <ActionButton disabled={busyId === user.id} icon={LogOut} label={`Revoke the sessions of ${user.email}`} onClick={() => void revokeSessions(user)} />
+            {busyId === user.id && <Loader2 className="ml-1 size-4 animate-spin text-brand" aria-hidden />}
+        </>
+    );
+
     return (
         <>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Admin console</p>
-                    <h1 className="mt-1 text-2xl font-bold text-ink">Quản lý tài khoản</h1>
-                    <p className="mt-1 text-sm text-ink-muted">Kiểm soát truy cập và các thao tác bảo mật của người dùng.</p>
+                    <h1 className="text-2xl font-bold text-ink">Account management</h1>
+                    <p className="mt-1 text-sm text-ink-muted">Control access and the security actions on user accounts.</p>
                 </div>
                 <div className="inline-flex w-fit rounded-lg border border-line bg-surface p-1">
                     <ViewButton active={view === "accounts"} icon={Users} onClick={() => setView("accounts")}>Accounts</ViewButton>
@@ -182,92 +227,75 @@ export function AdminDashboard() {
             {error && (
                 <div role="alert" className="mt-5 flex items-start justify-between gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">
                     <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} aria-label="Đóng thông báo lỗi"><X className="size-4" /></button>
+                    <button type="button" onClick={() => setError(null)} aria-label="Dismiss the error"><X className="size-4" /></button>
                 </div>
             )}
             {notice && (
                 <div role="status" className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm font-medium text-brand-soft-ink">
                     <span className="flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden />{notice}</span>
-                    <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo"><X className="size-4" /></button>
+                    <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X className="size-4" /></button>
                 </div>
             )}
 
             {view === "accounts" ? (
                 <>
                     <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Account statistics">
-                        <StatCard label="Tổng tài khoản" value={stats?.totalUsers} icon={Users} />
-                        <StatCard label="Đang hoạt động" value={stats?.activeUsers} icon={UserCheck} tone="success" />
-                        <StatCard label="Đã bị khóa" value={stats?.bannedUsers} icon={Ban} tone="danger" />
-                        <StatCard label="Quản trị viên" value={stats?.administrators} icon={ShieldCheck} />
+                        <StatCard label="Total accounts" value={stats?.totalUsers} icon={Users} />
+                        <StatCard label="Active" value={stats?.activeUsers} icon={UserCheck} tone="success" />
+                        <StatCard label="Banned" value={stats?.bannedUsers} icon={Ban} tone="danger" />
+                        <StatCard label="Administrators" value={stats?.administrators} icon={ShieldCheck} />
                     </section>
 
-                    <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
+                    <section className="mt-6 rounded-xl border border-line-strong bg-surface shadow-sm">
                         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center">
                             <label className="relative min-w-0 flex-1">
-                                <span className="sr-only">Tìm tài khoản</span>
+                                <span className="sr-only">Search accounts</span>
                                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
-                                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên hoặc email…" className="h-10 w-full rounded border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" />
+                                <input type="search" value={query} onChange={(event) => changeQuery(event.target.value)} placeholder="Search by name or email…" className="h-10 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none transition-colors hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand-line" />
                             </label>
-                            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as AccountStatus | "all")} aria-label="Lọc trạng thái" className="h-10 w-full rounded border border-line-strong bg-surface px-3 text-sm outline-none focus:border-brand sm:w-auto">
-                                <option value="all">Mọi trạng thái</option>
-                                <option value="active">Đang hoạt động</option>
-                                <option value="banned">Đã bị khóa</option>
-                            </select>
-                            <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as AccountRole | "all")} aria-label="Lọc role" className="h-10 w-full rounded border border-line-strong bg-surface px-3 text-sm outline-none focus:border-brand sm:w-auto">
-                                <option value="all">Mọi role</option>
-                                <option value="user">{ACCOUNT_ROLE_LABELS.user}</option>
-                                <option value="admin">{ACCOUNT_ROLE_LABELS.admin}</option>
-                            </select>
+                            <Select value={statusFilter} onChange={changeStatus} options={STATUS_FILTERS} label="Filter by status" className="w-full sm:w-44" />
+                            <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS} label="Filter by role" className="w-full sm:w-40" />
                         </div>
 
                         <div className="scrollbar-slim hidden overflow-x-auto md:block">
-                            <table className="w-full min-w-[900px] text-left">
-                                <thead className="border-b border-line bg-canvas-accent text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                                    <tr>
-                                        <th className="px-5 py-3.5">Tài khoản</th>
-                                        <th className="px-5 py-3.5">Role</th>
-                                        <th className="px-5 py-3.5">Trạng thái</th>
-                                        <th className="px-5 py-3.5">Đăng nhập gần nhất</th>
-                                        <th className="px-5 py-3.5 text-right"><span className="sr-only">Hành động</span></th>
+                            <table className="w-full min-w-[860px] text-left">
+                                <thead className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-wider text-chrome-ink">
+                                    <tr className="whitespace-nowrap">
+                                        <th scope="col" className="px-5 py-3.5">Account</th>
+                                        <th scope="col" className="w-32 px-5 py-3.5 text-center">Role</th>
+                                        <th scope="col" className="w-40 px-5 py-3.5 text-center">Status</th>
+                                        <th scope="col" className="w-44 px-5 py-3.5 text-center">Last sign-in</th>
+                                        <th scope="col" className="w-36 px-5 py-3.5 text-right"><span className="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line">
                                     {loading ? (
                                         Array.from({ length: 4 }).map((_, index) => <UserSkeleton key={index} />)
-                                    ) : filteredUsers.length > 0 ? (
-                                        filteredUsers.map((user) => (
-                                            <tr key={user.id} className="transition-colors hover:bg-canvas-accent">
+                                    ) : pageItems.length > 0 ? (
+                                        pageItems.map((user) => (
+                                            <tr key={user.id} className="transition-colors hover:bg-row-highlight">
                                                 <td className="px-5 py-4">
                                                     <div className="flex items-center gap-3">
-                                                        <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-soft-ink">{getInitials(user.firstName, user.lastName)}</span>
+                                                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-soft-ink">{getInitials(user.firstName, user.lastName)}</span>
                                                         <div className="min-w-0">
-                                                            <p className="font-semibold text-ink">{user.firstName} {user.lastName}</p>
-                                                            <p className="text-xs text-ink-muted">{user.email}</p>
+                                                            <p className="truncate font-semibold text-ink">{user.firstName} {user.lastName}</p>
+                                                            <p className="truncate text-xs text-ink-muted">{user.email}</p>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-4"><RoleBadge role={user.role} /></td>
-                                                <td className="px-5 py-4">
+                                                <td className="px-5 py-4 text-center"><RoleBadge role={user.role} /></td>
+                                                <td className="px-5 py-4 text-center">
                                                     <StatusBadge user={user} />
-                                                    {user.banReason && <p className="mt-1 max-w-52 truncate text-[11px] text-ink-subtle" title={user.banReason}>{user.banReason}</p>}
+                                                    {user.banReason && <p className="mx-auto mt-1 max-w-40 truncate text-[11px] text-ink-subtle" title={user.banReason}>{user.banReason}</p>}
                                                 </td>
-                                                <td className="px-5 py-4 text-sm text-ink-muted">{formatRelativeTime(user.lastLoginAt)}</td>
+                                                <td className="whitespace-nowrap px-5 py-4 text-center text-sm text-ink-muted">{formatRelativeTime(user.lastLoginAt)}</td>
                                                 <td className="px-5 py-4">
-                                                    <div className="flex items-center justify-end gap-1">
-                                                        {user.status === "active" ? (
-                                                            <ActionButton disabled={user.role === "admin" || busyId === user.id} icon={Ban} label={`Ban ${user.email}`} tone="danger" onClick={() => setBanTarget(user)} />
-                                                        ) : (
-                                                            <ActionButton disabled={busyId === user.id} icon={RotateCcw} label={`Mở khóa ${user.email}`} onClick={() => void unban(user)} />
-                                                        )}
-                                                        <ActionButton disabled={busyId === user.id} icon={KeyRound} label={`Gửi reset mật khẩu cho ${user.email}`} onClick={() => void resetPassword(user)} />
-                                                        <ActionButton disabled={busyId === user.id} icon={LogOut} label={`Thu hồi phiên đăng nhập của ${user.email}`} onClick={() => void revokeSessions(user)} />
-                                                        {busyId === user.id && <Loader2 className="ml-1 size-4 animate-spin text-brand" aria-hidden />}
-                                                    </div>
+                                                    <div className="flex items-center justify-end gap-1">{actionsFor(user)}</div>
                                                 </td>
                                             </tr>
                                         ))
                                     ) : (
-                                        <tr><td colSpan={5} className="px-6 py-16 text-center text-sm text-ink-muted">Không có tài khoản phù hợp.</td></tr>
+                                        <tr><td colSpan={5} className="px-6 py-16 text-center text-sm text-ink-muted">No accounts match.</td></tr>
                                     )}
                                 </tbody>
                             </table>
@@ -281,8 +309,8 @@ export function AdminDashboard() {
                                         <span className="mt-3 block h-8 w-full rounded bg-canvas-accent" />
                                     </div>
                                 ))
-                            ) : filteredUsers.length > 0 ? (
-                                filteredUsers.map((user) => (
+                            ) : pageItems.length > 0 ? (
+                                pageItems.map((user) => (
                                     <article key={user.id} className="p-4">
                                         <div className="flex items-start gap-3">
                                             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-soft-ink">
@@ -303,23 +331,22 @@ export function AdminDashboard() {
                                             <p className="mt-2 rounded bg-danger-soft px-2.5 py-2 text-xs text-danger-ink">{user.banReason}</p>
                                         )}
 
-                                        <div className="mt-3 flex items-center justify-end gap-1 border-t border-line pt-3">
-                                            {user.status === "active" ? (
-                                                <ActionButton disabled={user.role === "admin" || busyId === user.id} icon={Ban} label={`Ban ${user.email}`} tone="danger" onClick={() => setBanTarget(user)} />
-                                            ) : (
-                                                <ActionButton disabled={busyId === user.id} icon={RotateCcw} label={`Mở khóa ${user.email}`} onClick={() => void unban(user)} />
-                                            )}
-                                            <ActionButton disabled={busyId === user.id} icon={KeyRound} label={`Gửi reset mật khẩu cho ${user.email}`} onClick={() => void resetPassword(user)} />
-                                            <ActionButton disabled={busyId === user.id} icon={LogOut} label={`Thu hồi phiên đăng nhập của ${user.email}`} onClick={() => void revokeSessions(user)} />
-                                            {busyId === user.id && <Loader2 className="ml-1 size-4 animate-spin text-brand" aria-hidden />}
-                                        </div>
+                                        <div className="mt-3 flex items-center justify-end gap-1 border-t border-line pt-3">{actionsFor(user)}</div>
                                     </article>
                                 ))
                             ) : (
-                                <div className="px-6 py-14 text-center text-sm text-ink-muted">Không có tài khoản phù hợp.</div>
+                                <div className="px-6 py-14 text-center text-sm text-ink-muted">No accounts match.</div>
                             )}
                         </div>
-                        {!loading && <p className="border-t border-line px-5 py-3 text-xs text-ink-subtle">Hiển thị {filteredUsers.length} / {users.length} tài khoản</p>}
+
+                        {!loading && filteredUsers.length > 0 && (
+                            <div className="flex flex-col items-center gap-3 border-t border-line px-5 py-3 sm:flex-row sm:justify-between">
+                                <p className="text-xs text-ink-subtle">
+                                    Showing {firstShown}–{lastShown} of {filteredUsers.length}{filteredUsers.length !== users.length && ` (${users.length} in total)`} accounts
+                                </p>
+                                <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
+                            </div>
+                        )}
                     </section>
                 </>
             ) : (
@@ -348,12 +375,12 @@ function ViewButton({ active, icon: Icon, onClick, children }: { active: boolean
 }
 
 function RoleBadge({ role }: { role: AccountRole }) {
-    return <span className={cn("inline-flex rounded px-2 py-1 text-xs font-semibold", role === "admin" ? "bg-brand-soft text-brand-soft-ink" : "bg-canvas-accent text-ink-muted")}>{ACCOUNT_ROLE_LABELS[role]}</span>;
+    return <span className={cn("inline-flex whitespace-nowrap rounded px-2 py-1 text-xs font-semibold", role === "admin" ? "bg-brand-soft text-brand-soft-ink" : "bg-canvas-accent text-ink-muted")}>{ACCOUNT_ROLE_LABELS[role]}</span>;
 }
 
 function StatusBadge({ user }: { user: AdminUser }) {
-    const until = user.bannedUntil ? ` đến ${new Date(user.bannedUntil).toLocaleDateString("vi-VN")}` : "";
-    return <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-semibold", user.status === "active" ? "bg-brand-soft text-brand-soft-ink" : "bg-danger-soft text-danger-ink")}>{user.status === "active" ? "Hoạt động" : `Đã khóa${until}`}</span>;
+    const until = user.bannedUntil ? ` until ${new Date(user.bannedUntil).toLocaleDateString("en-GB")}` : "";
+    return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold", user.status === "active" ? "bg-brand-soft text-brand-soft-ink" : "bg-danger-soft text-danger-ink")}>{user.status === "active" ? "Active" : `Banned${until}`}</span>;
 }
 
 function ActionButton({ icon: Icon, label, onClick, disabled = false, tone = "default" }: { icon: typeof Ban; label: string; onClick: () => void; disabled?: boolean; tone?: "default" | "danger" }) {
@@ -361,11 +388,11 @@ function ActionButton({ icon: Icon, label, onClick, disabled = false, tone = "de
 }
 
 function UserSkeleton() {
-    return <tr className="animate-shimmer"><td className="px-5 py-4"><span className="block h-9 w-52 rounded bg-canvas-accent" /></td><td className="px-5 py-4"><span className="block h-6 w-14 rounded bg-canvas-accent" /></td><td className="px-5 py-4"><span className="block h-6 w-20 rounded bg-canvas-accent" /></td><td className="px-5 py-4"><span className="block h-4 w-24 rounded bg-canvas-accent" /></td><td /></tr>;
+    return <tr className="animate-shimmer"><td className="px-5 py-4"><span className="block h-9 w-52 rounded bg-canvas-accent" /></td><td className="px-5 py-4"><span className="mx-auto block h-6 w-14 rounded bg-canvas-accent" /></td><td className="px-5 py-4"><span className="mx-auto block h-6 w-20 rounded bg-canvas-accent" /></td><td className="px-5 py-4"><span className="mx-auto block h-4 w-24 rounded bg-canvas-accent" /></td><td /></tr>;
 }
 
 function AuditLog({ logs, loading }: { logs: AdminAuditLog[]; loading: boolean }) {
-    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">Nhật ký quản trị</h2><p className="mt-1 text-[13px] text-ink-muted">Các thao tác nhạy cảm được ghi lại để truy vết.</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {auditLabel[log.action]} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">Chưa có thao tác quản trị nào.</div>}</section>;
+    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">Administration log</h2><p className="mt-1 text-[13px] text-ink-muted">Sensitive actions are recorded so they can be traced.</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {auditLabel[log.action]} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">No administration actions yet.</div>}</section>;
 }
 
 function BanDialog({ user, busy, onClose, onSubmit }: { user: AdminUser; busy: boolean; onClose: () => void; onSubmit: (reason: string, bannedUntil?: string) => Promise<void> }) {
@@ -374,11 +401,11 @@ function BanDialog({ user, busy, onClose, onSubmit }: { user: AdminUser; busy: b
     const [localError, setLocalError] = useState<string | null>(null);
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (!reason.trim()) { setLocalError("Hãy nhập lý do khóa tài khoản."); return; }
+        if (!reason.trim()) { setLocalError("Enter a reason for the ban."); return; }
         const days = duration === "permanent" ? 0 : Number(duration);
         const bannedUntil = days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined;
         setLocalError(null);
         try { await onSubmit(reason.trim(), bannedUntil); } catch (error) { setLocalError(messageFromError(error)); }
     };
-    return <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-title" className="w-full max-w-md rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"><div className="flex items-start justify-between"><div><h2 id="ban-title" className="text-lg font-bold text-ink">Khóa tài khoản</h2><p className="mt-1 text-sm text-ink-muted">{user.firstName} {user.lastName} · {user.email}</p></div><button type="button" disabled={busy} onClick={onClose} aria-label="Đóng"><X className="size-5 text-ink-subtle" /></button></div><label className="mt-5 block text-sm font-semibold text-ink">Lý do<textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder="Mô tả lý do khóa tài khoản…" className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" /></label><label className="mt-4 block text-sm font-semibold text-ink">Thời hạn<select value={duration} onChange={(event) => setDuration(event.target.value)} className="mt-1.5 h-10 w-full rounded border border-line-strong bg-surface px-3 text-sm font-normal outline-none focus:border-brand"><option value="1">1 ngày</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="permanent">Vô thời hạn</option></select></label>{localError && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{localError}</p>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Hủy</Button><Button type="submit" variant="danger" loading={busy}><Ban className="size-4" />Khóa tài khoản</Button></div></form></div>;
+    return <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-title" className="w-full max-w-md rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"><div className="flex items-start justify-between"><div><h2 id="ban-title" className="text-lg font-bold text-ink">Ban account</h2><p className="mt-1 text-sm text-ink-muted">{user.firstName} {user.lastName} · {user.email}</p></div><button type="button" disabled={busy} onClick={onClose} aria-label="Close"><X className="size-5 text-ink-subtle" /></button></div><label className="mt-5 block text-sm font-semibold text-ink">Reason<textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder="Describe why the account is banned…" className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" /></label><div className="mt-4"><p className="text-sm font-semibold text-ink">Duration</p><Select value={duration} onChange={setDuration} options={BAN_DURATIONS} label="Ban duration" className="mt-1.5" /></div>{localError && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{localError}</p>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button type="submit" variant="danger" loading={busy}><Ban className="size-4" />Ban account</Button></div></form></div>;
 }

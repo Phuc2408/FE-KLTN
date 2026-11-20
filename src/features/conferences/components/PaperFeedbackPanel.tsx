@@ -76,7 +76,7 @@ export default function PaperFeedbackPanel({
             setRole(result.currentUserRole);
             setError(null);
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Không tải được thông tin duyệt bài.'));
+            setError(conferenceErrorMessage(loadError, 'Could not load the review.'));
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -112,7 +112,7 @@ export default function PaperFeedbackPanel({
         return (
             <div className="grid h-full place-items-center bg-surface" role="status">
                 <Loader2 className="size-6 animate-spin text-brand" aria-hidden />
-                <span className="sr-only">Đang tải</span>
+                <span className="sr-only">Loading</span>
             </div>
         );
     }
@@ -151,7 +151,7 @@ export default function PaperFeedbackPanel({
                         <p className={cn('mt-0.5 flex items-center gap-1 text-[12px]', deadline.overdue ? 'text-danger-ink' : 'text-ink-subtle')}>
                             <CalendarClock className="size-3.5" aria-hidden />
                             {deadline.label}
-                            {deadline.daysLeft !== null && !deadline.overdue && ` · còn ${deadline.daysLeft} ngày`}
+                            {deadline.daysLeft !== null && !deadline.overdue && ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`}
                         </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
@@ -159,8 +159,8 @@ export default function PaperFeedbackPanel({
                         <button
                             type="button"
                             onClick={() => void load()}
-                            aria-label="Tải lại"
-                            title="Tải lại"
+                            aria-label="Reload"
+                            title="Reload"
                             className="grid size-7 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                         >
                             <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
@@ -184,8 +184,8 @@ export default function PaperFeedbackPanel({
                                 <TriangleAlert className="size-3.5" aria-hidden />
                             )}
                             {lastDecision.type === 'approved'
-                                ? `Thầy/cô đã duyệt v${lastDecision.versionNumber}`
-                                : `Thầy/cô yêu cầu sửa v${lastDecision.versionNumber}`}
+                                ? `Your lecturers approved v${lastDecision.versionNumber}`
+                                : `Your lecturers requested changes to v${lastDecision.versionNumber}`}
                             <span className="font-normal opacity-75">· {formatRelativeTime(lastDecision.at)}</span>
                         </p>
                         {lastDecision.note && (
@@ -197,7 +197,7 @@ export default function PaperFeedbackPanel({
                 {role === 'student' && paper.status === 'completed' && (
                     <p className="mt-3 flex items-center gap-1.5 text-[12.5px] font-medium text-brand">
                         <CheckCircle2 className="size-3.5" aria-hidden />
-                        Giảng viên đã xác nhận nộp bản FINAL. Nếu gửi PDF mới, bản mới cần được duyệt lại.
+                        A lecturer confirmed the FINAL version was submitted. A new PDF would need to be approved again.
                     </p>
                 )}
 
@@ -217,7 +217,7 @@ export default function PaperFeedbackPanel({
 
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
                 <p className="text-[12.5px] font-semibold text-ink">
-                    Góp ý {latest ? `cho v${latest.number}` : ''}
+                    Comments {latest ? `on v${latest.number}` : ''}
                 </p>
                 {latest && (
                     <Link
@@ -225,7 +225,7 @@ export default function PaperFeedbackPanel({
                         target="_blank"
                         className="inline-flex items-center gap-1 text-[12px] font-medium text-brand hover:underline"
                     >
-                        Xem trên PDF <ExternalLink className="size-3" aria-hidden />
+                        View on the PDF <ExternalLink className="size-3" aria-hidden />
                     </Link>
                 )}
             </div>
@@ -242,7 +242,7 @@ export default function PaperFeedbackPanel({
                             await conferenceService.deleteComment(paper.id,comment.id);
                             setPaper(current => current && {...current,comments:current.comments.filter(item=>item.id!==comment.id)
                                 .map(item=>item.parentId===comment.id?{...item,parentId:null}:item)});
-                        } catch (failure) { setError(conferenceErrorMessage(failure,'Không xoá được nhận xét.')); }
+                        } catch (failure) { setError(conferenceErrorMessage(failure,'Could not delete the comment.')); }
                     })()}
                     onReply={role === 'student' ? async (comment, text) => {
                         const reply = await conferenceService.addComment(paper.id, {
@@ -254,8 +254,8 @@ export default function PaperFeedbackPanel({
                     currentUserId={user?.id ?? null}
                     emptyText={
                         latest
-                            ? 'Thầy/cô chưa góp ý cho phiên bản này.'
-                            : 'Compile bài rồi bấm “Gửi thầy duyệt” để nhận góp ý.'
+                            ? 'No comments on this version yet.'
+                            : 'Compile the paper, then click “Submit for review” to get comments.'
                     }
                 />
             </div>
@@ -313,7 +313,7 @@ function SubmitVersion({
     const submit = async () => {
         if (!pdfUrl || blocked) return;
         if (paper.status === 'approved' &&
-            !window.confirm('Bài đã được duyệt. Gửi bản mới sẽ huỷ trạng thái duyệt và thầy/cô phải duyệt lại. Tiếp tục?')) {
+            !window.confirm('The paper is approved. Submitting a new version cancels the approval and the lecturers must review it again. Continue?')) {
             return;
         }
 
@@ -330,9 +330,9 @@ function SubmitVersion({
             );
             onSubmitted(updated);
             setNote('');
-            setResult({ type: 'success', text: `Đã gửi v${nextNumber} cho thầy/cô.` });
+            setResult({ type: 'success', text: `Submitted v${nextNumber} for review.` });
         } catch (submitError) {
-            setResult({ type: 'error', text: conferenceErrorMessage(submitError, 'Không gửi được bài.') });
+            setResult({ type: 'error', text: conferenceErrorMessage(submitError, 'Could not submit the paper.') });
         } finally {
             setSubmitting(false);
         }
@@ -344,8 +344,8 @@ function SubmitVersion({
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder={latest ? 'Ghi chú cho thầy/cô: đã sửa những gì…' : 'Lời nhắn cho thầy/cô (không bắt buộc)'}
-                aria-label="Ghi chú khi gửi"
+                placeholder={latest ? 'Note for your lecturers: what changed…' : 'Message for your lecturers (optional)'}
+                aria-label="Submission note"
                 className={cn(textareaClass, 'text-[13px]')}
             />
             <ul className="mt-2 space-y-1">
@@ -374,14 +374,14 @@ function SubmitVersion({
                 disabled={!pdfUrl || isCompiling || blocked}
             >
                 {!submitting && <Send className="size-4" aria-hidden />}
-                Gửi thầy duyệt (v{nextNumber})
+                Submit for review (v{nextNumber})
             </Button>
             <p className="mt-1.5 text-[11.5px] text-ink-subtle">
                 {!pdfUrl
-                    ? 'Chưa có PDF. Bấm Compile trước khi gửi.'
+                    ? 'No PDF yet. Compile before submitting.'
                     : blocked
-                      ? 'Chưa đạt yêu cầu của hội nghị — sửa lại hoặc nhờ thầy/cô điều chỉnh.'
-                      : 'Bản gửi là PDF đang hiển thị — nhớ Compile lại sau khi sửa.'}
+                      ? 'The conference requirements are not met. Revise the paper or ask your lecturers to adjust them.'
+                      : 'The PDF shown is the one submitted. Remember to compile again after editing.'}
             </p>
             {result && <StatusMessage type={result.type} text={result.text} className="mt-2" />}
         </div>
@@ -413,7 +413,7 @@ function AttachPaper({
             })
             .catch((loadError) => {
                 setConferences([]);
-                setError(conferenceErrorMessage(loadError, 'Không tải được danh sách hội nghị.'));
+                setError(conferenceErrorMessage(loadError, 'Could not load the conferences.'));
             });
     }, []);
 
@@ -427,7 +427,7 @@ function AttachPaper({
             await conferenceService.createPaper(conferenceId, { projectId, title: title || projectName });
             onAttached();
         } catch (attachError) {
-            setError(conferenceErrorMessage(attachError, 'Không gắn được bài.'));
+            setError(conferenceErrorMessage(attachError, 'Could not attach the paper.'));
             setSubmitting(false);
         }
     };
@@ -437,20 +437,20 @@ function AttachPaper({
             <span className="grid size-12 place-items-center rounded-xl border border-line bg-canvas-accent text-brand">
                 <GraduationCap className="size-5" aria-hidden />
             </span>
-            <p className="mt-3 text-sm font-semibold text-ink">Project này chưa gắn với hội nghị nào</p>
+            <p className="mt-3 text-sm font-semibold text-ink">This project is not attached to a conference</p>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
-                Gắn vào hội nghị để gửi bài cho thầy/cô duyệt và nhận góp ý ngay trên PDF.
+                Attach it to a conference to submit it for review and get comments right on the PDF.
             </p>
 
             {conferences === null ? (
                 <Loader2 className="mt-5 size-5 animate-spin text-brand" aria-hidden />
             ) : conferences.length === 0 ? (
                 <p className="mt-5 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-ink-muted">
-                    Bạn chưa được Admin thêm vào hội nghị nào. Nhờ Admin tạo hội nghị ở trang{' '}
+                    An administrator has not added you to any conference yet. Ask them to create one on the{' '}
                     <Link href="/conferences" className="font-semibold text-brand hover:underline">
-                        Hội nghị
+                        Conferences
                     </Link>{' '}
-                    và thêm email của bạn.
+                    page and add your email.
                 </p>
             ) : (
                 <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
@@ -468,11 +468,11 @@ function AttachPaper({
                             className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-brand hover:underline"
                         >
                             <Download className="size-3.5" aria-hidden />
-                            Tải template {selected.templateName} để chép vào main.tex
+                            Download the {selected.templateName} template to copy into main.tex
                         </button>
                     )}
                     <label className="flex flex-col gap-1.5">
-                        <span className="text-sm font-semibold text-ink-muted">Hội nghị</span>
+                        <span className="text-sm font-semibold text-ink-muted">Conference</span>
                         <select
                             value={conferenceId}
                             onChange={(event) => setConferenceId(event.target.value)}
@@ -486,16 +486,16 @@ function AttachPaper({
                         </select>
                     </label>
                     <Input
-                        label="Tên bài"
+                        label="Paper title"
                         value={title}
                         onChange={(event) => setTitle(event.target.value)}
                         placeholder={projectName}
                         className="h-10"
                     />
-                    <p className="text-xs text-ink-muted">Bài thuộc nhóm của bạn trong hội nghị. Mỗi hội nghị dùng project riêng; muốn gửi hội nghị khác, hãy tạo bản sao rồi tự chép nội dung cần dùng.</p>
+                    <p className="text-xs text-ink-muted">The paper belongs to your group in the conference. Each conference uses its own project; to submit to another conference, make a copy and bring over what you need.</p>
                     {error && <p className="text-xs font-medium text-danger-ink">{error}</p>}
                     <Button type="submit" loading={submitting} disabled={!conferenceId}>
-                        Gắn vào hội nghị
+                        Attach to conference
                     </Button>
                 </form>
             )}

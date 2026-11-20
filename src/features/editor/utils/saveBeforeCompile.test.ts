@@ -27,7 +27,7 @@ describe('saving the source before a document scan', () => {
 
     it('stops if a save cannot be confirmed', async () => {
         vi.mocked(editorService.getFileContent).mockResolvedValue(file);
-        await expect(saveBeforeCompile('project', file, 'new')).rejects.toThrow('Chưa xác nhận');
+        await expect(saveBeforeCompile('project', file, 'new')).rejects.toThrow('Could not confirm');
         expect(editorService.getFileContent).toHaveBeenCalledTimes(5);
     });
 

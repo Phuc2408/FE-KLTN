@@ -17,7 +17,7 @@ export function getAuthConfiguration(): Promise<AuthConfiguration> {
     ).then(response => {
         const value = response.data;
         if (!['local', 'ftisu'].includes(value.provider) || !value.local_client_id) {
-            throw new Error('Cấu hình đăng nhập chưa hợp lệ.');
+            throw new Error('The sign-in configuration is invalid.');
         }
         return value;
     }).catch(error => { configuration = undefined; throw error; });

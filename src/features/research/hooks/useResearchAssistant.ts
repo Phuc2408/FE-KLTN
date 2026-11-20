@@ -20,7 +20,7 @@ const errorMessage = (error: unknown) => {
     if (error instanceof Error && error.message) {
         return error.message;
     }
-    return 'Không thể hoàn tất phân tích mô phỏng.';
+    return 'Could not complete the simulated analysis.';
 };
 
 export function useResearchAssistant(getSource: () => string) {
@@ -32,7 +32,7 @@ export function useResearchAssistant(getSource: () => string) {
     const readSource = useCallback(() => {
         const source = getSource();
         if (!source.trim()) {
-            throw new Error('File hiện tại chưa có nội dung để phân tích.');
+            throw new Error('The current file has no content to analyse.');
         }
         return source;
     }, [getSource]);

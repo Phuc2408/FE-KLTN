@@ -65,7 +65,7 @@ describe('review comment cards', () => {
     it('shows the selected quote, keeps replies in their card and opens the PDF position', async () => {
         await render();
         expect(container.querySelector('blockquote')?.textContent).toBe('Selected paragraph');
-        expect(container.textContent).toContain('1 phản hồi');
+        expect(container.textContent).toContain('1 reply');
         expect(container.textContent).not.toContain('Student response');
         await act(async () => container.querySelector('blockquote')!.closest('button')!.click());
         expect(onSelect).toHaveBeenCalledWith('root');
@@ -95,7 +95,7 @@ describe('review comment cards', () => {
     });
     it('only offers deletion for the current authors own messages', async () => {
         await render('root');
-        const buttons = container.querySelectorAll<HTMLButtonElement>('button[aria-label="Xoá góp ý"]');
+        const buttons = container.querySelectorAll<HTMLButtonElement>('button[aria-label="Delete comment"]');
         expect(buttons).toHaveLength(1);
         await act(async () => buttons[0].click());
         expect(onDelete).toHaveBeenCalledWith(reply);

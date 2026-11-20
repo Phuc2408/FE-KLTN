@@ -20,7 +20,7 @@ import ResearchOverview from './ResearchOverview';
 import ReviewPanel from './ReviewPanel';
 
 const navigation: Array<{ id: ResearchModule; label: string; icon: typeof LayoutDashboard }> = [
-    { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'review', label: 'Review', icon: ClipboardCheck },
     { id: 'ai', label: 'AI', icon: Sparkles },
     { id: 'guideline', label: 'Guideline', icon: FileCheck2 },
@@ -181,7 +181,7 @@ export default function ResearchAssistantPanel({
     return (
         <div className="flex h-full flex-col overflow-hidden bg-surface">
             <nav
-                aria-label="Các module Research Assistant"
+                aria-label="Research Assistant modules"
                 className="scrollbar-slim flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2"
             >
                 {navigation.map((item) => {
@@ -210,7 +210,7 @@ export default function ResearchAssistantPanel({
             {assistant.isStale && activeModule !== 'overview' && (
                 <div className="flex shrink-0 items-center gap-1.5 border-b border-warn-line bg-warn-soft px-3 py-1.5 text-[10.5px] text-warn-ink">
                     <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-                    Source đã đổi; kết quả hiện tại có thể đã cũ.
+                    The source changed; these results may be out of date.
                 </div>
             )}
 

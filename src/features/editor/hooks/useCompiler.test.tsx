@@ -45,7 +45,7 @@ describe('compile job monitoring', () => {
         await act(async () => vi.advanceTimersByTimeAsync(46000));
         expect(latest.isCompiling).toBe(true);
         expect(latest.status).toBe('compiling');
-        expect(latest.rawLog).not.toContain('45 giây');
+        expect(latest.rawLog).not.toContain('45 seconds');
         await act(async () => vi.advanceTimersByTimeAsync(25000));
         expect(latest.status).toBe('success');
         expect(latest.pdfUrl).toBe('blob:pdf');
