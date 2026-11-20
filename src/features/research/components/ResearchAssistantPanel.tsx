@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     BookCheck,
     ClipboardCheck,
@@ -10,8 +10,10 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useAcademicMarksStore } from '@/stores/useAcademicMarksStore';
 import AiDetectorPanel from '@/features/ai/components/AiDetectorPanel';
 import { AiDetectionResult } from '@/features/ai/types/ai.type';
+import { useAcademicReview } from '../hooks/useAcademicReview';
 import { useResearchAssistant } from '../hooks/useResearchAssistant';
 import { GuidelineInput, ResearchModule } from '../types/research.type';
 import GuidelinePanel from './GuidelinePanel';
@@ -80,6 +82,12 @@ export default function ResearchAssistantPanel({
     const [guidelineInput, setGuidelineInput] = useState<GuidelineInput | null>(null);
     const [isRunningAll, setIsRunningAll] = useState(false);
     const assistant = useResearchAssistant(getSource);
+    const academic = useAcademicReview(getSource, onApplyReplacement);
+    const runAcademic = academic.run;
+
+    useEffect(() => useAcademicMarksStore.subscribe((state, previous) => {
+        if (state.picked && state.picked !== previous.picked) setActiveModule('review');
+    }), []);
 
     const handleRunAll = useCallback(async () => {
         if (isRunningAll) {
@@ -90,6 +98,7 @@ export default function ResearchAssistantPanel({
         try {
             const tasks: Array<Promise<unknown>> = [
                 ignoreFailure(assistant.runReview()),
+                ignoreFailure(runAcademic()),
                 ignoreFailure(assistant.runReferences()),
                 ignoreFailure(Promise.resolve(onScanWholeDocument())),
             ];
@@ -102,7 +111,7 @@ export default function ResearchAssistantPanel({
         } finally {
             setIsRunningAll(false);
         }
-    }, [assistant, guidelineInput, isRunningAll, onScanWholeDocument]);
+    }, [assistant, guidelineInput, isRunningAll, onScanWholeDocument, runAcademic]);
 
     const run = (action: () => Promise<unknown>) => {
         void ignoreFailure(action());
@@ -114,7 +123,11 @@ export default function ResearchAssistantPanel({
                 return (
                     <ReviewPanel
                         state={assistant.review}
-                        onRun={() => run(assistant.runReview)}
+                        academic={academic}
+                        onRun={() => {
+                            run(assistant.runReview);
+                            if (academic.state.status !== 'running') run(academic.run);
+                        }}
                         onJumpToLine={onJumpToLine}
                         onApplyReplacement={onApplyReplacement}
                     />

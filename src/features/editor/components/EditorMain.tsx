@@ -15,6 +15,7 @@ import { projectService } from '@/features/projects/services/project.service';
 import { ShareProjectDialog } from '@/features/sharing';
 import { useCollaboration } from '@/features/collaboration';
 import { useAiDetector } from '@/features/ai/hooks/useAiDetector';
+import { useAcademicMarksStore } from '@/stores/useAcademicMarksStore';
 import { useEditorLayout } from '../hooks/useEditor';
 import { useCompiler } from '../hooks/useCompiler';
 import { DELETE_UNDO_MS, useFileActionUndo } from '../hooks/useFileActionUndo';
@@ -141,6 +142,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const [uploadedAssetPreviewMap, setUploadedAssetPreviewMap] = useState<Record<string, string>>({});
     const [gotoLine, setGotoLine] = useState<{ line: number; nonce: number } | null>(null);
     const [previewTab, setPreviewTab] = useState<PreviewTab>('pdf');
+
+    // A click on a sentence the academic reviewer highlighted opens the assistant, where its suggestion is.
+    useEffect(() => useAcademicMarksStore.subscribe((state, previous) => {
+        if (state.picked && state.picked !== previous.picked) setPreviewTab('assistant');
+    }), []);
     const [selectedText, setSelectedText] = useState('');
     const [isShareOpen, setIsShareOpen] = useState(false);
     const [aiScope, setAiScope] = useState<'file' | 'project'>('file');
