@@ -19,10 +19,10 @@ describe("useConfirmDialog", () => {
                     "data-testid": "open",
                     onClick: () =>
                         void confirm({
-                            title: "Xoá hội nghị?",
+                            title: "Delete conference?",
                             subject: "RIVF 2026",
-                            description: "Không hoàn tác được.",
-                            confirmLabel: "Xoá hội nghị",
+                            description: "This cannot be undone.",
+                            confirmLabel: "Delete conference",
                         }).then((answer) => answers.push(answer)),
                 },
                 "open"
@@ -68,9 +68,9 @@ describe("useConfirmDialog", () => {
     it("shows the title, the subject and the description", async () => {
         await openDialog();
 
-        expect(dialog()?.textContent).toContain("Xoá hội nghị?");
+        expect(dialog()?.textContent).toContain("Delete conference?");
         expect(dialog()?.textContent).toContain("RIVF 2026");
-        expect(dialog()?.textContent).toContain("Không hoàn tác được.");
+        expect(dialog()?.textContent).toContain("This cannot be undone.");
     });
 
     it("renders outside the opener, so nothing around it can clip or cover it", async () => {
@@ -83,7 +83,7 @@ describe("useConfirmDialog", () => {
     it("answers yes from the confirm button, and closes", async () => {
         await openDialog();
 
-        await click(button("Xoá hội nghị"));
+        await click(button("Delete conference"));
 
         expect(answers).toEqual([true]);
         expect(dialog()).toBeNull();
@@ -92,7 +92,7 @@ describe("useConfirmDialog", () => {
     it("answers no from the cancel button, and closes", async () => {
         await openDialog();
 
-        await click(button("Huỷ"));
+        await click(button("Cancel"));
 
         expect(answers).toEqual([false]);
         expect(dialog()).toBeNull();
@@ -124,20 +124,20 @@ describe("useConfirmDialog", () => {
         expect(answers).toEqual([false]);
     });
 
-    it("starts on Huỷ, so a stray Enter cannot delete anything", async () => {
+    it("starts on Cancel, so a stray Enter cannot delete anything", async () => {
         await openDialog();
 
-        expect(document.activeElement).toBe(button("Huỷ"));
+        expect(document.activeElement).toBe(button("Cancel"));
     });
 
     it("keeps Tab inside the dialog", async () => {
         await openDialog();
 
         await press("Tab");
-        expect(document.activeElement).toBe(button("Xoá hội nghị"));
+        expect(document.activeElement).toBe(button("Delete conference"));
 
         await press("Tab");
-        expect(document.activeElement).toBe(button("Huỷ"));
+        expect(document.activeElement).toBe(button("Cancel"));
     });
 
     it("returns focus to what opened it, and unlocks the page", async () => {

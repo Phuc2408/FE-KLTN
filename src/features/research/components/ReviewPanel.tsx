@@ -17,9 +17,9 @@ import {
 } from './ResearchPanelUi';
 
 const decisionMeta = {
-    ready: { label: 'Sẵn sàng', className: 'bg-brand-soft text-brand-soft-ink' },
-    'minor-revision': { label: 'Sửa nhẹ', className: 'bg-warn-soft text-warn-ink' },
-    'major-revision': { label: 'Sửa lớn', className: 'bg-danger-soft text-danger-ink' },
+    ready: { label: 'Ready', className: 'bg-brand-soft text-brand-soft-ink' },
+    'minor-revision': { label: 'Minor revision', className: 'bg-warn-soft text-warn-ink' },
+    'major-revision': { label: 'Major revision', className: 'bg-danger-soft text-danger-ink' },
 };
 
 const reviewerTabs: Array<{ role: ReviewerRole; label: string }> = [
@@ -31,11 +31,11 @@ const reviewerTabs: Array<{ role: ReviewerRole; label: string }> = [
 /** The Academic tab's status line: the live reviewer has no score, only what it found. */
 function academicStatus(academic: AcademicReview): string {
     const { state } = academic;
-    if (state.status === 'running') return 'Đang đọc…';
-    if (state.status === 'error') return 'Lỗi';
-    if (state.status === 'idle') return 'Chưa chạy';
+    if (state.status === 'running') return 'Reading…';
+    if (state.status === 'error') return 'Error';
+    if (state.status === 'idle') return 'Not run';
     const open = state.items.filter((item) => item.state === 'open').length;
-    return open ? `${open} câu cần xem` : 'Đã xong';
+    return open ? `${open} to review` : 'Done';
 }
 
 export default function ReviewPanel({
@@ -66,7 +66,7 @@ export default function ReviewPanel({
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
                 title="Paper Review"
-                description="Ba reviewer độc lập đánh giá ngôn ngữ, văn phong và cấu trúc."
+                description="Three independent reviewers assess language, style and structure."
                 action={
                     <RunButton status={isRunning ? 'running' : state.status} onClick={onRun} icon={WandSparkles}>
                         Review paper
@@ -121,13 +121,13 @@ export default function ReviewPanel({
                         {!result && state.status !== 'running' && !state.error && (
                             <EmptyPanel
                                 icon={ClipboardCheck}
-                                title="Chưa có review"
-                                description="Chạy review để nhận ba góc nhìn và một kết luận tổng hợp cho file LaTeX đang mở."
+                                title="No review yet"
+                                description="Run the review for three perspectives and an overall verdict on the open LaTeX file."
                             />
                         )}
 
                         {state.status === 'running' && !result && (
-                            <div className="space-y-3 p-4" aria-label="Đang tạo review">
+                            <div className="space-y-3 p-4" aria-label="Creating the review">
                                 {[1, 2].map((item) => (
                                     <div key={item} className="h-24 animate-shimmer rounded-xl border border-line bg-surface" />
                                 ))}
@@ -145,7 +145,7 @@ export default function ReviewPanel({
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="text-sm font-semibold text-ink">Tổng hợp hội đồng</h3>
+                                                <h3 className="text-sm font-semibold text-ink">Panel summary</h3>
                                                 <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', decisionMeta[result.decision].className)}>
                                                     {decisionMeta[result.decision].label}
                                                 </span>
@@ -191,14 +191,14 @@ export default function ReviewPanel({
                                                             {finding.excerpt}
                                                         </span>
                                                         <span className="mt-1 block font-mono text-[10px] text-brand">
-                                                            dòng {finding.line} · nhấn để mở
+                                                            line {finding.line} · click to open
                                                         </span>
                                                     </button>
 
                                                     {finding.suggestion && (
                                                         <div className="mt-2 rounded-lg border border-line bg-canvas-accent p-2.5">
                                                             <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-                                                                Đề xuất
+                                                                Suggestion
                                                             </p>
                                                             <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
                                                                 {finding.suggestion}
@@ -218,7 +218,7 @@ export default function ReviewPanel({
                                                                     ) : (
                                                                         <WandSparkles className="size-3" aria-hidden />
                                                                     )}
-                                                                    {appliedId === finding.id ? 'Đã thay vào bài' : 'Áp dụng đề xuất'}
+                                                                    {appliedId === finding.id ? 'Applied to the paper' : 'Apply the suggestion'}
                                                                 </button>
                                                             )}
                                                         </div>

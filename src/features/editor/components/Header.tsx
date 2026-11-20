@@ -75,7 +75,7 @@ function Header({
     const commitProjectTitle = async () => {
         const nextTitle = projectTitleDraft.trim();
         if (!nextTitle) {
-            setRenameError('Tên project không được để trống.');
+            setRenameError('The project name cannot be empty.');
             projectTitleInputRef.current?.focus();
             return;
         }
@@ -92,7 +92,7 @@ function Header({
             await onRenameProject(nextTitle);
             setIsRenamingProject(false);
         } catch (error) {
-            setRenameError(error instanceof Error ? error.message : 'Không đổi được tên project.');
+            setRenameError(error instanceof Error ? error.message : 'Could not rename the project.');
             projectTitleInputRef.current?.focus();
         } finally {
             setIsSavingProjectTitle(false);
@@ -125,9 +125,9 @@ function Header({
                             ref={projectTitleInputRef}
                             value={projectTitleDraft}
                             disabled={isSavingProjectTitle}
-                            aria-label="Tên project"
+                            aria-label="Project name"
                             aria-invalid={Boolean(renameError)}
-                            title={renameError || 'Enter để lưu · Escape để huỷ'}
+                            title={renameError || 'Enter to save · Escape to cancel'}
                             maxLength={120}
                             onChange={(event) => setProjectTitleDraft(event.target.value)}
                             onBlur={() => void commitProjectTitle()}
@@ -154,7 +154,7 @@ function Header({
                                 setRenameError(null);
                                 setIsRenamingProject(true);
                             }}
-                            title={canRenameProject ? 'Đổi tên project' : undefined}
+                            title={canRenameProject ? 'Rename project' : undefined}
                             className="group/title flex min-w-0 items-center gap-1 text-left text-[13px] font-semibold text-ink disabled:cursor-default"
                         >
                             <span className="truncate">{projectName || 'Untitled project'}</span>
@@ -182,14 +182,14 @@ function Header({
                 {compileStatus === 'success' && (
                     <span className="flex items-center gap-1.5 rounded bg-brand-soft px-2.5 py-1.5 text-[12px] font-medium text-brand-soft-ink">
                         <CheckCircle2 className="size-3.5" aria-hidden />
-                        Đã dựng
+                        Compiled
                     </span>
                 )}
 
                 {compileStatus === 'error' && (
                     <span className="flex items-center gap-1.5 rounded bg-danger-soft px-2.5 py-1.5 text-[12px] font-medium text-danger-ink">
                         <AlertCircle className="size-3.5" aria-hidden />
-                        Lỗi biên dịch
+                        Compile error
                     </span>
                 )}
 
@@ -206,12 +206,12 @@ function Header({
                 {collaborationPeers.length > 0 && (
                     <div
                         className="hidden items-center -space-x-1.5 sm:flex"
-                        aria-label={`${collaborationPeers.length} người đang mở tài liệu`}
+                        aria-label={`${collaborationPeers.length} ${collaborationPeers.length === 1 ? 'person has' : 'people have'} the document open`}
                     >
                         {collaborationPeers.slice(0, 4).map((peer) => (
                             <span
                                 key={peer.clientId}
-                                title={`${peer.name}${peer.isCurrentUser ? ' (bạn)' : ''}`}
+                                title={`${peer.name}${peer.isCurrentUser ? ' (you)' : ''}`}
                                 className="grid size-7 place-items-center rounded-full border-2 border-chrome text-[10px] font-bold text-white"
                                 style={{ backgroundColor: peer.color }}
                             >
@@ -230,11 +230,11 @@ function Header({
                     <button
                         type="button"
                         onClick={onOpenSharing}
-                        title="Chia sẻ và quản lý quyền truy cập"
+                        title="Share and manage access"
                         className="inline-flex h-9 cursor-pointer items-center gap-2 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
                     >
                         <Share2 className="size-4" aria-hidden />
-                        <span className="hidden xl:inline">Chia sẻ</span>
+                        <span className="hidden xl:inline">Share</span>
                     </button>
                 )}
 
@@ -242,7 +242,7 @@ function Header({
                     type="button"
                     onClick={onCompile}
                     disabled={isCompiling || !canCompile}
-                    title={!canCompile ? 'Chờ tài liệu realtime đồng bộ trước khi biên dịch' : undefined}
+                    title={!canCompile ? 'Wait for the realtime document to sync before compiling' : undefined}
                     aria-busy={isCompiling || undefined}
                     className={cn(
                         'inline-flex h-9 min-w-[112px] cursor-pointer items-center justify-center gap-2 rounded px-4 text-[13px] font-semibold text-brand-ink transition-all duration-200',
@@ -308,13 +308,13 @@ function CollaborationStatusBadge({
     const connecting = status === 'connecting' || status === 'connected';
     const failed = status === 'offline' || status === 'unauthorized' || status === 'error';
     const label = {
-        connecting: 'Đang kết nối',
-        connected: 'Đang kết nối',
-        syncing: 'Đang đồng bộ',
-        synced: 'Đã đồng bộ',
-        offline: 'Ngoại tuyến',
-        unauthorized: 'Không có quyền',
-        error: 'Lỗi đồng bộ',
+        connecting: 'Connecting',
+        connected: 'Connecting',
+        syncing: 'Syncing',
+        synced: 'Synced',
+        offline: 'Offline',
+        unauthorized: 'No access',
+        error: 'Sync error',
         disabled: '',
     }[status];
     const Icon = connecting ? Loader2 : failed ? CloudOff : Cloud;

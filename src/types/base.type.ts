@@ -11,6 +11,8 @@ export interface IUser {
     last_name: string;
     email: string;
     role: "user" | "admin";
+    full_name?: string;
+    roles?: Array<'Admin' | 'Staff' | 'Lecturer' | 'Student'>;
     /** Assigned by the profile service; absent profiles have student permissions. */
     academicRole?: "student" | "advisor";
     authProvider?: 'local' | 'ftisu';

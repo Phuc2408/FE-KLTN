@@ -36,7 +36,7 @@ export function usePaperReview(paperId: string) {
                     : latestVersion(detail.paper)?.id ?? null
             );
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Không tải được bài.'));
+            setError(conferenceErrorMessage(loadError, 'Could not load the paper.'));
         } finally {
             setLoading(false);
         }
@@ -60,7 +60,7 @@ export function usePaperReview(paperId: string) {
             .catch((pdfLoadError) => {
                 if (!active) return;
                 setPdf(null);
-                setPdfError(conferenceErrorMessage(pdfLoadError, 'Không tải được file PDF.'));
+                setPdfError(conferenceErrorMessage(pdfLoadError, 'Could not load the PDF.'));
             });
 
         return () => {
@@ -76,10 +76,12 @@ export function usePaperReview(paperId: string) {
             }
         );
 
-    const addComment = async (input: Omit<CreateCommentInput, 'versionId'>) => {
-        if (!versionId) return;
-        const comment = await conferenceService.addComment(paperId, { ...input, versionId });
+    const addComment = async (input: Omit<CreateCommentInput, 'versionId'> & { versionId?: string }) => {
+        const targetVersion = input.versionId ?? versionId;
+        if (!targetVersion) return;
+        const comment = await conferenceService.addComment(paperId, { ...input, versionId: targetVersion });
         setPaper((current) => current && { ...current, comments: [...current.comments, comment] });
+        return comment;
     };
 
     const toggleResolved = async (comment: PaperComment) => {
@@ -96,7 +98,8 @@ export function usePaperReview(paperId: string) {
         try {
             await conferenceService.deleteComment(paperId, comment.id);
             setPaper((current) =>
-                current && { ...current, comments: current.comments.filter((item) => item.id !== comment.id) }
+                current && { ...current, comments: current.comments.filter((item) => item.id !== comment.id)
+                    .map(item => item.parentId === comment.id ? {...item,parentId:null} : item) }
             );
         } catch (deleteError) {
             setError(conferenceErrorMessage(deleteError));
@@ -104,8 +107,26 @@ export function usePaperReview(paperId: string) {
     };
 
     const review = async (decision: ReviewDecision, note: string) => {
-        const updated = await conferenceService.review(paperId, decision, note);
-        setPaper(updated);
+        if (!versionId) throw new Error('Choose a PDF version to review.');
+        try { setPaper(await conferenceService.review(paperId, decision, note, versionId)); }
+        catch (failure) {
+            if (failure && typeof failure === 'object' && 'code' in failure && failure.code === 'PAPER_VERSION_STALE') await load();
+            throw failure;
+        }
+    };
+
+    const reply = async (comment: PaperComment, text: string) => {
+        const result = await conferenceService.addComment(paperId, {
+            versionId: comment.versionId, parentId: comment.parentId ?? comment.id,
+            page: comment.page, x: comment.x, y: comment.y, text, images: [],
+        });
+        setPaper(current => current && { ...current, comments: [...current.comments, result] });
+    };
+
+    const markSubmitted = async () => {
+        const version = paper && approvedVersion(paper);
+        if (!version) throw new Error('No PDF has been approved by every lecturer yet, so there is no FINAL version.');
+        setPaper(await conferenceService.completePaper(paperId, version.id));
     };
 
     const downloadFinal = async () => {
@@ -114,9 +135,6 @@ export function usePaperReview(paperId: string) {
 
         const blob = await conferenceService.getVersionPdf(paperId, version.id);
         saveBlob(blob, finalFileName(conference.name, paper, version.number));
-        if (paper.status === 'approved') {
-            setPaper(await conferenceService.completePaper(paperId));
-        }
     };
 
     return {
@@ -134,6 +152,8 @@ export function usePaperReview(paperId: string) {
         toggleResolved,
         deleteComment,
         review,
+        reply,
+        markSubmitted,
         downloadFinal,
     };
 }

@@ -13,7 +13,7 @@ import type { Conference, ConferenceGroup, Paper } from '../types/conference.typ
 import { conferenceErrorMessage } from '../utils/paper';
 import { Modal, parseEmails } from './Modal';
 
-/** A conference member creates a group, or renames their group. */
+/** Admin creates or renames a student group. */
 export function GroupNameDialog({
     conference,
     group,
@@ -39,37 +39,37 @@ export function GroupNameDialog({
                 ? await conferenceService.renameGroup(conference.id, group.id, name)
                 : await conferenceService.createGroup(conference.id, name));
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Không lưu được nhóm.'));
+            setError(conferenceErrorMessage(saveError, 'Could not save the group.'));
             setSaving(false);
         }
     };
 
     return (
         <Modal
-            title={group ? 'Đổi tên nhóm' : 'Tạo nhóm'}
+            title={group ? 'Rename group' : 'New group'}
             subtitle={conference.name}
             icon={<Users className="size-[18px]" aria-hidden />}
             onClose={onClose}
         >
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <Input
-                    label="Tên nhóm"
+                    label="Group name"
                     required
                     autoFocus
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder="VD: Nhóm 1 – AI Text Detection"
+                    placeholder="E.g. Group 1 – AI Text Detection"
                     maxLength={80}
                 />
                 {!group && (
                     <p className="text-xs text-ink-muted">
-                        Thành viên tạo nhóm sẽ tự vào nhóm. Sau khi tạo, dùng “Thêm thành viên” để mời các bạn khác.
+                        After creating the group, use “Add members” to place students in it.
                     </p>
                 )}
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
-                    <Button type="submit" loading={saving} disabled={!name.trim()}>{group ? 'Lưu' : 'Tạo nhóm'}</Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+                    <Button type="submit" loading={saving} disabled={!name.trim()}>{group ? 'Save' : 'Create group'}</Button>
                 </div>
             </form>
         </Modal>
@@ -97,19 +97,19 @@ export function EditPaperDialog({
         try {
             onSaved(await conferenceService.updatePaper(paper.id, { title }));
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Không lưu được tên bài.'));
+            setError(conferenceErrorMessage(saveError, 'Could not save the paper title.'));
             setSaving(false);
         }
     };
 
     return (
-        <Modal title="Đổi tên bài" subtitle={paper.groupName} icon={<PencilLine className="size-[18px]" aria-hidden />} onClose={onClose}>
+        <Modal title="Rename paper" subtitle={paper.groupName} icon={<PencilLine className="size-[18px]" aria-hidden />} onClose={onClose}>
             <form onSubmit={submit} className="flex flex-col gap-4">
-                <Input label="Tên bài" required autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
+                <Input label="Paper title" required autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
-                    <Button type="submit" loading={saving} disabled={!title.trim()}>Lưu</Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+                    <Button type="submit" loading={saving} disabled={!title.trim()}>Save</Button>
                 </div>
             </form>
         </Modal>
@@ -183,7 +183,7 @@ export function AddGroupMembersDialog({
         try {
             saved = await conferenceService.addGroupMembers(conference.id, group.id, selected);
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Không thêm được thành viên.'));
+            setError(conferenceErrorMessage(saveError, 'Could not add the members.'));
             setSaving(false);
             return;
         }
@@ -209,8 +209,8 @@ export function AddGroupMembersDialog({
         }
 
         const message = [
-            `Đã thêm ${selected.length} thành viên vào ${saved.name}.`,
-            failed.size > 0 ? `Chưa mời được vào ${[...failed].join(', ')} — thử lại trong “Chia sẻ project”.` : '',
+            `Added ${selected.length} ${selected.length === 1 ? 'member' : 'members'} to ${saved.name}.`,
+            failed.size > 0 ? `Could not invite them to ${[...failed].join(', ')}; try again from “Share project”.` : '',
         ].filter(Boolean).join(' ');
 
         if (links.length > 0) {
@@ -226,16 +226,16 @@ export function AddGroupMembersDialog({
             await navigator.clipboard.writeText(link.url);
             setCopied(link.url);
         } catch {
-            setError('Không sao chép được, hãy chọn và copy thủ công.');
+            setError('Could not copy. Select the link and copy it by hand.');
         }
     };
 
     if (result) {
         return (
-            <Modal title="Gửi link mời vào project" subtitle={result.group.name} icon={<Link2 className="size-[18px]" aria-hidden />} onClose={() => onSaved(result.group, result.message)}>
+            <Modal title="Send project invite links" subtitle={result.group.name} icon={<Link2 className="size-[18px]" aria-hidden />} onClose={() => onSaved(result.group, result.message)}>
                 <div className="flex flex-col gap-3">
                     <p className="text-[13px] text-ink-muted">
-                        Hệ thống chưa gửi email, hãy gửi mỗi bạn link của mình. Họ đăng nhập đúng email đó rồi bấm nhận lời mời.
+                        No emails are sent yet, so send each person their own link. They sign in with that email and accept the invitation.
                     </p>
                     <ul className="grid max-h-72 gap-2 overflow-y-auto">
                         {result.links.map((link) => (
@@ -244,9 +244,9 @@ export function AddGroupMembersDialog({
                                     <span className="block truncate text-[13px] text-ink">{link.email}</span>
                                     <span className="block truncate text-xs text-ink-subtle">{link.projectTitle}</span>
                                 </span>
-                                <Button size="sm" variant="secondary" onClick={() => void copy(link)} aria-label={`Sao chép link mời ${link.email} vào ${link.projectTitle}`}>
+                                <Button size="sm" variant="secondary" onClick={() => void copy(link)} aria-label={`Copy the invite link for ${link.email} to ${link.projectTitle}`}>
                                     {copied === link.url ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-                                    {copied === link.url ? 'Đã chép' : 'Sao chép'}
+                                    {copied === link.url ? 'Copied' : 'Copy'}
                                 </Button>
                             </li>
                         ))}
@@ -263,7 +263,7 @@ export function AddGroupMembersDialog({
     const notOwned = groupPapers.length - (ownedPapers?.length ?? 0);
 
     return (
-        <Modal title="Thêm thành viên" subtitle={group.name} icon={<UserRoundPlus className="size-[18px]" aria-hidden />} onClose={onClose}>
+        <Modal title="Add members" subtitle={group.name} icon={<UserRoundPlus className="size-[18px]" aria-hidden />} onClose={onClose}>
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <div>
                     <Input
@@ -274,13 +274,13 @@ export function AddGroupMembersDialog({
                         placeholder="ban1@gm.uit.edu.vn, ban2@gm.uit.edu.vn"
                     />
                     <p className="mt-1.5 text-xs text-ink-muted">
-                        Nhiều email cách nhau bằng dấu phẩy. Người chưa ở trong hội nghị sẽ được thêm vào hội nghị luôn.
+                        Separate several emails with commas. Anyone not yet in the conference is added to it as well.
                     </p>
                 </div>
 
                 {candidates.length > 0 && (
                     <fieldset>
-                        <legend className="text-sm font-semibold text-ink-muted">Hoặc chọn sinh viên đã vào hội nghị, chưa có nhóm</legend>
+                        <legend className="text-sm font-semibold text-ink-muted">Or pick students in the conference who have no group</legend>
                         <div className="mt-2 grid max-h-52 gap-1.5 overflow-y-auto pr-1">
                             {candidates.map((email) => (
                                 <label key={email} className="flex min-w-0 cursor-pointer items-center gap-2 text-[13px] text-ink">
@@ -310,21 +310,21 @@ export function AddGroupMembersDialog({
                             className="mt-0.5 shrink-0 accent-[var(--color-brand)]"
                         />
                         <span>
-                            Mời vào {ownedPapers.length} project của nhóm mà bạn là chủ, với quyền chỉnh sửa
-                            <span className="block text-xs text-ink-muted">Để các bạn mới mở được editor của bài.</span>
+                            Invite them as editors to the group’s {ownedPapers.length} {ownedPapers.length === 1 ? 'project' : 'projects'} that you own
+                            <span className="block text-xs text-ink-muted">So the new members can open the paper in the editor.</span>
                         </span>
                     </label>
                 )}
                 {!isAdvisor && selected.length > 0 && ownedPapers !== null && notOwned > 0 && (
                     <p className="text-xs text-ink-muted">
-                        {notOwned} project khác của nhóm do bạn khác làm chủ: nhờ họ dùng “Chia sẻ project” để mời.
+                        {notOwned} other {notOwned === 1 ? 'project of the group is' : 'projects of the group are'} owned by someone else: ask them to invite through “Share project”.
                     </p>
                 )}
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
-                    <Button type="submit" loading={saving} disabled={selected.length === 0}>Thêm</Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+                    <Button type="submit" loading={saving} disabled={selected.length === 0}>Add</Button>
                 </div>
             </form>
         </Modal>

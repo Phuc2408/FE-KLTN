@@ -43,11 +43,11 @@ interface PaginationProps {
 }
 
 export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) => (
-    <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
         {pageCount > 1 && (
             <ArrowButton
                 icon={ChevronLeft}
-                label="Trang trước"
+                label="Previous page"
                 atEdge={page <= 1}
                 onClick={() => onPageChange(page - 1)}
             />
@@ -59,7 +59,7 @@ export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) =
                     key={item}
                     type="button"
                     onClick={() => onPageChange(item)}
-                    aria-label={`Trang ${item}`}
+                    aria-label={`Page ${item}`}
                     aria-current={item === page ? "page" : undefined}
                     className={cn(CIRCLE, item === page ? "border-brand bg-brand font-semibold text-brand-ink" : IDLE)}
                 >
@@ -75,7 +75,7 @@ export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) =
         {pageCount > 1 && (
             <ArrowButton
                 icon={ChevronRight}
-                label="Trang sau"
+                label="Next page"
                 atEdge={page >= pageCount}
                 onClick={() => onPageChange(page + 1)}
             />

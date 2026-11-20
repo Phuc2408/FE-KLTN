@@ -9,8 +9,8 @@ import { EmptyPanel, ErrorBanner, MockNotice, PanelHeader } from './ResearchPane
 
 const layoutOptions: Array<{ value: FigureDraft['layout']; label: string }> = [
     { value: 'pipeline', label: 'Pipeline' },
-    { value: 'architecture', label: 'Kiến trúc' },
-    { value: 'cycle', label: 'Chu trình' },
+    { value: 'architecture', label: 'Architecture' },
+    { value: 'cycle', label: 'Cycle' },
 ];
 
 const paletteOptions: Array<{ value: FigureDraft['palette']; label: string; swatch: string }> = [
@@ -40,7 +40,7 @@ export default function FigurePanel({
     ) => void;
     onInsert: (file: File) => Promise<void>;
 }) {
-    const [prompt, setPrompt] = useState('Kiến trúc Research Paper Review Assistant từ paper đến báo cáo tổng hợp');
+    const [prompt, setPrompt] = useState('Research Paper Review Assistant architecture, from the paper to the summary report');
     const [layout, setLayout] = useState<FigureDraft['layout']>('architecture');
     const [palette, setPalette] = useState<FigureDraft['palette']>('blue');
     const [svg, setSvg] = useState('');
@@ -92,16 +92,16 @@ export default function FigurePanel({
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
                 title="Technical Figure Assistant"
-                description="Tạo SVG kỹ thuật có thể chỉnh sửa và chèn thẳng vào project LaTeX."
+                description="Creates an editable technical SVG and inserts it straight into the LaTeX project."
             />
             <MockNotice>
-                Mock tạo SVG theo template cục bộ, không gọi image model. File đầu ra vẫn có thể tải, sửa và compile thật.
+                The mock builds the SVG from a local template without calling an image model. The output can still be downloaded, edited and really compiled.
             </MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto p-3">
                 <div className="rounded-xl border border-line bg-surface p-3 shadow-soft">
                     <label className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle" htmlFor="figure-prompt">
-                        Mô tả hình
+                        Figure description
                     </label>
                     <textarea
                         id="figure-prompt"
@@ -109,11 +109,11 @@ export default function FigurePanel({
                         onChange={(event) => setPrompt(event.target.value)}
                         rows={3}
                         className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-canvas px-3 py-2 text-[12px] leading-relaxed text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-[var(--brand-ring)]"
-                        placeholder="Ví dụ: pipeline gồm upload paper, document parser, ba reviewer và báo cáo…"
+                        placeholder="E.g. a pipeline of paper upload, document parser, three reviewers and a report…"
                     />
 
                     <div className="mt-3">
-                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">Bố cục</p>
+                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">Layout</p>
                         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                             {layoutOptions.map((option) => (
                                 <button
@@ -135,7 +135,7 @@ export default function FigurePanel({
 
                     <div className="mt-3 flex items-center justify-between gap-3">
                         <div>
-                            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">Màu</p>
+                            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">Colour</p>
                             <div className="mt-1.5 flex gap-1.5">
                                 {paletteOptions.map((option) => (
                                     <button
@@ -143,7 +143,7 @@ export default function FigurePanel({
                                         type="button"
                                         onClick={() => setPalette(option.value)}
                                         title={option.label}
-                                        aria-label={`Chọn màu ${option.label}`}
+                                        aria-label={`Choose the ${option.label} colour`}
                                         aria-pressed={palette === option.value}
                                         className={cn(
                                             'grid size-7 cursor-pointer place-items-center rounded-full border-2 transition-transform hover:scale-105',
@@ -167,7 +167,7 @@ export default function FigurePanel({
                             ) : (
                                 <WandSparkles className="size-3.5" aria-hidden />
                             )}
-                            {state.status === 'running' ? 'Đang tạo…' : 'Tạo hình'}
+                            {state.status === 'running' ? 'Creating…' : 'Create figure'}
                         </button>
                     </div>
                 </div>
@@ -177,8 +177,8 @@ export default function FigurePanel({
                 {!state.result && state.status !== 'running' && !state.error && (
                     <EmptyPanel
                         icon={Shapes}
-                        title="Chưa có figure draft"
-                        description="Chọn bố cục, màu sắc và tạo một SVG để xem trước, chỉnh source hoặc chèn vào paper."
+                        title="No figure draft yet"
+                        description="Choose a layout and colours, then create an SVG to preview, edit its source or insert into the paper."
                     />
                 )}
 
@@ -193,7 +193,7 @@ export default function FigurePanel({
                                 <button
                                     type="button"
                                     onClick={() => setShowSource((current) => !current)}
-                                    title="Chỉnh source SVG"
+                                    title="Edit the SVG source"
                                     className={cn(
                                         'grid size-8 cursor-pointer place-items-center rounded-lg transition-colors',
                                         showSource ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-muted'
@@ -204,7 +204,7 @@ export default function FigurePanel({
                                 <button
                                     type="button"
                                     onClick={download}
-                                    title="Tải SVG"
+                                    title="Download SVG"
                                     className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted hover:bg-surface-muted"
                                 >
                                     <Download className="size-4" aria-hidden />
@@ -255,7 +255,7 @@ export default function FigurePanel({
                                 ) : (
                                     <ImagePlus className="size-3.5" aria-hidden />
                                 )}
-                                {isInserting ? 'Đang chèn…' : inserted ? 'Đã chèn · chèn lại' : 'Chèn vào paper'}
+                                {isInserting ? 'Inserting…' : inserted ? 'Inserted · insert again' : 'Insert into the paper'}
                             </button>
                             <button
                                 type="button"
@@ -263,7 +263,7 @@ export default function FigurePanel({
                                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[11px] font-medium text-ink hover:bg-surface-muted"
                             >
                                 <Download className="size-3.5" aria-hidden />
-                                Tải
+                                Download
                             </button>
                         </div>
                     </section>

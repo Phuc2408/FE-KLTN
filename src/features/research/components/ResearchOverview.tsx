@@ -52,28 +52,28 @@ export default function ResearchOverview({
         {
             id: 'review' as const,
             title: '3 Paper Reviewers',
-            detail: review.result ? `${review.result.overallScore}/100 · ${review.result.reviewers.reduce((sum, item) => sum + item.findings.length, 0)} nhận xét` : 'Grammar · Academic · Structure',
+            detail: review.result ? `${review.result.overallScore}/100 · ${review.result.reviewers.reduce((sum, item) => sum + item.findings.length, 0)} comments` : 'Grammar · Academic · Structure',
             status: review.status,
             icon: ClipboardCheck,
         },
         {
             id: 'ai' as const,
             title: 'AI-generated Text',
-            detail: aiError || (aiResult ? `${percentage(aiResult.estimation.pihat_clipped)} AI ước lượng · ${aiResult.n_flagged_units}/${aiResult.n_units} đoạn được tô` : 'File hiện tại, đoạn chọn hoặc TXT/PDF'),
+            detail: aiError || (aiResult ? `${percentage(aiResult.estimation.pihat_clipped)} estimated AI · ${aiResult.n_flagged_units}/${aiResult.n_units} units highlighted` : 'Current file, selection or TXT/PDF'),
             status: isAiScanning ? 'running' as const : aiError ? 'error' as const : aiResult ? 'complete' as const : 'idle' as const,
             icon: Sparkles,
         },
         {
             id: 'guideline' as const,
             title: 'Guideline Compliance',
-            detail: guideline.result ? `${guideline.result.complianceScore}% · ${guideline.result.venueName}` : guidelineReady ? 'Đã chọn guideline PDF' : 'Cần chọn guideline PDF',
+            detail: guideline.result ? `${guideline.result.complianceScore}% · ${guideline.result.venueName}` : guidelineReady ? 'Guideline PDF chosen' : 'Choose a guideline PDF',
             status: guideline.status,
             icon: FileCheck2,
         },
         {
             id: 'references' as const,
             title: 'References',
-            detail: references.result ? `${references.result.verified}/${references.result.total} đã xác minh` : 'Citation · DOI · Metadata',
+            detail: references.result ? `${references.result.verified}/${references.result.total} verified` : 'Citation · DOI · Metadata',
             status: references.status,
             icon: BookCheck,
         },
@@ -86,9 +86,9 @@ export default function ResearchOverview({
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">Research Assistant</p>
-                        <h2 className="mt-1 truncate text-base font-semibold text-ink">Phân tích {filename || 'paper hiện tại'}</h2>
+                        <h2 className="mt-1 truncate text-base font-semibold text-ink">Analyse {filename || 'the current paper'}</h2>
                         <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
-                            Phân tích file hiện tại hoặc mở từng module để kiểm tra riêng.
+                            Analyse the current file, or open a module to check one thing at a time.
                         </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand-soft-ink">
@@ -103,23 +103,23 @@ export default function ResearchOverview({
                     className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded bg-brand px-4 text-[12.5px] font-semibold text-brand-ink transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {isRunningAll ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
-                    {isRunningAll ? 'Đang chạy pipeline…' : 'Phân tích toàn bộ paper'}
+                    {isRunningAll ? 'Running the pipeline…' : 'Analyse the whole paper'}
                 </button>
                 {!guidelineReady && (
                     <p className="mt-1.5 text-center text-[10.5px] text-ink-subtle">
-                        Guideline sẽ được bỏ qua cho đến khi bạn chọn một PDF hoặc preset.
+                        The guideline check is skipped until you choose a PDF or a preset.
                     </p>
                 )}
             </div>
 
             <MockNotice>{isMockEnabled()
-                ? 'Chế độ mock: tất cả kết quả được mô phỏng để thử giao diện.'
-                : 'AI gọi detector qua API gateway. Review, Guideline và Reference hiện vẫn là mô phỏng.'}</MockNotice>
+                ? 'Mock mode: every result is simulated to try the interface.'
+                : 'AI calls the detector through the API gateway. Review, Guideline and Reference are still simulated.'}</MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto p-3">
                 {isStale && (
                     <div className="mb-3 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-[11px] text-warn-ink">
-                        Source đã thay đổi sau lần phân tích gần nhất. Hãy chạy lại để cập nhật kết quả.
+                        The source changed after the last analysis. Run it again to update the results.
                     </div>
                 )}
 

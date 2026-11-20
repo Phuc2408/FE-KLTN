@@ -120,7 +120,7 @@ export function useAcademicReview(
         const source = getSource();
         const chunks = chunkProse(extractProse(source));
         if (!chunks.length) {
-            setState({ ...idle, status: 'error', error: 'File hiện tại không có đoạn văn xuôi nào để phân tích.' });
+            setState({ ...idle, status: 'error', error: 'The open file has no prose to analyze.' });
             return;
         }
         markRunRef.current = useAcademicMarksStore.getState().startRun();
@@ -145,7 +145,7 @@ export function useAcademicReview(
                     await wait(POLL_MS);
                     if (run !== runRef.current) return;
                 }
-                if (snapshot.status === 'failed') throw new Error('Dịch vụ không hoàn tất được phần này của bài.');
+                if (snapshot.status === 'failed') throw new Error('The service could not finish this part of the paper.');
                 found.push(...itemsOf(source, chunk, chunkIndex, snapshot.results));
                 done += snapshot.completed;
             }
@@ -171,7 +171,7 @@ export function useAcademicReview(
         const option = item?.options[item.current];
         if (!item || !option || item.state !== 'open') return;
         if (!applyReplacement(item.original, option.proposal)) {
-            update(key, (entry) => ({ ...entry, note: 'Không tìm thấy câu gốc trong file: có thể câu đã được sửa. Hãy phân tích lại.' }));
+            update(key, (entry) => ({ ...entry, note: 'The original sentence is no longer in the file; it may have been edited. Analyze again.' }));
             return;
         }
         update(key, (entry) => ({ ...entry, state: 'accepted', applied: option.proposal, note: null }));
@@ -182,7 +182,7 @@ export function useAcademicReview(
         const item = stateRef.current.items.find((entry) => entry.key === key);
         if (!item || item.state !== 'accepted' || !item.applied) return;
         if (!applyReplacement(item.applied, item.original)) {
-            update(key, (entry) => ({ ...entry, note: 'Không hoàn tác được: câu đã thay đổi sau khi áp dụng. Dùng Ctrl+Z trong editor.' }));
+            update(key, (entry) => ({ ...entry, note: 'Cannot undo: the sentence changed after it was applied. Use Ctrl+Z in the editor.' }));
             return;
         }
         update(key, (entry) => ({ ...entry, state: 'open', applied: null, note: null }));
@@ -214,7 +214,7 @@ export function useAcademicReview(
             const option = result.status === 'proposed' ? optionOf(result) : null;
             update(key, (entry) => {
                 if (!option || !isSafeSlice(option.proposal)) {
-                    return { ...entry, regenerating: false, note: 'Chưa tìm được gợi ý khác đủ an toàn cho câu này.' };
+                    return { ...entry, regenerating: false, note: 'No other safe suggestion was found for this sentence.' };
                 }
                 const options = [...entry.options, option];
                 return { ...entry, regenerating: false, options, current: options.length - 1 };

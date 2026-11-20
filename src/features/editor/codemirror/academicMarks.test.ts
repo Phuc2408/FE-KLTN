@@ -60,7 +60,7 @@ describe('academic marks in the editor', () => {
         const { view, onAction } = make();
         view.dispatch({ effects: [setAcademicMarks.of([second]), setAcademicInline.of({ enabled: true, details: { b: detail({ diff: null }) } })] });
         expect(view.dom.querySelector('[data-academic-action="accept"]')).toBeNull();
-        expect(view.dom.querySelector('[data-academic-action="regenerate"]')?.textContent).toBe('Tạo gợi ý');
+        expect(view.dom.querySelector('[data-academic-action="regenerate"]')?.textContent).toBe('Get a suggestion');
         view.dispatch({ effects: setAcademicInline.of({ enabled: true, details: { b: detail({ position: '2/3', regenerating: true }) } }) });
         expect(view.dom.querySelector('.cm-ac-position')?.textContent).toBe('2/3');
         expect((view.dom.querySelector('[data-academic-action="accept"]') as HTMLButtonElement).disabled).toBe(true);

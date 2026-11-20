@@ -55,7 +55,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         } catch (err) {
             console.error("Fetch error:", err);
             if (requestId === requestIdRef.current) {
-                setError("Không tải được danh sách dự án.");
+                setError("Could not load the projects.");
             }
         } finally {
             if (requestId === requestIdRef.current) {
@@ -94,14 +94,14 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         creationLock.current = true;
         setCreating(true);
         setError(null);
-        setCreationStatus("Đang tạo dự án trống…");
+        setCreationStatus("Creating a blank project…");
         try {
-            const res = await projectService.create("Tài liệu chưa đặt tên");
+            const res = await projectService.create("Untitled document");
             if (res.projectId) {
                 router.push(`/editor/${res.projectId}`);
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Không tạo được dự án. Hãy thử lại.");
+            setError(err instanceof Error ? err.message : "Could not create the project. Please try again.");
         } finally {
             creationLock.current = false;
             setCreating(false);
@@ -114,13 +114,13 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         creationLock.current = true;
         setCreating(true);
         setError(null);
-        setCreationStatus("Đang đọc tệp ZIP…");
+        setCreationStatus("Reading the ZIP file…");
         try {
             const { importProjectZip } = await import('../services/project-import.service');
             const { projectId } = await importProjectZip(file, setCreationStatus);
             router.push(`/editor/${projectId}`);
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Không nhập được dự án từ tệp ZIP. Hãy thử lại.");
+            setError(err instanceof Error ? err.message : "Could not import the project from the ZIP file. Please try again.");
         } finally {
             creationLock.current = false;
             setCreating(false);
@@ -140,17 +140,17 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         }
         const project = projects.find((item) => item.id === id);
         if (link.status === 'approved' || link.status === 'completed') {
-            setError(`“${project?.title ?? link.paperTitle}” là bài đã được duyệt ở ${link.conferenceName} nên chưa xoá được. Nhờ thầy/cô gỡ bài khỏi hội nghị trước.`);
+            setError(`“${project?.title ?? link.paperTitle}” is an approved paper in ${link.conferenceName}, so it cannot be deleted yet. Ask an administrator to remove it from the conference first.`);
             return false;
         }
 
         const confirmed = await confirm({
-            title: permanent ? 'Xoá vĩnh viễn dự án và bài ở hội nghị?' : 'Xoá dự án và bài ở hội nghị?',
+            title: permanent ? 'Delete the project and its conference paper permanently?' : 'Delete the project and its conference paper?',
             subject: project?.title,
-            description: `Dự án này là bài “${link.paperTitle}” của ${link.groupName} ở hội nghị ${link.conferenceName}. `
-                + 'Xoá dự án sẽ gỡ luôn bài khỏi hội nghị: các bản PDF đã gửi, góp ý và lịch sử duyệt sẽ mất, kể cả khi khôi phục dự án sau này.'
-                + (permanent ? ' Thao tác này không hoàn tác được.' : ''),
-            confirmLabel: 'Xoá cả bài',
+            description: `This project is the paper “${link.paperTitle}” of ${link.groupName} in ${link.conferenceName}. `
+                + 'Deleting the project also removes the paper from the conference: its submitted PDFs, comments and review history are lost, even if you restore the project later.'
+                + (permanent ? ' This cannot be undone.' : ''),
+            confirmLabel: 'Delete with the paper',
         });
         if (!confirmed) {
             return false;
@@ -159,7 +159,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         try {
             await conferenceService.removePaper(link.paperId);
         } catch (err) {
-            setError(conferenceErrorMessage(err, 'Không gỡ được bài khỏi hội nghị nên dự án được giữ nguyên.'));
+            setError(conferenceErrorMessage(err, 'Could not remove the paper from the conference, so the project was kept.'));
             return false;
         }
         setPaperLinks((current) => {
@@ -176,10 +176,10 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
             if (!(await removeConferencePaper(id, true))) return;
         } else {
             const confirmed = await confirm({
-                title: 'Xoá vĩnh viễn dự án?',
+                title: 'Delete the project permanently?',
                 subject: project?.title,
-                description: 'Dự án và toàn bộ tệp bên trong sẽ bị xoá. Thao tác này không hoàn tác được.',
-                confirmLabel: 'Xoá vĩnh viễn',
+                description: 'The project and all its files will be deleted. This cannot be undone.',
+                confirmLabel: 'Delete permanently',
             });
             if (!confirmed) {
                 return;

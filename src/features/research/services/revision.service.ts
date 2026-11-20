@@ -13,7 +13,7 @@ const REGENERATE_TIMEOUT_MS = 60000;
 
 function unwrap<T>(response: IBackendRes<T>): T {
     if (!response.success || response.data === undefined) {
-        throw new Error(response.message || 'Dịch vụ sửa văn phong trả về kết quả không hợp lệ.');
+        throw new Error(response.message || 'The academic style service returned an invalid response.');
     }
     return response.data;
 }
@@ -44,19 +44,19 @@ export function revisionErrorMessage(error: unknown): string {
     const value = typeof error === 'object' && error !== null ? (error as { code?: string; message?: string }) : {};
     switch (value.code) {
         case 'DEPENDENCY_UNAVAILABLE':
-            return 'Dịch vụ sửa văn phong chưa sẵn sàng (model đang tải hoặc chưa chạy). Hãy thử lại sau ít phút.';
+            return 'The academic style service is not ready (the model is loading or not running). Try again in a few minutes.';
         case 'AI_REVISION_BUSY':
-            return 'Dịch vụ đang xử lý nhiều bài cùng lúc. Hãy thử lại sau ít giây.';
+            return 'The service is busy with other papers. Try again in a few seconds.';
         case 'AI_REVISION_NOT_FOUND':
-            return 'Phiên phân tích đã hết hạn hoặc dịch vụ vừa khởi động lại. Hãy chạy lại.';
+            return 'The analysis expired or the service restarted. Run it again.';
         case 'UPLOAD_TOO_LARGE':
-            return 'File quá dài để phân tích một lần.';
+            return 'The file is too long to analyze at once.';
         case 'ECONNABORTED':
         case 'ETIMEDOUT':
-            return 'Dịch vụ phản hồi quá lâu. Hãy thử lại.';
+            return 'The service took too long to respond. Try again.';
         case 'ERR_NETWORK':
-            return 'Không kết nối được API gateway. Hãy kiểm tra kết nối.';
+            return 'Cannot reach the API gateway. Check your connection.';
         default:
-            return value.message || 'Không thể hoàn tất phân tích văn phong học thuật.';
+            return value.message || 'The academic style analysis could not be completed.';
     }
 }

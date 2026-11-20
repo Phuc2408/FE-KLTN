@@ -5,6 +5,8 @@ import { ChevronLeft } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { AccountMenu } from '@/features/auth/components/AccountMenu';
 import { NotificationBell } from './NotificationBell';
+import { cn } from '@/lib/cn';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 /** Where the back button leads, and how it is announced since it has no text. */
 interface BackLink {
@@ -12,8 +14,8 @@ interface BackLink {
     label: string;
 }
 
-export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Quay lại Dự án' };
-export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Quay lại danh sách hội nghị' };
+export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Back to projects' };
+export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Back to conferences' };
 
 interface ConferenceHeaderProps {
     back?: BackLink;
@@ -35,6 +37,10 @@ export function ConferencePage({
     scrollRef?: React.Ref<HTMLDivElement>;
     children: React.ReactNode;
 }) {
+    const { administration } = useConferenceWorkspace();
+    if (administration) {
+        return <div ref={scrollRef} className="relative">{back && <ConferenceHeader back={back} />}{children}</div>;
+    }
     return (
         <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
             <ConferenceHeader back={back} />
@@ -47,9 +53,21 @@ export function ConferencePage({
 
 /** Navigation and account controls; each page owns its title in the main content. */
 export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderProps) {
+    const { administration, basePath } = useConferenceWorkspace();
+    if (administration) {
+        return (
+            <div className="mb-4 shrink-0">
+                <Link href={back.href.replace(/^\/conferences(?=\/|$)/, basePath)} className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-ink-muted hover:text-brand focus-visible:ring-2 focus-visible:ring-brand-line">
+                    <ChevronLeft className="size-4" aria-hidden />
+                    {back.label}
+                </Link>
+            </div>
+        );
+    }
     return (
-        <header className="sticky top-0 z-[var(--z-header)] shrink-0 border-b border-chrome-line bg-chrome/95 backdrop-blur-md py-5 shadow-2xs transition-all duration-200">
-            <div className="flex h-11 w-full items-center justify-between gap-4 px-5 sm:px-8">
+        // 4rem tall, like the dashboard and administration headers, so moving between them does not shift the page.
+        <header className="sticky top-0 z-[var(--z-header)] flex h-16 shrink-0 items-center border-b border-chrome-line bg-chrome/95 backdrop-blur-md shadow-2xs transition-all duration-200">
+            <div className="flex w-full items-center justify-between gap-4 px-5 sm:px-8">
                 <div className="flex min-w-0 items-center gap-4">
                     <Link
                         href={back.href}
@@ -69,5 +87,16 @@ export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderPr
                 </div>
             </div>
         </header>
+    );
+}
+
+/** AdminShell owns the main landmark and padding in the administration workspace. */
+export function ConferenceContent({ children, className }: { children: React.ReactNode; className?: string }) {
+    const { administration } = useConferenceWorkspace();
+    const Content = administration ? 'section' : 'main';
+    return (
+        <Content id={administration ? undefined : 'main-content'} className={cn('mx-auto w-full', !administration && 'max-w-6xl px-5 py-8 sm:px-8', className)}>
+            {children}
+        </Content>
     );
 }

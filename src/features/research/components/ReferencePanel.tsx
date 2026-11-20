@@ -12,17 +12,17 @@ import {
 
 const statusMeta: Record<ReferenceStatus, { label: string; className: string; icon: typeof CircleCheck }> = {
     verified: {
-        label: 'Đã xác minh',
+        label: 'Verified',
         className: 'bg-brand-soft text-brand-soft-ink',
         icon: CircleCheck,
     },
     mismatch: {
-        label: 'Sai/thiếu metadata',
+        label: 'Wrong or missing metadata',
         className: 'bg-warn-soft text-warn-ink',
         icon: CircleAlert,
     },
     'not-found': {
-        label: 'Không tìm thấy',
+        label: 'Not found',
         className: 'bg-danger-soft text-danger-ink',
         icon: CircleX,
     },
@@ -43,15 +43,15 @@ export default function ReferencePanel({
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
                 title="Reference Verification"
-                description="Trích xuất citation/bibitem và mô phỏng xác minh metadata, DOI."
+                description="Extracts citations and bibitems, and simulates verifying their metadata and DOI."
                 action={
                     <RunButton status={state.status} onClick={onRun} icon={SearchCheck}>
-                        Xác minh
+                        Verify
                     </RunButton>
                 }
             />
             <MockNotice>
-                Trạng thái xác minh hiện được suy ra cục bộ; chưa kết nối Crossref, OpenAlex hoặc Semantic Scholar.
+                Verification is worked out locally for now; Crossref, OpenAlex and Semantic Scholar are not connected yet.
             </MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto">
@@ -60,8 +60,8 @@ export default function ReferencePanel({
                 {!result && state.status !== 'running' && !state.error && (
                     <EmptyPanel
                         icon={BookCheck}
-                        title="Chưa xác minh tài liệu tham khảo"
-                        description="Module sẽ đọc citation và bibitem trong file đang mở, sau đó hiển thị trạng thái từng reference."
+                        title="References not verified yet"
+                        description="Reads the citations and bibitems in the open file, then shows the status of each reference."
                     />
                 )}
 
@@ -75,18 +75,18 @@ export default function ReferencePanel({
                 {result && (
                     <div className="p-3">
                         <div className="grid grid-cols-4 gap-2">
-                            <MetricCard label="Tổng" value={result.total} />
-                            <MetricCard label="Đúng" value={result.verified} tone="good" />
-                            <MetricCard label="Cần sửa" value={result.mismatch} tone="warning" />
-                            <MetricCard label="Không thấy" value={result.notFound} tone="danger" />
+                            <MetricCard label="Total" value={result.total} />
+                            <MetricCard label="Correct" value={result.verified} tone="good" />
+                            <MetricCard label="To fix" value={result.mismatch} tone="warning" />
+                            <MetricCard label="Not found" value={result.notFound} tone="danger" />
                         </div>
 
                         {result.references.length === 0 ? (
                             <div className="mt-3 rounded-xl border border-line bg-surface p-6 text-center shadow-soft">
                                 <BookCheck className="mx-auto size-6 text-ink-subtle" aria-hidden />
-                                <p className="mt-2 text-[12.5px] font-medium text-ink">Không tìm thấy citation inline</p>
+                                <p className="mt-2 text-[12.5px] font-medium text-ink">No inline citations found</p>
                                 <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-                                    Nếu bibliography nằm trong file `.bib` khác, hãy mở file đó hoặc chờ backend phân tích toàn project.
+                                    If the bibliography is in another `.bib` file, open that file or wait for the backend to analyse the whole project.
                                 </p>
                             </div>
                         ) : (
@@ -135,7 +135,7 @@ export default function ReferencePanel({
                                                                 {reference.year && ` · ${reference.year}`}
                                                                 {reference.doi && ` · DOI ${reference.doi}`}
                                                             </span>
-                                                            <span className="mt-1 block font-mono text-[9.5px] text-brand">dòng {reference.line}</span>
+                                                            <span className="mt-1 block font-mono text-[9.5px] text-brand">line {reference.line}</span>
                                                         </button>
 
                                                         {reference.issues.length > 0 && (

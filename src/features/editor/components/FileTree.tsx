@@ -171,7 +171,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                         event.dataTransfer.setData('text/plain', path);
                         event.dataTransfer.effectAllowed = 'copy';
                     } : undefined}
-                    title={canDragIntoText ? 'Kéo vào văn bản để chèn hình' : undefined}
+                    title={canDragIntoText ? 'Drag into the text to insert the figure' : undefined}
                     style={{ paddingLeft: indent }}
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-1.5 text-left text-[13px]"
                 >
@@ -211,7 +211,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
 
                     {isMain && !isRenaming && (
                         <span
-                            title="File chính khi biên dịch"
+                            title="Main file for compiling"
                             className="ml-auto shrink-0 rounded bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-brand-soft-ink"
                         >
                             main
@@ -227,7 +227,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                             onClick={(event) => setMenu((current) => (
                                 current ? null : { placement: 'anchor', fromKeyboard: event.detail === 0 }
                             ))}
-                            aria-label={`Tuỳ chọn cho ${node.name}`}
+                            aria-label={`Options for ${node.name}`}
                             aria-haspopup="menu"
                             aria-expanded={Boolean(menu)}
                             className={cn(
@@ -242,20 +242,20 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                             <NodeMenu
                                 placement={menu.placement}
                                 focusFirst={menu.fromKeyboard}
-                                label={`Tuỳ chọn cho ${node.name}`}
+                                label={`Options for ${node.name}`}
                             >
                                 {isTex && canSetMainEntry && !isMain && (
                                     <MenuItem icon={Star} onClick={runFromMenu(() => onSetMainEntry(node))}>
-                                        Đặt làm file chính
+                                        Set as main file
                                     </MenuItem>
                                 )}
 
                                 <MenuItem icon={Pencil} onClick={runFromMenu(() => onStartRename(node.id))}>
-                                    Đổi tên
+                                    Rename
                                 </MenuItem>
 
                                 <MenuItem icon={Trash2} tone="danger" onClick={runFromMenu(() => onDelete(node))}>
-                                    Xoá
+                                    Delete
                                 </MenuItem>
                             </NodeMenu>
                         )}
@@ -273,7 +273,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                     style={{ paddingLeft: indent + 22 }}
                     className="py-1 text-[11.5px] italic text-ink-subtle"
                 >
-                    trống
+                    empty
                 </p>
             )}
         </li>

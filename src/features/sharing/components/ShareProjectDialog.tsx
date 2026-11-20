@@ -34,9 +34,9 @@ interface ShareProjectDialogProps {
 }
 
 const roleLabel: Record<ProjectRole, string> = {
-    owner: "Chủ sở hữu",
-    editor: "Có thể chỉnh sửa",
-    viewer: "Chỉ xem",
+    owner: "Owner",
+    editor: "Can edit",
+    viewer: "Can view",
 };
 
 const errorMessage = (error: unknown) =>
@@ -44,7 +44,7 @@ const errorMessage = (error: unknown) =>
         ? error.message
         : typeof error === "object" && error !== null && "message" in error
           ? String((error as { message: unknown }).message)
-          : "Không thực hiện được thao tác.";
+          : "The action could not be completed.";
 
 export function ShareProjectDialog({
     open,
@@ -137,7 +137,7 @@ export function ShareProjectDialog({
             setCopiedId(invitation.id);
             window.setTimeout(() => setCopiedId((id) => id === invitation.id ? null : id), 1800);
         } catch {
-            setError("Không sao chép được liên kết. Hãy cho phép trình duyệt truy cập bộ nhớ tạm.");
+            setError("Could not copy the link. Allow the browser to use the clipboard.");
         }
     };
 
@@ -160,10 +160,10 @@ export function ShareProjectDialog({
 
     const removeMember = async (member: ProjectMember) => {
         const confirmed = await confirm({
-            title: "Xoá thành viên?",
+            title: "Remove member?",
             subject: member.name,
-            description: "Người này sẽ không còn truy cập được dự án.",
-            confirmLabel: "Xoá khỏi dự án",
+            description: "They will no longer be able to open the project.",
+            confirmLabel: "Remove from project",
         });
         if (!confirmed) return;
         setBusyId(member.id);
@@ -213,7 +213,7 @@ export function ShareProjectDialog({
                             </span>
                             <div className="min-w-0">
                                 <h2 id="share-dialog-title" className="text-base font-bold text-ink">
-                                    Chia sẻ dự án
+                                    Share project
                                 </h2>
                                 <p className="truncate text-[13px] text-ink-muted">{projectTitle}</p>
                             </div>
@@ -222,7 +222,7 @@ export function ShareProjectDialog({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Đóng hộp thoại chia sẻ"
+                        aria-label="Close the share dialog"
                         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-canvas-accent hover:text-ink"
                     >
                         <X className="size-5" aria-hidden />
@@ -233,19 +233,19 @@ export function ShareProjectDialog({
                     {loading ? (
                         <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-ink-muted">
                             <Loader2 className="size-5 animate-spin text-brand" aria-hidden />
-                            Đang tải quyền truy cập…
+                            Loading access…
                         </div>
                     ) : (
                         <div className="space-y-6">
                             {canManage && (
                                 <section>
-                                    <h3 className="text-sm font-bold text-ink">Mời cộng tác viên</h3>
+                                    <h3 className="text-sm font-bold text-ink">Invite collaborators</h3>
                                     <p className="mt-1 text-[13px] text-ink-muted">
-                                        Liên kết chỉ dùng được bởi đúng email được mời và hết hạn sau 7 ngày.
+                                        The link works only for the invited email and expires after 7 days.
                                     </p>
                                     <form onSubmit={invite} className="mt-3 flex flex-col gap-2 sm:flex-row">
                                         <label className="relative min-w-0 flex-1">
-                                            <span className="sr-only">Email người được mời</span>
+                                            <span className="sr-only">Email of the person to invite</span>
                                             <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
                                             <input
                                                 ref={emailRef}
@@ -260,19 +260,19 @@ export function ShareProjectDialog({
                                         <select
                                             value={role}
                                             onChange={(event) => setRole(event.target.value as InviteRole)}
-                                            aria-label="Quyền của người được mời"
+                                            aria-label="Role of the invited person"
                                             className="h-10 rounded border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
                                         >
-                                            <option value="editor">Có thể chỉnh sửa</option>
-                                            <option value="viewer">Chỉ xem</option>
+                                            <option value="editor">Can edit</option>
+                                            <option value="viewer">Can view</option>
                                         </select>
                                         <Button type="submit" loading={submitting} className="shrink-0">
-                                            Gửi lời mời
+                                            Send invitation
                                         </Button>
                                     </form>
                                     {MOCK_MODE && (
                                         <p className="mt-2 rounded bg-canvas-accent px-3 py-2 text-xs leading-relaxed text-ink-muted">
-                                            Chế độ mô phỏng: sao chép liên kết, đăng xuất rồi đăng nhập bằng đúng email vừa mời để thử nhận dự án.
+                                            Mock mode: copy the link, sign out, then sign in with the invited email to try accepting the project.
                                         </p>
                                     )}
                                 </section>
@@ -286,8 +286,8 @@ export function ShareProjectDialog({
 
                             <section>
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-bold text-ink">Người có quyền truy cập</h3>
-                                    <span className="text-xs text-ink-subtle">{members.length} người</span>
+                                    <h3 className="text-sm font-bold text-ink">People with access</h3>
+                                    <span className="text-xs text-ink-subtle">{members.length} {members.length === 1 ? 'person' : 'people'}</span>
                                 </div>
                                 <div className="mt-2 divide-y divide-line rounded-lg border border-line">
                                     {members.map((member) => {
@@ -307,18 +307,18 @@ export function ShareProjectDialog({
                                                             value={member.role}
                                                             disabled={busyId === member.id}
                                                             onChange={(event) => void updateRole(member.id, event.target.value as InviteRole)}
-                                                            aria-label={`Quyền của ${member.name}`}
+                                                            aria-label={`Role of ${member.name}`}
                                                             className="h-8 max-w-40 rounded border border-line bg-surface px-2 text-xs text-ink outline-none focus:border-brand disabled:opacity-50"
                                                         >
-                                                            <option value="editor">Có thể chỉnh sửa</option>
-                                                            <option value="viewer">Chỉ xem</option>
+                                                            <option value="editor">Can edit</option>
+                                                            <option value="viewer">Can view</option>
                                                         </select>
                                                         <button
                                                             type="button"
                                                             disabled={busyId === member.id}
                                                             onClick={() => void removeMember(member)}
-                                                            aria-label={`Xoá ${member.name} khỏi project`}
-                                                            title="Xoá khỏi project"
+                                                            aria-label={`Remove ${member.name} from the project`}
+                                                            title="Remove from the project"
                                                             className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                                                         >
                                                             {busyId === member.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
@@ -338,7 +338,7 @@ export function ShareProjectDialog({
 
                             {canManage && pendingInvitations.length > 0 && (
                                 <section>
-                                    <h3 className="text-sm font-bold text-ink">Đang chờ chấp nhận</h3>
+                                    <h3 className="text-sm font-bold text-ink">Waiting for acceptance</h3>
                                     <div className="mt-2 divide-y divide-line rounded-lg border border-line">
                                         {pendingInvitations.map((invitation) => (
                                             <div key={invitation.id} className="flex items-center gap-3 px-3 py-3">
@@ -347,14 +347,14 @@ export function ShareProjectDialog({
                                                 </span>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
-                                                    <p className="text-xs text-ink-muted">{roleLabel[invitation.role]} · chờ phản hồi</p>
+                                                    <p className="text-xs text-ink-muted">{roleLabel[invitation.role]} · pending</p>
                                                 </div>
                                                 {invitation.inviteUrl && (
                                                     <button
                                                         type="button"
                                                         onClick={() => void copyInvitation(invitation)}
-                                                        title="Copy link mời"
-                                                        aria-label={`Copy link mời ${invitation.email}`}
+                                                        title="Copy the invite link"
+                                                        aria-label={`Copy the invite link for ${invitation.email}`}
                                                         className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
                                                     >
                                                         {copiedId === invitation.id ? <Check className="size-4" /> : <Copy className="size-4" />}
@@ -364,8 +364,8 @@ export function ShareProjectDialog({
                                                     type="button"
                                                     disabled={busyId === invitation.id}
                                                     onClick={() => void revokeInvitation(invitation)}
-                                                    title="Thu hồi lời mời"
-                                                    aria-label={`Thu hồi lời mời ${invitation.email}`}
+                                                    title="Revoke the invitation"
+                                                    aria-label={`Revoke the invitation for ${invitation.email}`}
                                                     className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                                                 >
                                                     {busyId === invitation.id ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}

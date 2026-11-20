@@ -52,6 +52,9 @@ export const conferenceService = {
     setMembers: (conferenceId: string, emails: string[]) =>
         clientApi.put<{ emails: string[] }, Conference>(`/conferences/${conferenceId}/members`, { emails }),
 
+    setReviewers: (conferenceId: string, emails: string[]) =>
+        clientApi.put<{ emails: string[] }, Conference>(`/conferences/${conferenceId}/reviewers`, { emails }),
+
     createPaper: (conferenceId: string, input: CreatePaperInput) =>
         clientApi.post<CreatePaperInput, Paper>(`/conferences/${conferenceId}/papers`, input),
 
@@ -119,7 +122,9 @@ export const conferenceService = {
 
     addComment: (paperId: string, { images, ...fields }: CreateCommentInput) => {
         const formData = new FormData();
-        Object.entries(fields).forEach(([key, value]) => formData.append(key, String(value)));
+        Object.entries(fields).forEach(([key, value]) => {
+            if (value !== undefined && value !== null) formData.append(key, key === 'selection' ? JSON.stringify(value) : String(value));
+        });
         images.forEach((image) => formData.append("images", image, image.name));
 
         return clientApi.post<FormData, PaperComment>(`/papers/${paperId}/comments`, formData);
@@ -137,13 +142,15 @@ export const conferenceService = {
     deleteComment: (paperId: string, commentId: string) =>
         clientApi.delete<void, Record<string, never>>(`/papers/${paperId}/comments/${commentId}`),
 
-    review: (paperId: string, decision: ReviewDecision, note: string) =>
-        clientApi.post<{ decision: ReviewDecision; note: string }, Paper>(`/papers/${paperId}/review`, {
+    review: (paperId: string, decision: ReviewDecision, note: string, versionId: string) =>
+        clientApi.post<{ decision: ReviewDecision; note: string; versionId: string }, Paper>(`/papers/${paperId}/review`, {
             decision,
             note,
+            versionId,
         }),
 
-    completePaper: (paperId: string) => clientApi.post<void, Paper>(`/papers/${paperId}/complete`),
+    completePaper: (paperId: string, versionId: string) =>
+        clientApi.post<{ versionId: string }, Paper>(`/papers/${paperId}/external-submissions`, { versionId }),
 
     listNotifications: () => clientApi.get<void, NotificationListRes>("/notifications"),
 

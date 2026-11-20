@@ -37,7 +37,7 @@ export function useProject(projectId: string) {
             setCurrentUserRole(project.currentUserRole ?? 'owner');
             setFileTree(tree.nodes);
 
-            // Ưu tiên main entry đã chọn, sau đó mới tới main.tex rồi file đầu tiên.
+            // Prefer the chosen main entry, then main.tex, then the first file.
             const chosenMainNode = project.mainNodeId
                 ? tree.nodes.find((n: ProjectNode) => n.id === project.mainNodeId && n.type === 'file')
                 : undefined;

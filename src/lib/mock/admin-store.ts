@@ -71,7 +71,7 @@ const buildSeed = (): MockAdminDb => {
                 createdAt: isoDaysAgo(32),
                 lastLoginAt: isoDaysAgo(8),
                 bannedAt: isoDaysAgo(2),
-                banReason: "Vi phạm quy định sử dụng tài nguyên biên dịch.",
+                banReason: "Broke the rules on compile resource use.",
             },
         ],
         auditLogs: [],
@@ -193,13 +193,13 @@ export const mockAdminStore = {
         options?: { reason?: string; bannedUntil?: string }
     ) {
         const target = requireUser(userId);
-        if (target.id === actor.id) throw new Error("Bạn không thể ban chính mình");
-        if (target.role === "admin") throw new Error("Không thể thay đổi trạng thái admin khác");
-        if (status !== "active" && status !== "banned") throw new Error("Trạng thái không hợp lệ");
+        if (target.id === actor.id) throw new Error("You cannot ban yourself");
+        if (target.role === "admin") throw new Error("Another administrator’s status cannot be changed");
+        if (status !== "active" && status !== "banned") throw new Error("Invalid status");
 
         if (status === "banned") {
             const reason = options?.reason?.trim();
-            if (!reason) throw new Error("Cần nhập lý do ban tài khoản");
+            if (!reason) throw new Error("Enter a reason for the ban");
             target.status = status;
             target.bannedAt = new Date().toISOString();
             target.bannedUntil = options?.bannedUntil || undefined;
@@ -209,8 +209,8 @@ export const mockAdminStore = {
                 target,
                 "account.banned",
                 target.bannedUntil
-                    ? `${reason} · đến ${new Date(target.bannedUntil).toLocaleString("vi-VN")}`
-                    : `${reason} · vô thời hạn`
+                    ? `${reason} · until ${new Date(target.bannedUntil).toLocaleString("en-GB")}`
+                    : `${reason} · indefinitely`
             );
         } else {
             target.status = status;
@@ -226,14 +226,14 @@ export const mockAdminStore = {
     requestPasswordReset(userId: string, actor: IUser) {
         const target = requireUser(userId);
         const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-        addAudit(actor, target, "password_reset.requested", "Reset link hiệu lực 30 phút");
+        addAudit(actor, target, "password_reset.requested", "The reset link is valid for 30 minutes");
         persist();
         return { sentTo: target.email, expiresAt };
     },
 
     revokeSessions(userId: string, actor: IUser) {
         const target = requireUser(userId);
-        addAudit(actor, target, "sessions.revoked", "Đã thu hồi tất cả refresh token");
+        addAudit(actor, target, "sessions.revoked", "Revoked every refresh token");
         persist();
         return {};
     },

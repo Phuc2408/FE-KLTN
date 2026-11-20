@@ -37,7 +37,7 @@ export const Input = ({
                             *
                         </span>
                     )}
-                    {props.required && <span className="sr-only"> (bắt buộc)</span>}
+                    {props.required && <span className="sr-only"> (required)</span>}
                 </label>
             )}
 

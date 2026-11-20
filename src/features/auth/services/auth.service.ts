@@ -1,5 +1,7 @@
 import { clientApi } from "@/lib/api-instance";
-import { isFtisuSession } from '@/lib/auth/session';
+import { isFtisuSession, isLocalSession } from '@/lib/auth/session';
+import type { IUser } from '@/types/base.type';
+import { getAuthConfiguration } from '@/lib/auth/configuration';
 import type {
     IForgotPasswordRequest,
     ILoginRequest,
@@ -8,24 +10,40 @@ import type {
     IRegisterRequest,
     IRegisterResponse,
     IResetPasswordRequest,
+    AuthEnvelope,
+    IdentityUser,
+    IChangePasswordRequest,
 } from "../types/auth.type";
 
 export const authService = {
-    login: (data: ILoginRequest) => {
-        return clientApi.post<ILoginRequest, ILoginResponse>("/auth/login", data);
+    async login(data: Omit<ILoginRequest, 'client_id'>, remember = false) {
+        const configuration = await getAuthConfiguration();
+        if (configuration.provider === 'ftisu') throw new Error('Choose Continue with FTISU.');
+        return clientApi.post<ILoginRequest, ILoginResponse>("/v1/auth/login", { ...data, client_id: configuration.local_client_id },
+            { headers: { 'x-aio-remember': String(remember) } });
     },
 
-    register: (data: IRegisterRequest) => {
-        return clientApi.post<IRegisterRequest, IRegisterResponse>("/auth/register", data);
+    async register(data: Omit<IRegisterRequest, 'client_id'>) {
+        const configuration = await getAuthConfiguration();
+        if (configuration.provider === 'ftisu') throw new Error('Accounts are created and managed at FTISU.');
+        return clientApi.post<IRegisterRequest, IRegisterResponse>("/v1/auth/register", { ...data, client_id: configuration.local_client_id });
     },
 
     forgotPassword: (data: IForgotPasswordRequest) =>
-        clientApi.post<IForgotPasswordRequest, IMessageResponse>("/auth/forgot-password", data),
+        clientApi.post<IForgotPasswordRequest, IMessageResponse>("/v1/auth/forgot-password", data),
 
     resetPassword: (data: IResetPasswordRequest) =>
-        clientApi.post<IResetPasswordRequest, IMessageResponse>("/auth/reset-password", data),
+        clientApi.post<IResetPasswordRequest, AuthEnvelope<IMessageResponse>>("/v1/auth/reset-password", data),
 
-    logout: (refreshToken?: string) => isFtisuSession()
-        ? clientApi.post<void, void>('/auth/ftisu/logout')
-        : clientApi.post<{ refreshToken: string }, void>("/auth/logout", { refreshToken: refreshToken || '' }),
+    me: () => clientApi.get<void, AuthEnvelope<IdentityUser>>('/v1/auth/me'),
+    localSession: () => clientApi.get<void, AuthEnvelope<IUser>>('/auth/local/session'),
+    changePassword: (data: IChangePasswordRequest) =>
+        clientApi.post<IChangePasswordRequest, AuthEnvelope<IMessageResponse>>('/v1/auth/change-password', data),
+
+    async logout(refreshToken?: string) {
+        if (isFtisuSession()) return clientApi.post<void, void>('/auth/ftisu/logout');
+        if (isLocalSession()) return clientApi.post('/auth/local/logout');
+        const configuration = await getAuthConfiguration();
+        return clientApi.post('/v1/auth/logout', { refresh_token: refreshToken, client_id: configuration.local_client_id });
+    },
 };

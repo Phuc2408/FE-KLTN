@@ -9,19 +9,22 @@ interface CommentComposerProps {
     onSave: (text: string, images: File[]) => Promise<void>;
     onCancel: () => void;
     className?: string;
+    quote?: string;
+    page?: number;
 }
 
 /**
- * Popover body for a new pinned comment. Images come from the picker, from a
+ * Sidebar draft with quoted PDF context. Images come from the picker, from a
  * pasted screenshot (Ctrl+V) or from a drop onto the box.
  */
-export function CommentComposer({ onSave, onCancel, className }: CommentComposerProps) {
+export function CommentComposer({ onSave, onCancel, className, quote, page }: CommentComposerProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [text, setText] = useState('');
     const [images, setImages] = useState<File[]>([]);
     const [isDragging, setIsDragging] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const savingRef = useRef(false);
 
     const previews = useMemo(() => images.map((image) => URL.createObjectURL(image)), [images]);
     useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
@@ -30,44 +33,48 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
         const picked = files.filter((file) => COMMENT_IMAGE_TYPES.includes(file.type));
         if (picked.length === 0) {
             if (files.some((file) => file.type.startsWith('image/'))) {
-                setError('Chỉ đính kèm được ảnh PNG, JPEG, GIF hoặc WebP.');
+                setError('Only PNG, JPEG, GIF or WebP images can be attached.');
             }
             return;
         }
 
         const tooLarge = picked.find((file) => file.size > MAX_COMMENT_IMAGE_BYTES);
         if (tooLarge) {
-            setError(`"${tooLarge.name}" lớn hơn ${MAX_COMMENT_IMAGE_BYTES / 1024 / 1024}MB.`);
+            setError(`"${tooLarge.name}" is larger than ${MAX_COMMENT_IMAGE_BYTES / 1024 / 1024} MB.`);
             return;
         }
 
         const room = MAX_COMMENT_IMAGES - images.length;
         if (picked.length > room) {
-            setError(`Mỗi góp ý đính kèm tối đa ${MAX_COMMENT_IMAGES} ảnh.`);
+            setError(`A comment can have at most ${MAX_COMMENT_IMAGES} images.`);
         } else {
             setError(null);
         }
         // Pasted screenshots are all called "image.png"; give each its own name.
-        const named = picked.slice(0, Math.max(0, room)).map((file, index) =>
-            file.name && file.name !== 'image.png'
-                ? file
-                : new File([file], `anh-${Date.now()}-${index + 1}.png`, { type: file.type })
-        );
+        const named = picked
+            .slice(0, Math.max(0, room))
+            .map((file, index) =>
+                file.name && file.name !== 'image.png'
+                    ? file
+                    : new File([file], `anh-${Date.now()}-${index + 1}.png`, { type: file.type }),
+            );
         setImages((current) => [...current, ...named]);
     };
 
     const canSave = (text.trim().length > 0 || images.length > 0) && !isSaving;
 
     const save = async () => {
-        if (!canSave) return;
+        if (!canSave || savingRef.current) return;
+        savingRef.current = true;
 
         setIsSaving(true);
         setError(null);
         try {
             await onSave(text.trim(), images);
         } catch (saveError) {
-            setError(saveError instanceof Error ? saveError.message : 'Không lưu được góp ý.');
+            setError(saveError instanceof Error ? saveError.message : 'Could not save the comment.');
             setIsSaving(false);
+            savingRef.current = false;
         }
     };
 
@@ -81,17 +88,30 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
             onDrop={(event) => {
                 event.preventDefault();
                 setIsDragging(false);
-                addImages(Array.from(event.dataTransfer.files));
+                if (!isSaving) addImages(Array.from(event.dataTransfer.files));
             }}
             className={cn(
-                'w-80 animate-fade-in rounded-xl border bg-surface-raised p-3 shadow-pop',
+                'w-full animate-fade-in rounded-xl border bg-surface-raised p-4 shadow-card',
                 isDragging ? 'border-brand ring-2 ring-brand-line' : 'border-line-strong',
-                className
+                className,
             )}
         >
+            <div className="mb-3 flex items-center justify-between gap-2 text-[13px] font-semibold text-ink">
+                <span>New comment</span>
+                {page && <span className="text-xs font-normal text-ink-muted">Page {page}</span>}
+            </div>
+            {quote && (
+                <blockquote
+                    data-selection-quote
+                    className="mb-3 max-h-28 overflow-y-auto rounded-r-lg border-l-2 border-amber-400 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-slate-700"
+                >
+                    {quote}
+                </blockquote>
+            )}
             <textarea
                 autoFocus
                 value={text}
+                disabled={isSaving}
                 onChange={(event) => setText(event.target.value)}
                 onPaste={(event) => {
                     const files = Array.from(event.clipboardData.files);
@@ -101,28 +121,34 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
                     }
                 }}
                 onKeyDown={(event) => {
-                    if (event.key === 'Escape') onCancel();
+                    if (event.key === 'Escape' && !isSaving) onCancel();
                     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                         event.preventDefault();
                         void save();
                     }
                 }}
                 rows={3}
-                placeholder="Góp ý cho đoạn này… (dán ảnh bằng Ctrl+V)"
-                aria-label="Nội dung góp ý"
+                placeholder="Comment on this passage… (paste images with Ctrl+V)"
+                aria-label="Comment text"
                 className="w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
             />
 
             {images.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                     {images.map((image, index) => (
-                        <span key={previews[index]} className="relative size-14 overflow-hidden rounded-lg border border-line">
+                        <span
+                            key={previews[index]}
+                            className="relative size-14 overflow-hidden rounded-lg border border-line"
+                        >
                             {/* eslint-disable-next-line @next/next/no-img-element -- local blob: preview */}
                             <img src={previews[index]} alt={image.name} className="size-full object-cover" />
                             <button
                                 type="button"
-                                onClick={() => setImages((current) => current.filter((_, position) => position !== index))}
-                                aria-label={`Bỏ ảnh ${image.name}`}
+                                onClick={() =>
+                                    setImages((current) => current.filter((_, position) => position !== index))
+                                }
+                                disabled={isSaving}
+                                aria-label={`Remove image ${image.name}`}
                                 className="absolute right-0.5 top-0.5 grid size-5 cursor-pointer place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
                             >
                                 <X className="size-3" aria-hidden />
@@ -132,13 +158,18 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
                 </div>
             )}
 
-            {error && <p className="mt-1.5 text-xs text-danger-ink">{error}</p>}
+            {error && (
+                <p role="alert" className="mt-1.5 text-xs text-danger-ink">
+                    {error}
+                </p>
+            )}
 
             <input
                 ref={fileInputRef}
                 type="file"
                 accept={COMMENT_IMAGE_TYPES.join(',')}
                 multiple
+                disabled={isSaving}
                 className="hidden"
                 onChange={(event) => {
                     addImages(Array.from(event.target.files ?? []));
@@ -150,20 +181,21 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
                 <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={images.length >= MAX_COMMENT_IMAGES}
-                    title={`Đính kèm ảnh (tối đa ${MAX_COMMENT_IMAGES})`}
-                    aria-label="Đính kèm ảnh"
+                    disabled={isSaving || images.length >= MAX_COMMENT_IMAGES}
+                    title={`Attach images (up to ${MAX_COMMENT_IMAGES})`}
+                    aria-label="Attach images"
                     className="mr-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded px-2 text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand disabled:opacity-45"
                 >
                     <ImagePlus className="size-4" aria-hidden />
-                    Ảnh
+                    Image
                 </button>
                 <button
                     type="button"
                     onClick={onCancel}
+                    disabled={isSaving}
                     className="h-8 cursor-pointer rounded px-3 text-[13px] font-medium text-ink-muted hover:bg-canvas-accent"
                 >
-                    Huỷ
+                    Cancel
                 </button>
                 <button
                     type="button"
@@ -173,7 +205,7 @@ export function CommentComposer({ onSave, onCancel, className }: CommentComposer
                     className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded bg-brand px-3 text-[13px] font-medium text-brand-ink hover:opacity-90 disabled:opacity-55"
                 >
                     {isSaving && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-                    Ghim góp ý
+                    Post comment
                 </button>
             </div>
         </div>

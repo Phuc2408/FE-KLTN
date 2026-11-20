@@ -17,7 +17,7 @@ function ConfirmDialog({
     title,
     subject,
     description,
-    confirmLabel = "Xoá",
+    confirmLabel = "Delete",
     onConfirm,
     onCancel,
 }: ConfirmOptions & { onConfirm: () => void; onCancel: () => void }) {
@@ -104,7 +104,7 @@ function ConfirmDialog({
 
                 <div className="mt-6 flex justify-end gap-2">
                     <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>
-                        Huỷ
+                        Cancel
                     </Button>
                     <Button ref={confirmRef} type="button" variant="danger" onClick={onConfirm}>
                         {confirmLabel}

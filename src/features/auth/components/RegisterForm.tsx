@@ -10,9 +10,11 @@ import { PasswordToggle } from "@/components/ui/PasswordToggle";
 import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { FtisuSignIn } from './FtisuSignIn';
+import { useAuthConfiguration } from '../hooks/useAuthConfiguration';
 
 export default function RegisterForm() {
     const next = useNextPath();
+    const { configuration, error: configurationError } = useAuthConfiguration();
     const { form, loading, statusMsg, handleChange, handleRegister } = useRegisterForm(next);
     const [showPassword, setShowPassword] = useState(false);
 
@@ -26,40 +28,29 @@ export default function RegisterForm() {
             </div>
 
             <FtisuSignIn />
-            <form className="space-y-4" onSubmit={handleRegister}>
-                <div className="flex gap-3">
-                    <Input
-                        label="First name"
-                        name="firstName"
-                        autoComplete="given-name"
-                        required
-                        icon={User}
-                        value={form.firstName}
-                        onChange={handleChange}
-                        placeholder="John"
-                    />
-                    <Input
-                        label="Last name"
-                        name="lastName"
-                        autoComplete="family-name"
-                        required
-                        value={form.lastName}
-                        onChange={handleChange}
-                        placeholder="Doe"
-                    />
-                </div>
+            {configurationError && <StatusMessage type="error" text={configurationError} />}
+            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Loading the sign-up options…</p>}
+            {configuration?.provider === 'local' && <form className="space-y-4" onSubmit={handleRegister}>
+                <Input label="Student ID" name="student_code" required value={form.student_code} onChange={handleChange} />
+                <Input label="Full name" name="full_name" autoComplete="name" required icon={User} value={form.full_name} onChange={handleChange} />
+                <label className="block text-sm text-ink-muted">Email type
+                    <select name="email_kind" value={form.email_kind} onChange={handleChange} className="mt-2 block w-full rounded border border-line bg-surface p-2">
+                        <option value="PERSONAL">Personal email</option>
+                        {configuration.uit_email_enabled && <option value="UIT">UIT email from the student ID</option>}
+                    </select>
+                </label>
 
-                <Input
+                {form.email_kind === 'PERSONAL' && <Input
                     label="Email address"
-                    name="email"
+                    name="personal_email"
                     type="email"
                     autoComplete="email"
                     required
                     icon={Mail}
-                    value={form.email}
+                    value={form.personal_email}
                     onChange={handleChange}
                     placeholder="you@example.com"
-                />
+                />}
 
                 <Input
                     label="Password"
@@ -79,6 +70,8 @@ export default function RegisterForm() {
                     }
                 />
 
+                <Input label="Confirm password" name="confirm_password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} required icon={Lock} value={form.confirm_password} onChange={handleChange} />
+
                 <StatusMessage type={statusMsg.type} text={statusMsg.text} />
 
                 <Button type="submit" size="lg" fullWidth loading={loading}>
@@ -88,7 +81,7 @@ export default function RegisterForm() {
                 <p className="text-center text-xs leading-relaxed text-ink-subtle">
                     By creating an account you agree to our Terms of Service and Privacy Policy.
                 </p>
-            </form>
+            </form>}
 
             <p className="mt-7 text-center text-sm text-ink-muted">
                 Already have an account?{" "}

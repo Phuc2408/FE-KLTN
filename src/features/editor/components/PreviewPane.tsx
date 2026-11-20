@@ -120,7 +120,7 @@ function PreviewPane({
                         active={activeTab === 'review'}
                         onClick={() => onTabChange('review')}
                         icon={<GraduationCap className="size-4" aria-hidden />}
-                        label="Duyệt bài"
+                        label="Review"
                     />
                 )}
 
@@ -130,8 +130,8 @@ function PreviewPane({
                         href={pdfUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Mở trong tab mới"
-                        aria-label="Mở PDF trong tab mới"
+                        title="Open in a new tab"
+                        aria-label="Open the PDF in a new tab"
                         className="ml-auto grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                     >
                         <ExternalLink className="size-4" aria-hidden />

@@ -66,8 +66,8 @@ describe('asset files', () => {
     });
 
     it('explains a name clash and a file over the limit', () => {
-        expect(uploadErrorMessage({ code: 'NODE_NAME_CONFLICT' }, 'a.png')).toContain('Đã có tệp tên “a.png”');
-        expect(uploadErrorMessage({ code: 'UPLOAD_TOO_LARGE' }, 'a.png')).toContain('lớn hơn 10 MB');
-        expect(uploadErrorMessage(new Error('network'), 'a.png')).toBe('Không tải lên được “a.png”.');
+        expect(uploadErrorMessage({ code: 'NODE_NAME_CONFLICT' }, 'a.png')).toContain('A file named “a.png” already exists');
+        expect(uploadErrorMessage({ code: 'UPLOAD_TOO_LARGE' }, 'a.png')).toContain('larger than 10 MB');
+        expect(uploadErrorMessage(new Error('network'), 'a.png')).toBe('Could not upload “a.png”.');
     });
 });

@@ -29,8 +29,8 @@ describe("conference creation permission", () => {
         expect(canCreateConference(undefined)).toBe(false);
     });
 
-    it("allows advisors and administrators", () => {
-        expect(canCreateConference({ ...student, academicRole: "advisor" })).toBe(true);
+    it("allows administrators only", () => {
+        expect(canCreateConference({ ...student, academicRole: "advisor" })).toBe(false);
         expect(canCreateConference({ ...student, role: "admin" })).toBe(true);
     });
 });

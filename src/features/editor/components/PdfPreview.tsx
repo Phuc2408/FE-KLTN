@@ -15,19 +15,19 @@ export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError }
             {pdfUrl ? (
                 <iframe
                     src={`${pdfUrl}#toolbar=0&view=FitH&navpanes=0`}
-                    title="Xem trước PDF"
+                    title="PDF preview"
                     className={cn('h-full w-full border-none', isResizing && 'pointer-events-none')}
                 />
             ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
                     <FileText className="size-14 text-white/15" strokeWidth={1} aria-hidden />
                     <p className="mt-4 text-sm font-medium text-white/70">
-                        {hasError ? 'Biên dịch thất bại' : 'Chưa có gì để xem trước'}
+                        {hasError ? 'Compile failed' : 'Nothing to preview yet'}
                     </p>
                     <p className="mt-1.5 max-w-[250px] text-xs leading-relaxed text-white/40">
                         {hasError
-                            ? 'Xem bảng lỗi phía dưới khung soạn thảo để biết cần sửa dòng nào.'
-                            : 'Bấm Compile trên thanh công cụ để dựng tài liệu, PDF sẽ hiện ở đây.'}
+                            ? 'See the error panel below the editor for the lines to fix.'
+                            : 'Click Compile in the toolbar to build the document; the PDF appears here.'}
                     </p>
                 </div>
             )}
@@ -39,7 +39,7 @@ export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError }
                             className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
                             aria-hidden
                         />
-                        <span className="text-[13px] font-medium text-ink">Đang biên dịch TeX…</span>
+                        <span className="text-[13px] font-medium text-ink">Compiling TeX…</span>
                     </div>
                 </div>
             )}

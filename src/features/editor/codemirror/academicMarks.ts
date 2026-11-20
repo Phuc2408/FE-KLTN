@@ -54,7 +54,7 @@ interface MarksValue {
 
 const markOf = (key: string, active: boolean) => Decoration.mark({
     class: active ? 'cm-academic-mark cm-academic-mark-active' : 'cm-academic-mark',
-    attributes: { 'data-academic-key': key, title: 'Câu có gợi ý văn phong học thuật — bấm để xem gợi ý' },
+    attributes: { 'data-academic-key': key, title: 'Academic style suggestion: click to see it' },
     key,
 });
 
@@ -184,7 +184,7 @@ class AddedWords extends WidgetType {
         const words = document.createElement('span');
         words.className = 'cm-ac-ins';
         words.textContent = this.text;
-        words.title = 'Chữ được thêm nếu bạn chấp nhận';
+        words.title = 'Added if you accept';
         if (this.after) outer.append(' ', words);
         else outer.append(words, ' ');
         return outer;
@@ -212,7 +212,7 @@ class SentenceActions extends WidgetType {
         const box = document.createElement('span');
         box.className = 'cm-ac-actions';
         box.setAttribute('role', 'group');
-        box.setAttribute('aria-label', 'Gợi ý cho câu này');
+        box.setAttribute('aria-label', 'Suggestion for this sentence');
 
         const button = (action: InlineAction, label: string, title: string, extra = '', disabled = false) => {
             const element = document.createElement('button');
@@ -244,26 +244,26 @@ class SentenceActions extends WidgetType {
         if (detail.regenerating) {
             const busy = document.createElement('span');
             busy.className = 'cm-ac-busy';
-            busy.textContent = 'Đang tạo…';
+            busy.textContent = 'Generating…';
             box.append(busy);
         }
         if (detail.position) {
-            button('prev', '‹', 'Gợi ý trước', 'cm-ac-btn-quiet');
+            button('prev', '‹', 'Previous suggestion', 'cm-ac-btn-quiet');
             const position = document.createElement('span');
             position.className = 'cm-ac-position';
             position.textContent = detail.position;
             box.append(position);
-            button('next', '›', 'Gợi ý sau', 'cm-ac-btn-quiet');
+            button('next', '›', 'Next suggestion', 'cm-ac-btn-quiet');
         }
         if (detail.diff) {
-            button('accept', '✓ Nhận', 'Chấp nhận: thay câu trong bài bằng gợi ý', 'cm-ac-btn-accept');
-            button('regenerate', '↻ Khác', detail.canRegenerate ? 'Tạo một gợi ý khác' : 'Đã đạt số gợi ý tối đa', '',
+            button('accept', '✓ Accept', 'Accept: replace the sentence in the paper with the suggestion', 'cm-ac-btn-accept');
+            button('regenerate', '↻ Another', detail.canRegenerate ? 'Get another suggestion' : 'This sentence has the most suggestions allowed', '',
                 !detail.canRegenerate);
         } else {
-            button('regenerate', 'Tạo gợi ý', detail.canRegenerate ? 'Nhờ model tạo gợi ý cho câu này' : 'Đã đạt số gợi ý tối đa',
+            button('regenerate', 'Get a suggestion', detail.canRegenerate ? 'Ask the model for a suggestion for this sentence' : 'This sentence has the most suggestions allowed',
                 '', !detail.canRegenerate);
         }
-        button('dismiss', '✕', 'Bỏ qua câu này', 'cm-ac-btn-quiet');
+        button('dismiss', '✕', 'Skip this sentence', 'cm-ac-btn-quiet');
         return box;
     }
 
@@ -272,7 +272,7 @@ class SentenceActions extends WidgetType {
     }
 }
 
-const removedWords = Decoration.mark({ class: 'cm-ac-del', attributes: { title: 'Chữ bị bỏ nếu bạn chấp nhận' } });
+const removedWords = Decoration.mark({ class: 'cm-ac-del', attributes: { title: 'Removed if you accept' } });
 
 const inlineSentence = (key: string, active: boolean) => Decoration.mark({
     class: active ? 'cm-academic-inline cm-academic-inline-active' : 'cm-academic-inline',

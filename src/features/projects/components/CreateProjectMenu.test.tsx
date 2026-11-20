@@ -46,8 +46,8 @@ describe("project creation controls", () => {
         await act(async () => trigger.click());
         const items = container.querySelectorAll<HTMLButtonElement>("[role=menuitem]");
         expect(items).toHaveLength(2);
-        expect(items[0].textContent).toContain("Dự án trống");
-        expect(items[1].textContent).toContain("Nhập từ tệp ZIP");
+        expect(items[0].textContent).toContain("Blank project");
+        expect(items[1].textContent).toContain("Import a ZIP file");
         expect(createBlank).not.toHaveBeenCalled();
         expect(importZip).not.toHaveBeenCalled();
         await act(async () => items[1].click());
@@ -87,7 +87,7 @@ describe("project creation controls", () => {
             onDelete: vi.fn(), onRename: vi.fn(), onClone: vi.fn(),
             onArchive: vi.fn(), onTrash: vi.fn(), onRestore: vi.fn(),
         })));
-        expect(container.textContent).toContain("Chưa có dự án nào");
+        expect(container.textContent).toContain("No projects yet");
         expect(container.querySelector("button")).toBeNull();
     });
 });

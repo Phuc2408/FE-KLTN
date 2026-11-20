@@ -75,59 +75,59 @@ describe('Academic reviewer', () => {
     });
 
     it('sends only the prose and shows each suggestion at its line with the changes marked', async () => {
-        expect(container.textContent).toContain('Chưa phân tích văn phong');
-        await click('Phân tích');
+        expect(container.textContent).toContain('No style review yet');
+        await click('Analyze');
         expect(revisionService.create).toHaveBeenCalledWith(`${FIRST} ${SECOND}`);
-        expect(container.textContent).toContain('dòng 4');
+        expect(container.textContent).toContain('line 4');
         expect(container.querySelector('del')?.textContent).toBe('paper we basically try to show');
         expect([...container.querySelectorAll('ins')].map((n) => n.textContent)).toEqual(['paper, we aim to demonstrate', 'significantly']);
-        expect(container.textContent).toContain('Có thể làm câu khẳng định mạnh hơn bản gốc');
-        expect(container.textContent).toContain('model chưa có bản sửa giữ đúng ý');
+        expect(container.textContent).toContain('May make a stronger claim than the original');
+        expect(container.textContent).toContain('model has no rewrite that keeps your meaning');
         expect(source).toBe(SOURCE);                                       // nothing changes before the writer accepts
     });
 
     it('applies an accepted suggestion, records feedback and can undo it', async () => {
-        await click('Phân tích');
-        await click('Chấp nhận');
+        await click('Analyze');
+        await click('Accept');
         expect(apply).toHaveBeenCalledWith(FIRST, PROPOSAL);
         expect(source).toContain(PROPOSAL);
         expect(revisionService.feedback).toHaveBeenCalledWith({ proposal_id: 'p1', action: 'accepted', p_revise: 0.86, flagged: true });
-        await click('Đã áp dụng');
-        expect(container.textContent).toContain('Đã áp dụng vào bài');
-        await click('Hoàn tác');
+        await click('Applied');
+        expect(container.textContent).toContain('Applied to the paper');
+        await click('Undo');
         expect(source).toBe(SOURCE);
     });
 
     it('regenerates a suggestion for a flagged sentence and lets the writer move between suggestions', async () => {
         vi.mocked(revisionService.regenerate).mockResolvedValue({ text: SECOND, status: 'proposed', proposal: 'The results are good for all the data used here.',
             proposal_id: 'p2', diff: [['equal', 'The results'], ['del', 'is'], ['ins', 'are'], ['equal', 'good for all the data used here.']], checks: null });
-        await click('Phân tích');
-        await click('Tạo gợi ý');
+        await click('Analyze');
+        await click('Get a suggestion');
         expect(revisionService.regenerate).toHaveBeenCalledWith({ text: SECOND, paragraph: `${FIRST} ${SECOND}`, avoid: [] });
         expect(container.textContent).toContain('The results are good for all the data used here.');
 
         vi.mocked(revisionService.regenerate).mockResolvedValue({ text: FIRST, status: 'no_alternative', proposal: null,
             proposal_id: null, diff: null, checks: null });
-        await click('Gợi ý khác');
+        await click('Another suggestion');
         expect(revisionService.regenerate).toHaveBeenLastCalledWith({ text: FIRST, paragraph: `${FIRST} ${SECOND}`, avoid: [PROPOSAL] });
-        expect(container.textContent).toContain('Chưa tìm được gợi ý khác đủ an toàn');
+        expect(container.textContent).toContain('No other safe suggestion was found');
     });
 
     it('dismisses a suggestion without touching the source', async () => {
-        await click('Phân tích');
-        await click('Bỏ qua');
+        await click('Analyze');
+        await click('Skip');
         expect(revisionService.feedback).toHaveBeenCalledWith({ proposal_id: 'p1', action: 'rejected', p_revise: 0.86, flagged: true });
         expect(source).toBe(SOURCE);
-        await click('Đã bỏ qua');
-        await click('Hiện lại');
-        await click('Cần xem');
-        expect(container.querySelectorAll('li[aria-label^="Gợi ý cho dòng"]')).toHaveLength(2);
+        await click('Dismissed');
+        await click('Restore');
+        await click('To review');
+        expect(container.querySelectorAll('li[aria-label^="Suggestion for line"]')).toHaveLength(2);
     });
 
     it('explains a service outage', async () => {
         vi.mocked(revisionService.create).mockRejectedValue({ success: false, code: 'DEPENDENCY_UNAVAILABLE', message: 'x' });
-        await click('Phân tích');
-        expect(container.textContent).toContain('Dịch vụ sửa văn phong chưa sẵn sàng');
+        await click('Analyze');
+        expect(container.textContent).toContain('The academic style service is not ready');
     });
 
     it('never replaces the line break that the service keeps at the end of a sentence', () => {
@@ -143,50 +143,50 @@ describe('Academic reviewer', () => {
     });
 
     it('publishes the open sentences for the editor and reveals the one the writer clicks', async () => {
-        await click('Phân tích');
+        await click('Analyze');
         const marks = useAcademicMarksStore.getState();
         expect(marks.marks.map((m) => [m.key, m.text, m.line])).toEqual([['0:0', FIRST, 4], ['0:1', SECOND, 4]]);
         expect(marks.openKeys).toEqual(['0:0', '0:1']);
         expect(SOURCE.slice(marks.marks[0].from, marks.marks[0].to)).toBe(FIRST);
 
-        await click('Câu gốc');
+        await click('Original');
         expect(useAcademicMarksStore.getState().reveal?.key).toBe('0:0');
         expect(container.querySelector('#academic-card-0\\:0')?.getAttribute('aria-current')).toBe('true');
 
-        await click('Chấp nhận');
+        await click('Accept');
         expect(useAcademicMarksStore.getState().openKeys).toEqual(['0:1']);
     });
 
     it('scrolls to the card of a sentence clicked in the editor', async () => {
         const scroll = vi.fn();
         Element.prototype.scrollIntoView = scroll;
-        await click('Phân tích');
-        await click('Bỏ qua');
-        await click('Đã bỏ qua');
+        await click('Analyze');
+        await click('Skip');
+        await click('Dismissed');
         await act(async () => useAcademicMarksStore.getState().pickMark('0:1'));
         await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
-        expect(container.querySelector('[role=tab][aria-selected=true]')?.textContent).toContain('Cần xem');
+        expect(container.querySelector('[role=tab][aria-selected=true]')?.textContent).toContain('To review');
         expect(scroll).toHaveBeenCalled();
         expect(container.querySelector('#academic-card-0\\:1')?.getAttribute('aria-current')).toBe('true');
     });
 
     it('in the inline view gives the editor each suggestion and takes the writer\'s choice from there', async () => {
-        await click('Phân tích');
-        await click('Sửa trong bài');
+        await click('Analyze');
+        await click('Inline');
         const marks = useAcademicMarksStore.getState();
         expect(marks.mode).toBe('inline');
         expect(marks.details['0:0']).toMatchObject({
             original: FIRST, diff: job().results[0].diff, position: null, canRegenerate: true,
-            hints: ['Có thể làm câu khẳng định mạnh hơn bản gốc'],
+            hints: ['May make a stronger claim than the original'],
         });
         expect(marks.details['0:1'].diff).toBeNull();
-        expect(container.querySelector('[role=radio][aria-checked=true]')?.textContent).toContain('Sửa trong bài');
+        expect(container.querySelector('[role=radio][aria-checked=true]')?.textContent).toContain('Inline');
         const buttons = [...container.querySelectorAll('button')].map((button) => button.textContent ?? '');
-        expect(buttons.some((label) => label.includes('Chấp nhận'))).toBe(false);  // the buttons are in the editor now
+        expect(buttons.some((label) => label.includes('Accept'))).toBe(false);  // the buttons are in the editor now
 
-        await click('Câu sau');
+        await click('Next sentence');
         expect(useAcademicMarksStore.getState().reveal?.key).toBe('0:0');
-        expect(container.textContent).toContain('Câu 1/2');
+        expect(container.textContent).toContain('Sentence 1/2');
 
         vi.mocked(revisionService.regenerate).mockResolvedValue({
             text: FIRST, status: 'proposed', proposal: 'Another version.', proposal_id: 'p2', checks: null,

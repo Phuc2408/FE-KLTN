@@ -1,20 +1,24 @@
 'use client';
 
-import { useState } from 'react';
-import { CheckCircle2, Circle, MessageSquare, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { MessageSquare, Reply, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { formatRelativeTime } from '@/lib/format';
 import type { PaperComment } from '../types/conference.type';
-import { orderComments } from '../utils/paper';
+import { conferenceErrorMessage } from '../utils/paper';
+import { commentRootId, commentThreads } from '../utils/comment-threads';
 import { CommentAttachments } from './CommentAttachments';
+import { textareaClass } from './Modal';
 
 interface CommentListProps {
     paperId: string;
     comments: PaperComment[];
     activeCommentId: string | null;
     onSelect: (commentId: string) => void;
-    onToggleResolved: (comment: PaperComment) => void;
+    onToggleResolved?: (comment: PaperComment) => void;
     onDelete: (comment: PaperComment) => void;
+    onReply?: (comment: PaperComment, text: string) => Promise<void>;
     currentUserId: string | null;
     emptyText: string;
 }
@@ -24,129 +28,257 @@ export function CommentList({
     comments,
     activeCommentId,
     onSelect,
-    onToggleResolved,
     onDelete,
+    onReply,
     currentUserId,
     emptyText,
 }: CommentListProps) {
-    const [showResolved, setShowResolved] = useState(true);
-    const ordered = orderComments(comments);
-    const openCount = ordered.filter((comment) => !comment.resolved).length;
-    const visible = showResolved ? ordered : ordered.filter((comment) => !comment.resolved);
+    const [replyTo, setReplyTo] = useState<string | null>(null);
+    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [sending, setSending] = useState<string | null>(null);
+    const [error, setError] = useState<{ id: string; text: string } | null>(null);
+    const cards = useRef(new Map<string, HTMLLIElement>());
+    const replyFields = useRef(new Map<string, HTMLTextAreaElement>());
+    const threads = commentThreads(comments);
+    const selectedRoot = commentRootId(comments, activeCommentId);
+    const sendingRef = useRef(false);
 
-    if (ordered.length === 0) {
+    useEffect(() => {
+        if (selectedRoot) cards.current.get(selectedRoot)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, [selectedRoot, comments]);
+    useEffect(() => {
+        if (replyTo) replyFields.current.get(replyTo)?.focus();
+    }, [replyTo]);
+
+    const sendReply = async (event: React.FormEvent, root: PaperComment) => {
+        event.preventDefault();
+        const text = drafts[root.id]?.trim();
+        if (!onReply || !text || sendingRef.current) return;
+        sendingRef.current = true;
+        setSending(root.id);
+        setError(null);
+        try {
+            await onReply(root, text);
+            setDrafts((current) => ({ ...current, [root.id]: '' }));
+            setReplyTo(null);
+        } catch (failure) {
+            setError({ id: root.id, text: conferenceErrorMessage(failure, 'Could not send the reply.') });
+        } finally {
+            sendingRef.current = false;
+            setSending(null);
+        }
+    };
+    if (!threads.length)
         return (
             <div className="flex flex-col items-center px-6 py-12 text-center">
-                <span className="grid size-12 place-items-center rounded-xl border border-line bg-canvas-accent text-ink-subtle">
-                    <MessageSquare className="size-5" aria-hidden />
-                </span>
-                <p className="mt-3 max-w-[240px] text-[13px] leading-relaxed text-ink-muted">{emptyText}</p>
+                <MessageSquare className="size-8 text-ink-subtle" aria-hidden />
+                <p className="mt-3 max-w-[260px] text-[13px] leading-relaxed text-ink-muted">{emptyText}</p>
             </div>
         );
-    }
 
     return (
-        <div>
-            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-                <p className="text-[12.5px] text-ink-muted">
-                    <strong className="text-ink">{openCount}</strong> chưa xử lý · {ordered.length} góp ý
-                </p>
-                <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-ink-muted">
-                    <input
-                        type="checkbox"
-                        checked={showResolved}
-                        onChange={(event) => setShowResolved(event.target.checked)}
-                        className="accent-[var(--color-brand)]"
-                    />
-                    Hiện đã xử lý
-                </label>
-            </div>
-
-            <ul className="divide-y divide-line">
-                {visible.map((comment) => {
-                    const number = ordered.indexOf(comment) + 1;
-                    const active = comment.id === activeCommentId;
-
+        <div className="bg-slate-50/70 pb-3">
+            <p className="px-4 py-3 text-xs text-ink-muted">
+                {threads.length} {threads.length === 1 ? 'comment' : 'comments'} · {comments.length - threads.length} {comments.length - threads.length === 1 ? 'reply' : 'replies'}
+            </p>
+            <ul className="space-y-3 px-3">
+                {threads.map(({ root, replies }, index) => {
+                    const active = root.id === selectedRoot;
+                    const expanded = active || replyTo === root.id;
                     return (
                         <li
-                            key={comment.id}
+                            key={root.id}
+                            data-comment-thread={root.id}
+                            ref={(element) => {
+                                if (element) cards.current.set(root.id, element);
+                                else cards.current.delete(root.id);
+                            }}
                             className={cn(
-                                'px-4 py-3 transition-colors',
-                                active ? 'bg-brand-soft/60' : 'hover:bg-surface-muted'
+                                'overflow-hidden rounded-xl border bg-white shadow-2xs transition-colors',
+                                active
+                                    ? 'border-brand-line ring-1 ring-brand-line'
+                                    : 'border-line hover:border-brand-line',
                             )}
                         >
-                            <div className="flex items-start gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => onSelect(comment.id)}
-                                    title="Xem vị trí trên PDF"
-                                    className={cn(
-                                        'mt-0.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-full rounded-bl-none text-[11px] font-bold',
-                                        comment.resolved ? 'bg-ink-subtle text-white' : 'bg-danger text-danger-fg'
-                                    )}
-                                >
-                                    {number}
-                                </button>
-
-                                <div className="min-w-0 flex-1">
+                            <div className="p-3.5">
+                                <div className="mb-2 flex items-start gap-2">
+                                    <span
+                                        aria-hidden
+                                        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand"
+                                    >
+                                        {initials(root.author.name)}
+                                    </span>
                                     <button
                                         type="button"
-                                        onClick={() => onSelect(comment.id)}
-                                        className="block w-full cursor-pointer text-left"
+                                        onClick={() => onSelect(root.id)}
+                                        className="min-w-0 flex-1 text-left"
+                                        title="Show on the PDF"
                                     >
-                                        <span
-                                            className={cn(
-                                                'block whitespace-pre-wrap text-[13px] leading-relaxed [overflow-wrap:anywhere]',
-                                                comment.resolved ? 'text-ink-subtle line-through' : 'text-ink'
-                                            )}
-                                        >
-                                            {comment.text}
+                                        <span className="block text-[13px] font-semibold text-ink">
+                                            {root.author.name}
+                                        </span>
+                                        <span className="block text-[11px] text-ink-subtle">
+                                            {root.authorRole === 'advisor' ? 'Lecturer · ' : ''}Page {root.page} ·{' '}
+                                            {formatRelativeTime(root.createdAt)}
                                         </span>
                                     </button>
-                                    <CommentAttachments paperId={paperId} attachments={comment.attachments} />
-                                    <p className="mt-1 text-[11px] text-ink-subtle">
-                                        {comment.author.name}
-                                        {comment.authorRole === 'advisor' && ' (thầy/cô)'} · trang {comment.page} ·{' '}
-                                        {formatRelativeTime(comment.createdAt)}
-                                    </p>
-
-                                    <div className="mt-1.5 flex items-center gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelect(root.id)}
+                                        aria-label={`Show comment ${index + 1} on the PDF`}
+                                        className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-bold text-brand"
+                                    >
+                                        {index + 1}
+                                    </button>
+                                    {root.author.id === currentUserId && (
                                         <button
                                             type="button"
-                                            onClick={() => onToggleResolved(comment)}
+                                            aria-label="Delete comment"
+                                            title="Delete comment"
+                                            onClick={() => onDelete(root)}
+                                            className="grid size-6 shrink-0 place-items-center rounded text-ink-subtle hover:bg-danger-soft hover:text-danger-ink"
+                                        >
+                                            <Trash2 className="size-3.5" aria-hidden />
+                                        </button>
+                                    )}
+                                </div>
+                                {root.selection && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelect(root.id)}
+                                        title="Show the selected passage on the PDF"
+                                        className="mb-2 block w-full text-left"
+                                    >
+                                        <blockquote
                                             className={cn(
-                                                'inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px] font-medium transition-colors',
-                                                comment.resolved
-                                                    ? 'text-brand hover:bg-brand-soft'
-                                                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                                                'rounded-r-lg border-l-2 border-amber-400 bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-slate-700',
+                                                !active && 'line-clamp-3',
                                             )}
                                         >
-                                            {comment.resolved ? (
-                                                <CheckCircle2 className="size-3.5" aria-hidden />
-                                            ) : (
-                                                <Circle className="size-3.5" aria-hidden />
-                                            )}
-                                            {comment.resolved ? 'Đã xử lý' : 'Đánh dấu đã sửa'}
-                                        </button>
-
-                                        {comment.author.id === currentUserId && (
-                                            <button
-                                                type="button"
-                                                onClick={() => onDelete(comment)}
-                                                aria-label="Xoá góp ý"
-                                                title="Xoá góp ý"
-                                                className="ml-auto grid size-6 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"
-                                            >
-                                                <Trash2 className="size-3.5" aria-hidden />
-                                            </button>
+                                            {root.selection.quote}
+                                        </blockquote>
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => onSelect(root.id)}
+                                    title="Show on the PDF"
+                                    className="block w-full text-left"
+                                >
+                                    <span
+                                        className={cn(
+                                            'block whitespace-pre-wrap text-[13px] leading-relaxed text-ink [overflow-wrap:anywhere]',
+                                            !active && 'line-clamp-4',
                                         )}
-                                    </div>
-                                </div>
+                                    >
+                                        {root.text}
+                                    </span>
+                                </button>
+                                <CommentAttachments paperId={paperId} attachments={root.attachments} />
+                                {!expanded && replies.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelect(root.id)}
+                                        className="mt-2 text-xs font-semibold text-brand"
+                                    >
+                                        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                                    </button>
+                                )}
+                                {onReply && !expanded && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setReplyTo(root.id);
+                                        }}
+                                        className="mt-2 flex items-center gap-1 text-xs font-semibold text-brand"
+                                    >
+                                        <Reply className="size-3.5" aria-hidden />
+                                        Reply
+                                    </button>
+                                )}
                             </div>
+                            {expanded &&
+                                replies.map((reply) => (
+                                    <div
+                                        key={reply.id}
+                                        className={cn(
+                                            'border-t border-line px-3.5 py-3',
+                                            reply.id === activeCommentId ? 'bg-brand-soft/40' : 'bg-surface-muted/30',
+                                        )}
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <p className="text-xs font-semibold text-ink">
+                                                {reply.author.name}
+                                                <span className="ml-2 font-normal text-ink-subtle">
+                                                    {formatRelativeTime(reply.createdAt)}
+                                                </span>
+                                            </p>
+                                            {reply.author.id === currentUserId && (
+                                                <button
+                                                    type="button"
+                                                    aria-label="Delete comment"
+                                                    title="Delete comment"
+                                                    onClick={() => onDelete(reply)}
+                                                    className="text-ink-subtle hover:text-danger-ink"
+                                                >
+                                                    <Trash2 className="size-3.5" aria-hidden />
+                                                </button>
+                                            )}
+                                        </div>
+                                        <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+                                            {reply.text}
+                                        </p>
+                                        <CommentAttachments paperId={paperId} attachments={reply.attachments} />
+                                    </div>
+                                ))}
+                            {expanded && onReply && (
+                                <form
+                                    onSubmit={(event) => void sendReply(event, root)}
+                                    className="space-y-2 border-t border-line bg-surface-muted/30 p-3"
+                                >
+                                    <textarea
+                                        ref={(element) => {
+                                            if (element) replyFields.current.set(root.id, element);
+                                            else replyFields.current.delete(root.id);
+                                        }}
+                                        aria-label={`Reply to ${root.author.name}`}
+                                        placeholder="Reply to this comment…"
+                                        value={drafts[root.id] ?? ''}
+                                        rows={2}
+                                        maxLength={4000}
+                                        disabled={sending === root.id}
+                                        onChange={(event) =>
+                                            setDrafts((current) => ({ ...current, [root.id]: event.target.value }))
+                                        }
+                                        className={cn(textareaClass, 'text-[13px]')}
+                                        required
+                                    />
+                                    {error?.id === root.id && (
+                                        <p role="alert" className="text-xs text-danger-ink">
+                                            {error.text}
+                                        </p>
+                                    )}
+                                    <div className="flex justify-end">
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            loading={sending === root.id}
+                                            disabled={!drafts[root.id]?.trim() || Boolean(sending)}
+                                        >
+                                            Send reply
+                                        </Button>
+                                    </div>
+                                </form>
+                            )}
                         </li>
                     );
                 })}
             </ul>
         </div>
     );
+}
+
+function initials(name: string): string {
+    const words = name.trim().split(/\s+/);
+    return (words[0]?.[0] ?? '') + (words.length > 1 ? (words.at(-1)?.[0] ?? '') : '');
 }

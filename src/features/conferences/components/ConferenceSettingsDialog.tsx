@@ -14,6 +14,7 @@ import { CUSTOM_TEMPLATE_ID, DEFAULT_TEMPLATE, LATEX_TEMPLATES } from '../templa
 import type { Conference } from '../types/conference.type';
 import { conferenceErrorMessage } from '../utils/paper';
 import { fieldLabelClass, Modal, parseEmails, textareaClass } from './Modal';
+import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 interface ConferenceSettingsDialogProps {
     /** Edits this conference; omitted = create a new one. */
@@ -24,8 +25,9 @@ interface ConferenceSettingsDialogProps {
 
 export function ConferenceSettingsDialog({ conference, onClose, onSaved }: ConferenceSettingsDialogProps) {
     const router = useRouter();
+    const { basePath } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
-    const canManage = canCreateConference(user) && (!conference || conference.advisor.id === user?.id);
+    const canManage = canCreateConference(user);
     const isEdit = Boolean(conference);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [name, setName] = useState(conference?.name ?? '');
@@ -34,6 +36,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
     const [website, setWebsite] = useState(conference?.website ?? '');
     const [description, setDescription] = useState(conference?.description ?? '');
     const [emails, setEmails] = useState('');
+    const [reviewerEmails, setReviewerEmails] = useState(conference?.reviewers.map(reviewer => reviewer.email).join('\n') ?? '');
     const [templateId, setTemplateId] = useState(conference?.templateId ?? DEFAULT_TEMPLATE.id);
     const [custom, setCustom] = useState(
         conference?.templateId === CUSTOM_TEMPLATE_ID
@@ -47,7 +50,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
         if (!file) return;
         const content = await file.text();
         if (!/\\documentclass/.test(content)) {
-            setError('File không có \\documentclass — hãy chọn file main.tex của template.');
+            setError('The file has no \\documentclass. Choose the template’s main.tex file.');
             return;
         }
         setCustom({ name: file.name.replace(/\.tex$/i, ''), content });
@@ -76,30 +79,33 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
         setSubmitting(true);
         setError(null);
         try {
+            const reviewers = parseEmails(reviewerEmails);
+            if (!reviewers.length) throw new Error('Assign at least one lecturer.');
             if (conference) {
-                onSaved?.(await conferenceService.update(conference.id, settings));
+                await conferenceService.update(conference.id, settings);
+                onSaved?.(await conferenceService.setReviewers(conference.id, reviewers));
                 onClose();
             } else {
-                const created = await conferenceService.create({ ...settings, memberEmails: parseEmails(emails) });
-                router.push(`/conferences/${created.id}`);
+                const created = await conferenceService.create({ ...settings, memberEmails: parseEmails(emails), reviewerEmails: reviewers });
+                router.push(`${basePath}/${created.id}`);
             }
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Không lưu được hội nghị.'));
+            setError(conferenceErrorMessage(saveError, 'Could not save the conference.'));
             setSubmitting(false);
         }
     };
 
     const templateOptions = [
         ...LATEX_TEMPLATES.map(({ id, name: label, description: hint }) => ({ id, label, hint })),
-        ...(custom ? [{ id: CUSTOM_TEMPLATE_ID, label: custom.name, hint: 'Template đã import' }] : []),
+        ...(custom ? [{ id: CUSTOM_TEMPLATE_ID, label: custom.name, hint: 'Imported template' }] : []),
     ];
 
     if (!canManage) return null;
 
     return (
         <Modal
-            title={isEdit ? 'Cài đặt hội nghị' : 'Tạo hội nghị'}
-            subtitle={isEdit ? conference?.name : 'Bạn sẽ là người hướng dẫn, duyệt bài của các nhóm'}
+            title={isEdit ? 'Conference settings' : 'New conference'}
+            subtitle={isEdit ? conference?.name : 'Set up the conference and assign the reviewing lecturers'}
             icon={
                 isEdit ? (
                     <Settings2 className="size-[18px]" aria-hidden />
@@ -111,7 +117,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
         >
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <Input
-                    label="Tên hội nghị"
+                    label="Conference name"
                     required
                     autoFocus
                     value={name}
@@ -166,32 +172,32 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                         className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-brand hover:underline"
                     >
                         <Upload className="size-3.5" aria-hidden />
-                        Import file .tex của hội nghị
+                        Import the conference’s .tex file
                     </button>
                     <p className="mt-1 text-xs text-ink-subtle">
-                        Các nhóm tạo project mới sẽ bắt đầu từ template này. Dùng {'{{TITLE}}'} để chèn tên bài.
+                        New group projects start from this template. Use {'{{TITLE}}'} to insert the paper title.
                     </p>
                 </fieldset>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Input
-                        label="Deadline nộp bài"
+                        label="Submission deadline"
                         type="date"
                         value={deadline}
                         onChange={(event) => setDeadline(event.target.value)}
                     />
                     <Input
-                        label="Số trang tối đa"
+                        label="Page limit"
                         type="number"
                         min={1}
                         max={100}
                         value={maxPages}
                         onChange={(event) => setMaxPages(event.target.value)}
-                        placeholder="Không giới hạn"
+                        placeholder="No limit"
                     />
                 </div>
                 <p className="-mt-2 text-xs text-ink-subtle">
-                    Hệ thống chặn gửi duyệt khi quá deadline hoặc PDF dài hơn số trang cho phép.
+                    Submissions are blocked after the deadline or when the PDF is longer than the page limit.
                 </p>
 
                 <Input
@@ -202,19 +208,19 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                     placeholder="https://…"
                 />
                 <label className="flex flex-col gap-1.5">
-                    <span className={fieldLabelClass}>Mô tả / yêu cầu khác</span>
+                    <span className={fieldLabelClass}>Description / other requirements</span>
                     <textarea
                         rows={2}
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
-                        placeholder="VD: double-blind, ẩn tên tác giả khi nộp"
+                        placeholder="E.g. double-blind: hide author names when submitting"
                         className={textareaClass}
                     />
                 </label>
 
                 {!isEdit && (
                     <label className="flex flex-col gap-1.5">
-                        <span className={fieldLabelClass}>Email sinh viên</span>
+                        <span className={fieldLabelClass}>Student emails</span>
                         <textarea
                             rows={3}
                             value={emails}
@@ -223,19 +229,26 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                             className={textareaClass}
                         />
                         <span className="text-xs text-ink-subtle">
-                            Có thể bỏ trống và gửi link mời sau. {parseEmails(emails).length} email hợp lệ.
+                            You can leave this empty and send invite links later. {parseEmails(emails).length} valid {parseEmails(emails).length === 1 ? 'email' : 'emails'}.
                         </span>
                     </label>
                 )}
+
+                <label className="flex flex-col gap-1.5">
+                    <span className={fieldLabelClass}>Assigned lecturer emails</span>
+                    <textarea rows={3} required value={reviewerEmails} onChange={event => setReviewerEmails(event.target.value)}
+                        placeholder={'gv1@example.com\ngv2@example.com'} className={textareaClass} />
+                    <span className="text-xs text-ink-subtle">Every lecturer on the current list must approve the same PDF. Newly added lecturers continue the review; the votes of those still on the list are kept.</span>
+                </label>
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
 
                 <div className="flex justify-end gap-2">
                     <Button type="button" variant="ghost" onClick={onClose}>
-                        Huỷ
+                        Cancel
                     </Button>
                     <Button type="submit" loading={submitting} disabled={!name.trim()}>
-                        {isEdit ? 'Lưu cài đặt' : 'Tạo hội nghị'}
+                        {isEdit ? 'Save settings' : 'Create conference'}
                     </Button>
                 </div>
             </form>

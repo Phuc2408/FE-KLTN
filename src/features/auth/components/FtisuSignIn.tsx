@@ -8,12 +8,13 @@ import { useNextPath, withNext } from '../hooks/useNextPath';
 import { safeInternalPath } from '@/lib/auth/session';
 
 const errors: Record<string, string> = {
-    FTISU_ACCESS_DENIED: 'Bạn đã hủy hoặc từ chối đăng nhập FTISU.',
-    FTISU_STATE_INVALID: 'Phiên đăng nhập đã hết hạn. Vui lòng thử lại.',
-    FTISU_ACCOUNT_LINK_REQUIRED: 'Email đã thuộc một tài khoản khác trên LaTeX Studio. Hãy liên hệ quản trị viên để xác minh liên kết.',
-    FTISU_NOT_CONFIGURED: 'Đăng nhập FTISU chưa sẵn sàng.',
-    FTISU_UNAVAILABLE: 'FTISU chưa phản hồi. Vui lòng thử lại sau.',
-    FTISU_EMAIL_REQUIRED: 'Tài khoản FTISU cần email đã xác minh.',
+    FTISU_ACCESS_DENIED: 'You cancelled or declined the FTISU sign-in.',
+    FTISU_STATE_INVALID: 'The sign-in session expired. Please try again.',
+    FTISU_ACCOUNT_LINK_REQUIRED: 'This email already has a local account. Sign in to it, open Profile and choose Link FTISU to keep your projects.',
+    FTISU_LINK_EMAIL_MISMATCH: 'Choose the FTISU account whose verified email matches your local account.',
+    FTISU_NOT_CONFIGURED: 'FTISU sign-in is not available yet.',
+    FTISU_UNAVAILABLE: 'FTISU is not responding. Please try again later.',
+    FTISU_EMAIL_REQUIRED: 'The FTISU account needs a verified email.',
 };
 
 export function FtisuSignIn() {
@@ -26,15 +27,15 @@ export function FtisuSignIn() {
             if (!active) return;
             setConfig(value);
             const code = new URL(window.location.href).searchParams.get('ftisu_error');
-            if (code) setError(errors[code] || 'Không thể hoàn tất đăng nhập FTISU. Vui lòng thử lại.');
-        }).catch(() => { if (active) setError('Chưa kết nối được dịch vụ đăng nhập FTISU.'); });
+            if (code) setError(errors[code] || 'Could not finish signing in with FTISU. Please try again.');
+        }).catch(() => { if (active) setError('Could not reach the FTISU sign-in service.'); });
         return () => { active = false; };
     }, []);
     return <div className="mb-6 space-y-3 border-b border-line pb-6">
         <Button type="button" variant="secondary" fullWidth disabled={!config?.enabled}
-            onClick={() => ftisuService.start(next)}>Tiếp tục với tài khoản FTISU</Button>
-        {config && !config.enabled && <p className="text-xs text-ink-muted">Đăng nhập FTISU chưa sẵn sàng.</p>}
+            onClick={() => ftisuService.start(next)}>Continue with FTISU</Button>
+        {config && !config.enabled && <p className="text-xs text-ink-muted">FTISU sign-in is not available yet.</p>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        {config?.directAuthEnabled && <Link href={withNext('/auth/ftisu/direct', safeInternalPath(next))} className="block text-center text-xs text-brand">Đăng nhập / đăng ký FTISU trực tiếp</Link>}
+        {config?.directAuthEnabled && <Link href={withNext('/auth/ftisu/direct', safeInternalPath(next))} className="block text-center text-xs text-brand">Sign in or sign up with FTISU directly</Link>}
     </div>;
 }

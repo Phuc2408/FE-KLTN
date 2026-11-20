@@ -56,7 +56,7 @@ interface EditorMainProps {
 
 class PdfCompilationError extends Error {
     constructor() {
-        super('Không thể dựng PDF để quét. Hãy xem lỗi biên dịch và thử lại.');
+        super('Could not build the PDF to scan. Check the compile errors and try again.');
     }
 }
 
@@ -78,7 +78,7 @@ const screenFiles = (files: File[], accepts: (file: File) => boolean, refusal: (
         if (!accepts(file)) {
             refused.push(refusal(file));
         } else if (file.size > MAX_ASSET_BYTES) {
-            refused.push(`“${file.name}” lớn hơn 10 MB.`);
+            refused.push(`“${file.name}” is larger than 10 MB.`);
         } else {
             accepted.push(file);
         }
@@ -389,17 +389,17 @@ export default function EditorMain({ projectId }: EditorMainProps) {
      * on every keystroke with it.
      */
     const prepareLatestPdf = useCallback(async (signal?: AbortSignal) => {
-        if (!canEditProject) throw new Error('Bạn cần quyền owner hoặc editor để quét tài liệu.');
-        if (!mainNodeIdRef.current) throw new Error('Hãy chọn tệp LaTeX chính trước khi quét toàn bộ tài liệu.');
+        if (!canEditProject) throw new Error('You need the owner or editor role to scan the document.');
+        if (!mainNodeIdRef.current) throw new Error('Choose the main LaTeX file before scanning the whole document.');
         const currentFile = selectedFileRef.current;
         const currentCode = codeRef.current;
         const currentCollaboration = collaborationRef.current;
         const node = fileTreeRef.current.find((entry) => entry.id === selectedNodeIdRef.current);
         if (node?.type === 'file' && currentFile?.nodeId !== node.id) {
-            throw new Error('Đang mở nội dung tệp. Hãy đợi tải xong rồi thử lại.');
+            throw new Error('The file is still opening. Wait for it to load, then try again.');
         }
         if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
-            throw new Error('Chưa đồng bộ được nội dung realtime. Hãy đợi kết nối lại.');
+            throw new Error('The realtime content has not synced yet. Wait for the connection to come back.');
         }
         // A file deleted moments ago must be gone from the build too.
         await flushDeletesRef.current();
@@ -420,7 +420,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         } catch (error) {
             // compilePdf has already recorded the real TeX log on failure.
             if (!(error instanceof PdfCompilationError)) {
-                reportCompileError(error instanceof Error ? error.message : 'Không thể lưu nội dung trước khi biên dịch.');
+                reportCompileError(error instanceof Error ? error.message : 'Could not save the content before compiling.');
             }
         }
     }, [prepareLatestPdf, reportCompileError]);
@@ -478,12 +478,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const reportUploads = useCallback((uploaded: number, failures: string[], where: string) => {
         if (failures.length === 0) {
             if (uploaded > 0) {
-                showNotice({ tone: 'info', text: `Đã tải ${uploaded} tệp lên ${where}.` });
+                showNotice({ tone: 'info', text: `Uploaded ${uploaded} ${uploaded === 1 ? 'file' : 'files'} to ${where}.` });
             }
             return;
         }
-        const others = failures.length > 1 ? ` (và ${failures.length - 1} tệp khác cũng lỗi)` : '';
-        const done = uploaded > 0 ? ` Đã tải lên ${uploaded} tệp.` : '';
+        const others = failures.length > 1 ? ` (and ${failures.length - 1} more ${failures.length === 2 ? 'file' : 'files'} failed)` : '';
+        const done = uploaded > 0 ? ` Uploaded ${uploaded} ${uploaded === 1 ? 'file' : 'files'}.` : '';
         showNotice({ tone: 'error', text: `${failures[0]}${others}${done}` });
     }, [showNotice]);
 
@@ -496,14 +496,14 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isUploadableAsset,
-            (file) => `“${file.name}” không phải ảnh, PDF hay EPS nên không tải lên được.`
+            (file) => `“${file.name}” is not an image, PDF or EPS, so it was not uploaded.`
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, parentId)
             : { paths: [], failures: [] };
 
         const folderName = parentId ? fileTreeRef.current.find((node) => node.id === parentId)?.name : null;
-        reportUploads(paths.length, [...refused, ...failures], folderName ? `thư mục “${folderName}”` : 'thư mục gốc');
+        reportUploads(paths.length, [...refused, ...failures], folderName ? `the “${folderName}” folder` : 'the root folder');
     }, [canChangeFiles, reportUploads, uploadAll]);
 
     /** Images dropped onto the text; the editor inserts a figure for each path returned. */
@@ -515,7 +515,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isLatexGraphic,
-            (file) => `pdfLaTeX không chèn được “${file.name}”: chỉ hỗ trợ PNG, JPG, PDF hoặc EPS.`
+            (file) => `pdfLaTeX cannot include “${file.name}”: only PNG, JPG, PDF or EPS are supported.`
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, imagesFolderId(fileTreeRef.current))
@@ -602,7 +602,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             }
         } catch (error) {
             console.error('Undo failed:', error);
-            showNotice({ tone: 'error', text: 'Không hoàn tác được thao tác này.' });
+            showNotice({ tone: 'error', text: 'This action could not be undone.' });
         }
     }, [fileUndoLast, showNotice]);
 
@@ -626,7 +626,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         showNotice({
             tone: 'info',
             text,
-            action: { label: 'Hoàn tác', run: () => void handleUndoFileAction() },
+            action: { label: 'Undo', run: () => void handleUndoFileAction() },
             undoable: true,
             durationMs,
         });
@@ -701,8 +701,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             showNotice({
                 tone: 'error',
                 text: (error as { code?: string } | null)?.code === 'NODE_NAME_CONFLICT'
-                    ? `Đã có tệp tên “${newName}” ở thư mục này.`
-                    : `Không đổi tên được “${oldName ?? newName}”.`,
+                    ? `A file named “${newName}” already exists in this folder.`
+                    : `Could not rename “${oldName ?? newName}”.`,
             });
             return;
         }
@@ -719,7 +719,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             ? await syncReferences(rename)
             : { updated: [], failed: [] };
 
-        recordUndo(`Đã đổi lại tên “${oldName}”.`, async () => {
+        recordUndo(`Renamed back to “${oldName}”.`, async () => {
             await editorService.renameNode(projectId, nodeId, oldName);
             await refreshProject();
             if (rename) {
@@ -729,20 +729,20 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
         const total = updated.reduce((sum, file) => sum + file.count, 0);
         const synced = total > 0
-            ? ` và cập nhật ${total} chỗ trong ${updated.map((file) => file.name).join(', ')}`
+            ? ` and updated ${total} ${total === 1 ? 'reference' : 'references'} in ${updated.map((file) => file.name).join(', ')}`
             : '';
-        const missed = failed.length > 0 ? ` Không cập nhật được ${failed.join(', ')}.` : '';
+        const missed = failed.length > 0 ? ` Could not update ${failed.join(', ')}.` : '';
         // pdfLaTeX copes with spaces in file names, but BibTeX cannot find such a .bib.
         const bibWarning = target === 'bib' && /\s/.test(newName)
-            ? ' Lưu ý: BibTeX không đọc được tên .bib có khoảng trắng.'
+            ? ' Note: BibTeX cannot read a .bib name that contains spaces.'
             : '';
-        offerUndo(`Đã đổi tên “${oldName}” thành “${newName}”${synced}.${missed}${bibWarning}`);
+        offerUndo(`Renamed “${oldName}” to “${newName}”${synced}.${missed}${bibWarning}`);
     }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences]);
 
     const deleteLater = fileUndo.deleteLater;
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
-        const label = node.type === 'folder' ? 'thư mục' : 'tệp';
+        const label = node.type === 'folder' ? 'folder' : 'file';
 
         // Leave a file that is open in the editor, also when it sits inside a deleted folder.
         const openId = selectedNodeIdRef.current;
@@ -756,7 +756,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
 
         deleteLater(node.id, {
-            undone: `Đã khôi phục ${label} “${node.name}”.`,
+            undone: `Restored the ${label} “${node.name}”.`,
             onRestore: () => {
                 if (wasOpen) setSelectedNodeId(openId);
             },
@@ -765,13 +765,13 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     await editorService.deleteNode(projectId, node.id);
                 } catch (error) {
                     console.error('Delete node failed:', error);
-                    showNotice({ tone: 'error', text: `Không xoá được ${label} “${node.name}”, nên đã giữ lại.` });
+                    showNotice({ tone: 'error', text: `Could not delete the ${label} “${node.name}”, so it was kept.` });
                     throw error;
                 }
                 await refreshProject();
             },
         });
-        offerUndo(`Đã xoá ${label} “${node.name}”.`, DELETE_UNDO_MS);
+        offerUndo(`Deleted the ${label} “${node.name}”.`, DELETE_UNDO_MS);
     }, [canEditProject, deleteLater, offerUndo, projectId, refreshProject, showNotice]);
 
     const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
@@ -926,7 +926,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
                             aria-hidden
                         />
-                        <p className="text-sm text-ink-muted">Đang mở dự án…</p>
+                        <p className="text-sm text-ink-muted">Opening the project…</p>
                     </div>
                     <div className="hidden w-[45%] animate-shimmer bg-viewer lg:block" />
                 </div>
@@ -1005,7 +1005,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             />
                         ) : (
                             <p className="text-sm text-ink-subtle">
-                                Không xem trước được tệp này.
+                                This file cannot be previewed.
                             </p>
                         )}
                     </main>
@@ -1039,9 +1039,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 ) : (
                     <main className="flex flex-1 flex-col items-center justify-center gap-2 bg-surface p-6 text-center">
                         <FileText className="size-10 text-ink-subtle/40" strokeWidth={1.5} aria-hidden />
-                        <p className="text-sm font-medium text-ink">Chưa mở tệp nào</p>
+                        <p className="text-sm font-medium text-ink">No file is open</p>
                         <p className="max-w-xs text-[13px] text-ink-muted">
-                            Chọn một tệp ở thanh bên để bắt đầu soạn thảo.
+                            Choose a file in the sidebar to start editing.
                         </p>
                     </main>
                 )}
@@ -1065,9 +1065,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     }}
                     role="separator"
                     aria-orientation="vertical"
-                    aria-label="Đổi chiều rộng khung xem trước — mũi tên để chỉnh, Enter hoặc nháy đúp để đặt lại"
+                    aria-label="Resize the preview: arrow keys adjust, Enter or double-click resets"
                     tabIndex={0}
-                    title="Kéo để chỉnh · nháy đúp để đặt lại"
+                    title="Drag to resize · double-click to reset"
                     className={`group z-[var(--z-resizer)] hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line transition-colors focus-visible:outline-none lg:flex
                         ${layout.isResizingX ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
                 >

@@ -7,7 +7,7 @@ const POLL_INTERVAL_MS = 1000;
 
 const errorMessage = (error: unknown) =>
     typeof error === 'object' && error !== null && 'message' in error
-        ? String((error as { message?: unknown }).message || 'Lỗi không xác định')
+        ? String((error as { message?: unknown }).message || 'Unknown error')
         : String(error);
 
 export type CompileStatus = 'idle' | 'compiling' | 'success' | 'error';
@@ -90,7 +90,7 @@ export function useCompiler(
                 if (requestId !== compileRequestRef.current) return null;
 
                 if (job.status === 'failed' || job.status === 'cancelled') {
-                    setRawLog(job.log || job.errorCode || 'Biên dịch thất bại nhưng máy chủ không trả về log.');
+                    setRawLog(job.log || job.errorCode || 'The compile failed, but the server returned no log.');
                     setStatus('error');
                     return null;
                 }
@@ -115,7 +115,7 @@ export function useCompiler(
             console.error('Compile request failed:', error);
             setStatus('error');
             setRawLog(
-                `Không gửi được yêu cầu biên dịch.\n${errorMessage(error)}`
+                `Could not send the compile request.\n${errorMessage(error)}`
             );
         } finally {
             if (requestId === compileRequestRef.current) {
