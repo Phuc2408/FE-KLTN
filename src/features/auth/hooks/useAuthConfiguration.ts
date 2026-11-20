@@ -8,7 +8,7 @@ export function useAuthConfiguration() {
     useEffect(() => {
         let active = true;
         void getAuthConfiguration().then(value => { if (active) setConfiguration(value); })
-            .catch(() => { if (active) setError('Chưa kết nối được dịch vụ đăng nhập. Vui lòng thử lại.'); });
+            .catch(() => { if (active) setError('Could not reach the sign-in service. Please try again.'); });
         return () => { active = false; };
     }, []);
     return { configuration, error };

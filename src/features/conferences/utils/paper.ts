@@ -1,14 +1,14 @@
 import type { Conference, Paper, PaperComment, PaperStatus } from '../types/conference.type';
 
 export const PAPER_STATUS_META: Record<PaperStatus, { label: string; className: string }> = {
-    draft: { label: 'Nháp', className: 'bg-surface-muted text-ink-muted' },
-    submitted: { label: 'Chờ thầy duyệt', className: 'bg-accent-soft text-accent-soft-ink' },
-    changes_requested: { label: 'Cần sửa', className: 'bg-warn-soft text-warn-ink' },
-    approved: { label: 'Đã duyệt', className: 'bg-brand-soft text-brand-soft-ink' },
-    completed: { label: 'Đã nộp', className: 'bg-brand text-brand-ink' },
+    draft: { label: 'Draft', className: 'bg-surface-muted text-ink-muted' },
+    submitted: { label: 'Awaiting review', className: 'bg-accent-soft text-accent-soft-ink' },
+    changes_requested: { label: 'Changes requested', className: 'bg-warn-soft text-warn-ink' },
+    approved: { label: 'Approved', className: 'bg-brand-soft text-brand-soft-ink' },
+    completed: { label: 'Submitted', className: 'bg-brand text-brand-ink' },
 };
 
-export const conferenceErrorMessage = (error: unknown, fallback = 'Không thực hiện được thao tác.') =>
+export const conferenceErrorMessage = (error: unknown, fallback = 'The action could not be completed.') =>
     error instanceof Error
         ? error.message
         : typeof error === 'object' && error !== null && 'message' in error
@@ -16,10 +16,10 @@ export const conferenceErrorMessage = (error: unknown, fallback = 'Không thực
           : fallback;
 
 export const deleteConferenceConfirmation = (name: string) => ({
-    title: 'Xoá hội nghị?',
+    title: 'Delete conference?',
     subject: name,
-    description: 'Toàn bộ bài và góp ý của hội nghị này cũng sẽ bị xoá. Thao tác này không hoàn tác được.',
-    confirmLabel: 'Xoá hội nghị',
+    description: 'All papers and comments in this conference will be deleted too. This cannot be undone.',
+    confirmLabel: 'Delete conference',
 });
 
 /** Reading order — page, then top to bottom — which also numbers the pins. */
@@ -57,7 +57,7 @@ export const saveBlob = (blob: Blob, fileName: string) => {
 };
 
 export const formatDateTime = (value: string) =>
-    new Date(value).toLocaleString('vi-VN', {
+    new Date(value).toLocaleString('en-GB', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -81,35 +81,35 @@ export const submissionChecks = (
             ok: !deadline.overdue,
             label: conference.deadline
                 ? deadline.overdue
-                    ? `Đã quá deadline ${deadline.label}`
-                    : `Deadline ${deadline.label} (còn ${deadline.daysLeft} ngày)`
-                : 'Không có deadline',
+                    ? `The deadline ${deadline.label} has passed`
+                    : `Deadline ${deadline.label} (${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left)`
+                : 'No deadline',
         },
         {
             id: 'pages',
             ok: !conference.maxPages || pageCount == null || pageCount <= conference.maxPages,
             label: conference.maxPages
                 ? pageCount === undefined
-                    ? `Tối đa ${conference.maxPages} trang`
+                    ? `At most ${conference.maxPages} pages`
                     : pageCount === null
-                      ? `Tối đa ${conference.maxPages} trang (đang đếm…)`
-                      : `${pageCount}/${conference.maxPages} trang`
+                      ? `At most ${conference.maxPages} pages (counting…)`
+                      : `${pageCount}/${conference.maxPages} pages`
                 : pageCount == null
-                  ? 'Không giới hạn số trang'
-                  : `${pageCount} trang, không giới hạn`,
+                  ? 'No page limit'
+                  : `${pageCount} pages, no limit`,
         },
     ];
 };
 
 export const formatDeadline = (deadline: string | null, now = Date.now()) => {
     if (!deadline) {
-        return { label: 'Chưa có deadline', overdue: false, daysLeft: null as number | null };
+        return { label: 'No deadline', overdue: false, daysLeft: null as number | null };
     }
 
     const end = new Date(`${deadline}T23:59:59`);
     const daysLeft = Math.ceil((end.getTime() - now) / 86_400_000);
     return {
-        label: end.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+        label: end.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }),
         overdue: now > end.getTime(),
         daysLeft,
     };

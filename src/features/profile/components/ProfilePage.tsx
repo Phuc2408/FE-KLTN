@@ -67,7 +67,7 @@ export default function ProfilePage() {
                         </div>
                         <Input wrapperClassName="mt-4" label="Email address" value={user?.email || ""} icon={Mail} disabled />
                         <p className="mt-2 text-xs text-ink-subtle">{user?.authProvider === 'ftisu'
-                            ? 'Họ tên và email được quản lý tại FTISU LMS và tự đồng bộ khi sử dụng ứng dụng.'
+                            ? 'Your name and email are managed in FTISU LMS and synced automatically when you use the app.'
                             : 'Email changes require verification and are managed by an administrator.'}</p>
                         <StatusMessage type={status.type} text={status.text} />
                         <Button type="submit" className="mt-5" loading={loading} disabled={user?.authProvider === 'ftisu'}><Save className="size-4" /> Save changes</Button>

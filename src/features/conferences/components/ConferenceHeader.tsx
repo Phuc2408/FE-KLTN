@@ -14,8 +14,8 @@ interface BackLink {
     label: string;
 }
 
-export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Quay lại Dự án' };
-export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Quay lại danh sách hội nghị' };
+export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Back to projects' };
+export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Back to conferences' };
 
 interface ConferenceHeaderProps {
     back?: BackLink;
@@ -65,8 +65,9 @@ export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderPr
         );
     }
     return (
-        <header className="sticky top-0 z-[var(--z-header)] shrink-0 border-b border-chrome-line bg-chrome/95 backdrop-blur-md py-5 shadow-2xs transition-all duration-200">
-            <div className="flex h-11 w-full items-center justify-between gap-4 px-5 sm:px-8">
+        // 4rem tall, like the dashboard and administration headers, so moving between them does not shift the page.
+        <header className="sticky top-0 z-[var(--z-header)] flex h-16 shrink-0 items-center border-b border-chrome-line bg-chrome/95 backdrop-blur-md shadow-2xs transition-all duration-200">
+            <div className="flex w-full items-center justify-between gap-4 px-5 sm:px-8">
                 <div className="flex min-w-0 items-center gap-4">
                     <Link
                         href={back.href}

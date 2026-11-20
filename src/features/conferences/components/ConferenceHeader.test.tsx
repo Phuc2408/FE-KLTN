@@ -40,9 +40,9 @@ describe('ConferenceHeader', () => {
         expect(trigger.textContent).toContain('Minh Nguyen');
         expect(trigger.textContent).toContain('User');
         await act(async () => trigger.click());
-        expect(container.querySelector('a[href="/profile"]')?.textContent).toContain('Hồ sơ cá nhân');
+        expect(container.querySelector('a[href="/profile"]')?.textContent).toContain('Profile');
         expect(container.querySelector('a[href="/auth/forgot-password"]')).not.toBeNull();
-        expect(container.querySelector('[role="menu"]')?.textContent).toContain('Đăng xuất');
+        expect(container.querySelector('[role="menu"]')?.textContent).toContain('Sign out');
         expect(container.querySelector('[role="menu"]')?.textContent).toContain('minh@example.com');
         await act(async () => useAuthStore.setState({ user: { ...useAuthStore.getState().user!, first_name: 'An' } }));
         expect(trigger.textContent).toContain('An Nguyen');
@@ -54,7 +54,7 @@ describe('ConferenceHeader', () => {
         await act(async () => root.render(createElement(ConferenceHeader)));
 
         expect(links().map((link) => link.getAttribute('href'))).toEqual(['/dashboard']);
-        expect(links()[0].getAttribute('aria-label')).toBe('Quay lại Dự án');
+        expect(links()[0].getAttribute('aria-label')).toBe('Back to projects');
         expect(links()[0].textContent).toBe('');
         expect(container.querySelector('h1')).toBeNull();
     });
@@ -63,7 +63,7 @@ describe('ConferenceHeader', () => {
         await act(async () =>
             root.render(
                 createElement(ConferenceHeader, {
-                    back: { href: '/conferences/c1', label: 'Quay lại hội nghị' },
+                    back: { href: '/conferences/c1', label: 'Back to the conference' },
                 })
             )
         );
@@ -76,8 +76,8 @@ describe('ConferenceHeader', () => {
     it('labels the icon-only back button for screen readers and its tooltip', async () => {
         await act(async () => root.render(createElement(ConferenceHeader, { back: BACK_TO_CONFERENCES })));
 
-        expect(links()[0].getAttribute('aria-label')).toBe('Quay lại danh sách hội nghị');
-        expect(links()[0].getAttribute('title')).toBe('Quay lại danh sách hội nghị');
+        expect(links()[0].getAttribute('aria-label')).toBe('Back to conferences');
+        expect(links()[0].getAttribute('title')).toBe('Back to conferences');
         expect(links()[0].textContent).toBe('');
     });
 });

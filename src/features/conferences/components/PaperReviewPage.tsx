@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
     CheckCircle2,
+    ChevronLeft,
     Download,
     History,
     Loader2,
@@ -16,6 +17,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -44,7 +46,7 @@ const PdfReviewer = dynamic(() => import('./PdfReviewer'), {
 type SideTab = 'comments' | 'history';
 
 export default function PaperReviewPage({ paperId }: { paperId: string }) {
-    const { administration } = useConferenceWorkspace();
+    const { administration, basePath } = useConferenceWorkspace();
     const searchParams = useSearchParams();
     const { user } = useAuthStore();
     const review = usePaperReview(paperId);
@@ -70,7 +72,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
-                    <span className="sr-only">Đang tải bài</span>
+                    <span className="sr-only">Loading the paper</span>
                 </div>
             </ConferencePage>
         );
@@ -80,7 +82,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <ConferenceContent className="py-16">
-                    <StatusMessage type="error" text={review.error ?? 'Không tìm thấy bài.'} />
+                    <StatusMessage type="error" text={review.error ?? 'Paper not found.'} />
                 </ConferenceContent>
             </ConferencePage>
         );
@@ -100,15 +102,27 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
         <div
             className={cn(
                 'flex flex-col bg-canvas lg:overflow-hidden',
-                administration ? 'h-[calc(100dvh-8rem)] min-h-[32rem]' : 'h-dvh',
+                // Below the admin header (4rem) and the main padding (2 × 1.5rem).
+                administration ? 'h-[calc(100dvh-7rem)] min-h-[32rem]' : 'h-dvh',
             )}
         >
-            <ConferenceHeader back={{ href: `/conferences/${conference.id}`, label: 'Quay lại hội nghị' }} />
+            {/* In the administration the back link joins the title bar instead of taking a row of its own. */}
+            {!administration && <ConferenceHeader back={{ href: `/conferences/${conference.id}`, label: 'Back to the conference' }} />}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-3 sm:px-8">
-                <div className="min-w-0">
-                    <h1 className="truncate text-base font-bold text-ink">{paper.title}</h1>
-                    <p className="truncate text-[12.5px] text-ink-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface px-4 py-2 sm:px-5">
+                {administration && (
+                    <Link
+                        href={`${basePath}/${conference.id}`}
+                        aria-label="Back to the conference"
+                        title="Back to the conference"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-ink-muted transition-colors hover:border-brand-line hover:bg-canvas-accent hover:text-brand"
+                    >
+                        <ChevronLeft className="size-4" aria-hidden />
+                    </Link>
+                )}
+                <div className="min-w-0 flex-1 basis-64">
+                    <h1 className="truncate text-[15px] font-bold leading-snug text-ink" title={paper.title}>{paper.title}</h1>
+                    <p className="truncate text-xs text-ink-muted">
                         {conference.name} · {paper.groupName} · {paper.memberEmails.join(', ')}
                     </p>
                 </div>
@@ -117,27 +131,27 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                 <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">
                     {paper.versions.length > 0 && (
                         <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-ink-muted">
-                            <span className="shrink-0 whitespace-nowrap">Phiên bản</span>
-                            <select
+                            <span className="shrink-0 whitespace-nowrap">Version</span>
+                            <Select
+                                compact
+                                label="Version"
                                 value={versionId ?? ''}
                                 disabled={commentSaving}
-                                onChange={(event) => {
-                                    review.setVersionId(event.target.value);
+                                onChange={(id) => {
+                                    review.setVersionId(id);
                                     setActiveCommentId(null);
                                     setDraft(null);
                                 }}
-                                className="h-9 min-w-0 max-w-full rounded-lg border border-line-strong bg-surface px-2 text-[13px] font-medium text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-                            >
-                                {[...paper.versions].reverse().map((version) => (
-                                    <option key={version.id} value={version.id}>
-                                        v{version.number}
-                                        {version.id === latest?.id ? ' (mới nhất)' : ''}
-                                        {version.id === paper.approvedVersionId ? ' ✓ đã duyệt' : ''}
-                                        {version.pageCount ? ` · ${version.pageCount} trang` : ''} —{' '}
-                                        {formatDateTime(version.submittedAt)}
-                                    </option>
-                                ))}
-                            </select>
+                                className="min-w-0 max-w-full"
+                                options={[...paper.versions].reverse().map((version) => ({
+                                    value: version.id,
+                                    label: `v${version.number}`
+                                        + (version.id === latest?.id ? ' (latest)' : '')
+                                        + (version.id === paper.approvedVersionId ? ' ✓ approved' : '')
+                                        + (version.pageCount ? ` · ${version.pageCount} ${version.pageCount === 1 ? 'page' : 'pages'}` : '')
+                                        + ` — ${formatDateTime(version.submittedAt)}`,
+                                }))}
+                            />
                         </label>
                     )}
                     {role === 'student' && (
@@ -146,7 +160,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                             className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:bg-canvas-accent"
                         >
                             <PencilLine className="size-4" aria-hidden />
-                            Mở editor để sửa
+                            Edit in the editor
                         </Link>
                     )}
                 </div>
@@ -184,12 +198,12 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                     <ReviewProgress conference={conference} paper={paper} />
                     <div className="flex shrink-0 gap-1 border-b border-line px-3 py-2">
                         <SideTabButton active={sideTab === 'comments'} onClick={() => setSideTab('comments')}>
-                            <MessageSquareText className="size-4" aria-hidden /> Góp ý
+                            <MessageSquareText className="size-4" aria-hidden /> Comments
                         </SideTabButton>
                         <SideTabButton active={sideTab === 'history'} onClick={() => setSideTab('history')}>
-                            <History className="size-4" aria-hidden /> Lịch sử
+                            <History className="size-4" aria-hidden /> History
                         </SideTabButton>
-                        <a href="#review-pdf" className="ml-auto self-center rounded px-2 py-1 text-xs font-semibold text-brand lg:hidden">Xem PDF</a>
+                        <a href="#review-pdf" className="ml-auto self-center rounded px-2 py-1 text-xs font-semibold text-brand lg:hidden">View PDF</a>
                     </div>
 
                     {review.error && <StatusMessage type="error" text={review.error} className="m-3" />}
@@ -231,10 +245,10 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                     currentUserId={user?.id ?? null}
                                     emptyText={
                                         paper.versions.length === 0
-                                            ? 'Nhóm chưa gửi bản nào để duyệt.'
+                                            ? 'The group has not submitted a version yet.'
                                             : isAdvisor
-                                              ? 'Bôi đen đoạn trên PDF rồi chọn Thêm nhận xét. Có thể ghim theo vị trí khi góp ý hình hoặc bảng.'
-                                              : 'Thầy/cô chưa góp ý cho phiên bản này.'
+                                              ? 'Select a passage on the PDF, then choose Add comment. Pin a spot instead to comment on a figure or table.'
+                                              : 'No comments on this version yet.'
                                     }
                                 />}
                             </>
@@ -324,7 +338,7 @@ function AdvisorActions({
         try {
             await onDownload();
         } catch (downloadError) {
-            setError(conferenceErrorMessage(downloadError, 'Không tải được bản final.'));
+            setError(conferenceErrorMessage(downloadError, 'Could not download the final version.'));
         } finally {
             setBusy(null);
         }
@@ -336,7 +350,7 @@ function AdvisorActions({
         try {
             await onMarkSubmitted();
         } catch (failure) {
-            setError(conferenceErrorMessage(failure, 'Chưa xác nhận được đã nộp.'));
+            setError(conferenceErrorMessage(failure, 'Could not mark the paper as submitted.'));
         } finally {
             setBusy(null);
         }
@@ -349,12 +363,12 @@ function AdvisorActions({
                 <p className="flex items-center gap-2 text-[13px] font-semibold text-brand">
                     <CheckCircle2 className="size-4" aria-hidden />
                     {completed
-                        ? `Đã nộp · PDF FINAL v${approved.number}`
-                        : `Tất cả giảng viên đã duyệt v${approved.number}`}
+                        ? `Submitted · FINAL PDF v${approved.number}`
+                        : `Every lecturer approved v${approved.number}`}
                 </p>
                 {!completed && (
                     <p className="mt-1 text-xs text-ink-muted">
-                        Tải PDF để tự nộp trên website hội nghị. Sau khi nộp xong, bấm Đã nộp trong AIO.
+                        Download the PDF and submit it on the conference website, then click Mark as submitted in AIO.
                     </p>
                 )}
                 <Button
@@ -365,7 +379,7 @@ function AdvisorActions({
                     loading={busy === 'download'}
                 >
                     {busy !== 'download' && <Download className="size-4" aria-hidden />}
-                    {completed ? 'Tải lại PDF final' : 'Tải PDF final'}
+                    {completed ? 'Download the final PDF again' : 'Download the final PDF'}
                 </Button>
                 {!completed && (
                     <Button
@@ -376,7 +390,7 @@ function AdvisorActions({
                         disabled={busy !== null || !viewingLatest}
                         onClick={() => void markSubmitted()}
                     >
-                        Đã nộp PDF v{approved.number}
+                        Mark v{approved.number} as submitted
                     </Button>
                 )}
                 {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
@@ -388,8 +402,8 @@ function AdvisorActions({
         return (
             <p className="text-[13px] text-ink-muted">
                 {paper.status === 'draft'
-                    ? 'Nhóm chưa gửi bài để duyệt.'
-                    : 'Đã yêu cầu sửa — đang chờ nhóm gửi phiên bản mới.'}
+                    ? 'The group has not submitted the paper for review yet.'
+                    : 'Changes requested; waiting for the group to submit a new version.'}
             </p>
         );
     }
@@ -397,7 +411,7 @@ function AdvisorActions({
     if (!viewingLatest) {
         return (
             <p className="text-[13px] text-ink-muted">
-                Bạn đang xem phiên bản cũ. Chọn v{latest?.number} (mới nhất) để duyệt.
+                You are viewing an older version. Choose v{latest?.number} (latest) to review it.
             </p>
         );
     }
@@ -408,8 +422,8 @@ function AdvisorActions({
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="Nhận xét chung cho nhóm (không bắt buộc)"
-                aria-label="Nhận xét chung"
+                placeholder="General feedback for the group (optional)"
+                aria-label="General feedback"
                 className={cn(textareaClass, 'text-[13px]')}
             />
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -420,11 +434,11 @@ function AdvisorActions({
                     disabled={busy !== null}
                 >
                     {busy !== 'changes_requested' && <RotateCcw className="size-4" aria-hidden />}
-                    Yêu cầu sửa
+                    Request changes
                 </Button>
                 <Button onClick={() => void decide('approved')} loading={busy === 'approved'} disabled={busy !== null}>
                     {busy !== 'approved' && <CheckCircle2 className="size-4" aria-hidden />}
-                    Duyệt v{latest?.number}
+                    Approve v{latest?.number}
                 </Button>
             </div>
             {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
@@ -438,11 +452,11 @@ function StudentStatus({ paper }: { paper: Paper }) {
         .find((event) => event.type === 'changes_requested' || event.type === 'approved');
 
     const message: Record<Paper['status'], string> = {
-        draft: 'Chưa gửi bài. Mở editor, Compile rồi bấm “Gửi thầy duyệt” ở tab Duyệt bài.',
-        submitted: 'Đã gửi — đang chờ thầy/cô duyệt.',
-        changes_requested: 'Thầy/cô yêu cầu sửa. Sửa trong editor rồi gửi lại phiên bản mới.',
-        approved: 'Thầy/cô đã duyệt bài. Thầy/cô sẽ tải bản final để nộp.',
-        completed: 'Giảng viên đã xác nhận nộp PDF FINAL lên hội nghị bên ngoài.',
+        draft: 'Not submitted yet. Open the editor, compile, then click “Submit for review” in the Review tab.',
+        submitted: 'Submitted; waiting for the lecturers’ review.',
+        changes_requested: 'Changes requested. Revise in the editor, then submit a new version.',
+        approved: 'Approved. A lecturer will download the final version to submit it.',
+        completed: 'A lecturer confirmed the FINAL PDF was submitted to the conference.',
     };
 
     return (
@@ -473,12 +487,12 @@ function StudentStatus({ paper }: { paper: Paper }) {
 }
 
 const EVENT_LABEL: Record<PaperEventType, string> = {
-    created: 'Gắn bài vào hội nghị',
-    submitted: 'Gửi duyệt',
-    changes_requested: 'Yêu cầu sửa',
-    approved: 'Duyệt bài',
-    completed: 'Giảng viên xác nhận đã nộp',
-    legacy_downloaded: 'Tải PDF (lịch sử cũ, chưa xác nhận đã nộp)',
+    created: 'Added to the conference',
+    submitted: 'Submitted for review',
+    changes_requested: 'Changes requested',
+    approved: 'Approved',
+    completed: 'Marked as submitted',
+    legacy_downloaded: 'PDF downloaded (older history, not marked as submitted)',
 };
 
 const EVENT_DOT: Record<PaperEventType, string> = {

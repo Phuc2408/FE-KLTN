@@ -85,7 +85,7 @@ export default function PdfReviewer({
             return selection;
         } catch (error) {
             setPending(null);
-            setSelectionError(error instanceof Error ? error.message : 'Hãy chọn lại đoạn cần nhận xét.');
+            setSelectionError(error instanceof Error ? error.message : 'Select the passage to comment on again.');
             return null;
         }
     }, [canComment, pointMode]);
@@ -142,7 +142,7 @@ export default function PdfReviewer({
         <div
             ref={containerRef}
             role="region"
-            aria-label="Tài liệu PDF"
+            aria-label="PDF document"
             tabIndex={0}
             className="scrollbar-slim relative h-full overflow-auto bg-slate-100 outline-none"
             onMouseDownCapture={(event) => {
@@ -166,7 +166,7 @@ export default function PdfReviewer({
                 <div className="flex items-center rounded-lg border border-line bg-surface">
                     <button
                         type="button"
-                        aria-label="Thu nhỏ PDF"
+                        aria-label="Zoom out"
                         onClick={() => setZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))}
                         disabled={zoom <= 0.5}
                         className="grid size-8 place-items-center disabled:opacity-35"
@@ -176,7 +176,7 @@ export default function PdfReviewer({
                     <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
                     <button
                         type="button"
-                        aria-label="Phóng to PDF"
+                        aria-label="Zoom in"
                         onClick={() => setZoom((value) => Math.min(2, Math.round((value + 0.1) * 10) / 10))}
                         disabled={zoom >= 2}
                         className="grid size-8 place-items-center disabled:opacity-35"
@@ -187,17 +187,17 @@ export default function PdfReviewer({
                 <button
                     type="button"
                     onClick={() => setZoom(1)}
-                    title="Vừa chiều ngang"
-                    aria-label="Vừa chiều ngang"
+                    title="Fit to width"
+                    aria-label="Fit to width"
                     className="grid size-8 place-items-center rounded hover:bg-surface-muted"
                 >
                     <Maximize2 className="size-4" aria-hidden />
                 </button>
                 {pageCount > 0 && (
                     <label className="flex items-center gap-1">
-                        Trang
+                        Page
                         <select
-                            aria-label="Đi đến trang PDF"
+                            aria-label="Go to page"
                             className="h-8 rounded border border-line bg-white px-1"
                             defaultValue="1"
                             onChange={(event) =>
@@ -228,7 +228,7 @@ export default function PdfReviewer({
                         )}
                     >
                         <MessageSquarePlus className="size-4" aria-hidden />
-                        Ghim vào hình/vị trí
+                        Pin to a spot
                     </button>
                 )}
             </div>
@@ -239,8 +239,8 @@ export default function PdfReviewer({
                 >
                     <MousePointer2 className="size-3.5 shrink-0" aria-hidden />
                     {pointMode
-                        ? 'Bấm lên hình hoặc vị trí muốn nhận xét.'
-                        : 'Bôi đen đoạn cần góp ý, rồi chọn “Thêm nhận xét”.'}
+                        ? 'Click the figure or spot you want to comment on.'
+                        : 'Select the passage to comment on, then choose “Add comment”.'}
                 </p>
             )}
             {selectionError && (
@@ -251,7 +251,7 @@ export default function PdfReviewer({
             {!file ? (
                 <div className="flex min-h-[45vh] flex-col items-center justify-center px-8 text-center text-ink-muted">
                     <FileText className="size-14 text-ink-subtle" strokeWidth={1} aria-hidden />
-                    <p className="mt-4 text-sm">Chưa có bản PDF nào được gửi</p>
+                    <p className="mt-4 text-sm">No PDF has been submitted yet</p>
                 </div>
             ) : (
                 <Document
@@ -260,10 +260,10 @@ export default function PdfReviewer({
                     loading={
                         <div className="flex items-center justify-center gap-2 py-20 text-sm text-ink-muted">
                             <Loader2 className="size-4 animate-spin" aria-hidden />
-                            Đang mở PDF…
+                            Opening the PDF…
                         </div>
                     }
-                    error={<p className="py-20 text-center text-sm text-danger-ink">Không mở được file PDF.</p>}
+                    error={<p className="py-20 text-center text-sm text-danger-ink">Could not open the PDF.</p>}
                     onMouseUp={() => {
                         captureSelection();
                     }}
@@ -286,7 +286,7 @@ export default function PdfReviewer({
                             >
                                 <Page pageNumber={page} width={width} renderTextLayer renderAnnotationLayer={false} />
                                 <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">
-                                    Trang {page}/{pageCount}
+                                    Page {page}/{pageCount}
                                 </span>
                                 {ordered.flatMap((comment) =>
                                     (comment.selection?.rects ?? [])
@@ -329,8 +329,8 @@ export default function PdfReviewer({
                                                 else pinRefs.current.delete(comment.id);
                                             }}
                                             onClick={() => onSelectComment(comment.id)}
-                                            title={comment.text || 'Nhận xét có ảnh'}
-                                            aria-label={`Góp ý ${numberOf.get(comment.id)}: ${comment.text || 'ảnh đính kèm'}`}
+                                            title={comment.text || 'Comment with images'}
+                                            aria-label={`Comment ${numberOf.get(comment.id)}: ${comment.text || 'attached images'}`}
                                             style={{
                                                 left: comment.selection ? 'calc(100% + 4px)' : `${comment.x * 100}%`,
                                                 top: `${comment.y * 100}%`,
@@ -367,7 +367,7 @@ export default function PdfReviewer({
                                         className="absolute z-10 mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-line bg-white px-3 py-2 text-xs font-semibold text-brand shadow-pop"
                                     >
                                         <MessageSquarePlus className="size-4" aria-hidden />
-                                        Thêm nhận xét
+                                        Add comment
                                     </button>
                                 )}
                             </div>

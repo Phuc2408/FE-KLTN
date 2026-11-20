@@ -31,6 +31,6 @@ export function ParticipantConferenceWorkspace({ children }: { children: React.R
         }
     }, [isAdmin, pathname, router]);
 
-    if (isAdmin) return <div role="status" className="grid min-h-dvh place-items-center bg-canvas text-sm text-ink-muted">Đang mở quản lý hội nghị…</div>;
+    if (isAdmin) return <div role="status" className="grid min-h-dvh place-items-center bg-canvas text-sm text-ink-muted">Opening conference management…</div>;
     return children;
 }

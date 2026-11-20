@@ -62,7 +62,7 @@ export function CommentList({
             setDrafts((current) => ({ ...current, [root.id]: '' }));
             setReplyTo(null);
         } catch (failure) {
-            setError({ id: root.id, text: conferenceErrorMessage(failure, 'Không gửi được trả lời.') });
+            setError({ id: root.id, text: conferenceErrorMessage(failure, 'Could not send the reply.') });
         } finally {
             sendingRef.current = false;
             setSending(null);
@@ -79,7 +79,7 @@ export function CommentList({
     return (
         <div className="bg-slate-50/70 pb-3">
             <p className="px-4 py-3 text-xs text-ink-muted">
-                {threads.length} nhận xét · {comments.length - threads.length} phản hồi
+                {threads.length} {threads.length === 1 ? 'comment' : 'comments'} · {comments.length - threads.length} {comments.length - threads.length === 1 ? 'reply' : 'replies'}
             </p>
             <ul className="space-y-3 px-3">
                 {threads.map(({ root, replies }, index) => {
@@ -112,20 +112,20 @@ export function CommentList({
                                         type="button"
                                         onClick={() => onSelect(root.id)}
                                         className="min-w-0 flex-1 text-left"
-                                        title="Xem vị trí trên PDF"
+                                        title="Show on the PDF"
                                     >
                                         <span className="block text-[13px] font-semibold text-ink">
                                             {root.author.name}
                                         </span>
                                         <span className="block text-[11px] text-ink-subtle">
-                                            {root.authorRole === 'advisor' ? 'Giảng viên · ' : ''}Trang {root.page} ·{' '}
+                                            {root.authorRole === 'advisor' ? 'Lecturer · ' : ''}Page {root.page} ·{' '}
                                             {formatRelativeTime(root.createdAt)}
                                         </span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => onSelect(root.id)}
-                                        aria-label={`Xem nhận xét ${index + 1} trên PDF`}
+                                        aria-label={`Show comment ${index + 1} on the PDF`}
                                         className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-bold text-brand"
                                     >
                                         {index + 1}
@@ -133,8 +133,8 @@ export function CommentList({
                                     {root.author.id === currentUserId && (
                                         <button
                                             type="button"
-                                            aria-label="Xoá góp ý"
-                                            title="Xoá góp ý"
+                                            aria-label="Delete comment"
+                                            title="Delete comment"
                                             onClick={() => onDelete(root)}
                                             className="grid size-6 shrink-0 place-items-center rounded text-ink-subtle hover:bg-danger-soft hover:text-danger-ink"
                                         >
@@ -146,7 +146,7 @@ export function CommentList({
                                     <button
                                         type="button"
                                         onClick={() => onSelect(root.id)}
-                                        title="Xem đoạn được chọn trên PDF"
+                                        title="Show the selected passage on the PDF"
                                         className="mb-2 block w-full text-left"
                                     >
                                         <blockquote
@@ -162,7 +162,7 @@ export function CommentList({
                                 <button
                                     type="button"
                                     onClick={() => onSelect(root.id)}
-                                    title="Xem vị trí trên PDF"
+                                    title="Show on the PDF"
                                     className="block w-full text-left"
                                 >
                                     <span
@@ -181,7 +181,7 @@ export function CommentList({
                                         onClick={() => onSelect(root.id)}
                                         className="mt-2 text-xs font-semibold text-brand"
                                     >
-                                        {replies.length} phản hồi
+                                        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
                                     </button>
                                 )}
                                 {onReply && !expanded && (
@@ -193,7 +193,7 @@ export function CommentList({
                                         className="mt-2 flex items-center gap-1 text-xs font-semibold text-brand"
                                     >
                                         <Reply className="size-3.5" aria-hidden />
-                                        Trả lời
+                                        Reply
                                     </button>
                                 )}
                             </div>
@@ -216,8 +216,8 @@ export function CommentList({
                                             {reply.author.id === currentUserId && (
                                                 <button
                                                     type="button"
-                                                    aria-label="Xoá góp ý"
-                                                    title="Xoá góp ý"
+                                                    aria-label="Delete comment"
+                                                    title="Delete comment"
                                                     onClick={() => onDelete(reply)}
                                                     className="text-ink-subtle hover:text-danger-ink"
                                                 >
@@ -241,8 +241,8 @@ export function CommentList({
                                             if (element) replyFields.current.set(root.id, element);
                                             else replyFields.current.delete(root.id);
                                         }}
-                                        aria-label={`Trả lời ${root.author.name}`}
-                                        placeholder="Trả lời nhận xét…"
+                                        aria-label={`Reply to ${root.author.name}`}
+                                        placeholder="Reply to this comment…"
                                         value={drafts[root.id] ?? ''}
                                         rows={2}
                                         maxLength={4000}
@@ -265,7 +265,7 @@ export function CommentList({
                                             loading={sending === root.id}
                                             disabled={!drafts[root.id]?.trim() || Boolean(sending)}
                                         >
-                                            Gửi trả lời
+                                            Send reply
                                         </Button>
                                     </div>
                                 </form>

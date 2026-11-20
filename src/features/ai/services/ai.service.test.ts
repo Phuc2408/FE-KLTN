@@ -36,6 +36,6 @@ describe('AI gateway client', () => {
 
     it('rejects the legacy mock DTO rather than rendering it as a detector result', async () => {
         vi.mocked(clientApi.post).mockResolvedValue({ success: true, message: 'OK', data: { overallScore: 70, sentences: [] } });
-        await expect(aiService.detect({ text: 'test' })).rejects.toThrow('không khớp');
+        await expect(aiService.detect({ text: 'test' })).rejects.toThrow('does not match');
     });
 });

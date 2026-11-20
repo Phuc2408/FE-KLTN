@@ -39,7 +39,7 @@ export const useRegisterForm = (next: string | null = null) => {
         setStatusMsg({ text: "", type: null });
 
         try {
-            if (form.password !== form.confirm_password) throw new Error('Mật khẩu xác nhận không khớp.');
+            if (form.password !== form.confirm_password) throw new Error('The passwords do not match.');
             const payload: Omit<IRegisterRequest, 'client_id'> = {
                 full_name: form.full_name.trim(),
                 student_code: form.student_code.trim(),

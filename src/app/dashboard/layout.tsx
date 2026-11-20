@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthGuard } from "@/features/auth/components/AuthGuard";
 
 export const metadata: Metadata = {
-    title: "Dự án",
+    title: "Projects",
     // Everything here is behind a login, so keep it out of the index.
     robots: { index: false, follow: false },
 };

@@ -17,7 +17,7 @@ export const LATEX_TEMPLATES: LatexTemplate[] = [
     {
         id: 'ieee-conference',
         name: 'IEEE Conference',
-        description: 'IEEEtran, hai cột — RIVF, ATC, KSE…',
+        description: 'IEEEtran, two columns: RIVF, ATC, KSE…',
         content: `\\documentclass[conference]{IEEEtran}
 \\usepackage[T5]{fontenc}
 \\usepackage{cite}
@@ -28,24 +28,24 @@ export const LATEX_TEMPLATES: LatexTemplate[] = [
 
 \\title{{{TITLE}}}
 
-\\author{\\IEEEauthorblockN{Tác giả 1}
-\\IEEEauthorblockA{Khoa Khoa học và Kỹ thuật Thông tin\\\\
-Trường ĐH Công nghệ Thông tin, ĐHQG-HCM\\\\
+\\author{\\IEEEauthorblockN{Author 1}
+\\IEEEauthorblockA{Faculty of Information Science and Engineering\\\\
+University of Information Technology, VNU-HCM\\\\
 email@gm.uit.edu.vn}
 }
 
 \\maketitle
 
 \\begin{abstract}
-Tóm tắt bài báo (150--250 từ).
+Abstract of the paper (150--250 words).
 \\end{abstract}
 
 \\begin{IEEEkeywords}
-từ khoá 1, từ khoá 2
+keyword 1, keyword 2
 \\end{IEEEkeywords}
 
 \\section{Introduction}
-Bắt đầu viết ở đây.
+Start writing here.
 
 \\section{Related Work}
 
@@ -64,7 +64,7 @@ Bắt đầu viết ở đây.
     {
         id: 'springer-lncs',
         name: 'Springer LNCS',
-        description: 'llncs, một cột — các hội nghị xuất bản trong LNCS',
+        description: 'llncs, one column: conferences published in LNCS',
         content: `\\documentclass[runningheads]{llncs}
 \\usepackage[T5]{fontenc}
 \\usepackage{amsmath,amssymb}
@@ -74,18 +74,18 @@ Bắt đầu viết ở đây.
 
 \\title{{{TITLE}}}
 
-\\author{Tác giả 1 \\and Tác giả 2}
-\\institute{Trường ĐH Công nghệ Thông tin, ĐHQG-HCM \\email{email@gm.uit.edu.vn}}
+\\author{Author 1 \\and Author 2}
+\\institute{University of Information Technology, VNU-HCM \\email{email@gm.uit.edu.vn}}
 
 \\maketitle
 
 \\begin{abstract}
-Tóm tắt bài báo (150--250 từ).
-\\keywords{từ khoá 1 \\and từ khoá 2}
+Abstract of the paper (150--250 words).
+\\keywords{keyword 1 \\and keyword 2}
 \\end{abstract}
 
 \\section{Introduction}
-Bắt đầu viết ở đây.
+Start writing here.
 
 \\section{Related Work}
 
@@ -103,25 +103,25 @@ Bắt đầu viết ở đây.
     },
     {
         id: 'article',
-        name: 'Article (cơ bản)',
-        description: 'Lớp article chuẩn, dùng khi hội nghị chưa có template',
+        name: 'Article (basic)',
+        description: 'The standard article class, for conferences without a template',
         content: `\\documentclass[11pt]{article}
 \\usepackage[T5]{fontenc}
 \\usepackage{amsmath,amssymb}
 \\usepackage{graphicx}
 
 \\title{{{TITLE}}}
-\\author{Tác giả 1 \\and Tác giả 2}
+\\author{Author 1 \\and Author 2}
 
 \\begin{document}
 \\maketitle
 
 \\begin{abstract}
-Tóm tắt bài báo.
+Abstract of the paper.
 \\end{abstract}
 
 \\section{Introduction}
-Bắt đầu viết ở đây.
+Start writing here.
 
 \\section{Method}
 

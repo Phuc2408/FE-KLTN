@@ -54,7 +54,7 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
     const scan = useCallback(async (text: string, options?: {
         nodeId?: string; isSelection?: boolean; sourceFormat?: AiSourceFormat; sourceSnapshot?: string;
     }) => execute(async (signal) => {
-        if (!text.trim()) throw new Error('Không có nội dung để quét.');
+        if (!text.trim()) throw new Error('There is nothing to scan.');
         return aiService.detect({ text, projectId, nodeId: options?.nodeId, sourceFormat: options?.sourceFormat ?? 'text' }, signal);
     }, options?.isSelection, options?.sourceSnapshot ?? null), [execute, projectId]);
 
@@ -67,7 +67,7 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
             const url = await preparePdf(signal);
             signal.throwIfAborted();
             const response = await fetch(url, { signal });
-            if (!response.ok) throw new Error('Không đọc được PDF vừa dựng. Hãy biên dịch lại.');
+            if (!response.ok) throw new Error('Could not read the PDF that was just built. Compile again.');
             const blob = await response.blob();
             signal.throwIfAborted();
             const file = new File([blob], filename, { type: 'application/pdf' });

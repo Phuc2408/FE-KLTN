@@ -15,9 +15,9 @@ import {
 } from './ResearchPanelUi';
 
 const decisionLabel = {
-    eligible: 'Đủ điều kiện',
-    'needs-review': 'Cần kiểm tra',
-    'reject-risk': 'Nguy cơ reject',
+    eligible: 'Eligible',
+    'needs-review': 'Needs review',
+    'reject-risk': 'Rejection risk',
 };
 
 export default function GuidelinePanel({
@@ -45,7 +45,7 @@ export default function GuidelinePanel({
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
                 title="Guideline Compliance"
-                description="Upload guideline PDF và đối chiếu paper với các rule mô phỏng."
+                description="Upload a guideline PDF and check the paper against simulated rules."
                 action={
                     <RunButton
                         status={state.status}
@@ -53,12 +53,12 @@ export default function GuidelinePanel({
                         disabled={!input}
                         icon={FileCheck2}
                     >
-                        Kiểm tra
+                        Check
                     </RunButton>
                 }
             />
             <MockNotice>
-                FE chỉ đọc metadata của file. Rule bên dưới là bộ rule mô phỏng; chưa trích xuất nội dung PDF thật.
+                The app reads only the file’s metadata. The rules below are simulated; the PDF content is not extracted yet.
             </MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto">
@@ -73,10 +73,10 @@ export default function GuidelinePanel({
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-[12.5px] font-semibold text-ink">
-                                {input?.name ?? 'Chọn guideline PDF'}
+                                {input?.name ?? 'Choose a guideline PDF'}
                             </span>
                             <span className="mt-0.5 block text-[10.5px] text-ink-subtle">
-                                {input ? `${Math.max(1, Math.round(input.size / 1024))} KB · nhấn để đổi file` : 'PDF tối đa theo giới hạn backend sau này'}
+                                {input ? `${Math.max(1, Math.round(input.size / 1024))} KB · click to change the file` : 'A PDF, within the backend’s future size limit'}
                             </span>
                         </span>
                     </button>
@@ -100,7 +100,7 @@ export default function GuidelinePanel({
                                     onClick={() => onInputChange({ name, size: 245_000, type: 'application/pdf' })}
                                     className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] text-ink-muted hover:bg-surface-muted"
                                 >
-                                    Dùng {name.split('-')[0]}
+                                    Use {name.split('-')[0]}
                                 </button>
                             ))}
                         </div>
@@ -112,8 +112,8 @@ export default function GuidelinePanel({
                 {!result && state.status !== 'running' && !state.error && (
                     <EmptyPanel
                         icon={ShieldAlert}
-                        title="Chưa kiểm tra guideline"
-                        description="Chọn PDF hoặc preset mô phỏng, sau đó chạy kiểm tra template, section, references và anonymity."
+                        title="The guideline is not checked yet"
+                        description="Choose a PDF or a simulated preset, then check the template, sections, references and anonymity."
                     />
                 )}
 
@@ -133,7 +133,7 @@ export default function GuidelinePanel({
                                 tone={result.complianceScore >= 80 ? 'good' : result.complianceScore >= 60 ? 'warning' : 'danger'}
                             />
                             <MetricCard
-                                label="Quyết định"
+                                label="Decision"
                                 value={decisionLabel[result.decision]}
                                 tone={result.decision === 'eligible' ? 'good' : result.decision === 'needs-review' ? 'warning' : 'danger'}
                             />
@@ -141,7 +141,7 @@ export default function GuidelinePanel({
 
                         <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface shadow-soft">
                             <div className="border-b border-line px-3.5 py-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Venue nhận diện</p>
+                                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Detected venue</p>
                                 <h3 className="mt-0.5 text-[13px] font-semibold capitalize text-ink">{result.venueName}</h3>
                                 <p className="mt-0.5 truncate text-[10.5px] text-ink-muted">{result.guidelineName}</p>
                             </div>

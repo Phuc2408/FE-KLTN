@@ -70,7 +70,7 @@ export function AddPaperDialog({
       .catch(() => {
         if (active) {
           setProjects([]);
-          setError("Không tải được danh sách project.");
+          setError("Could not load your projects.");
         }
       });
     return () => {
@@ -100,7 +100,7 @@ export function AddPaperDialog({
           targetProjectId = prepared.id;
         } else {
           if (mode === "zip") {
-            setProgress("Đang đọc tệp ZIP…");
+            setProgress("Reading the ZIP file…");
             const { importProjectZip } =
               await import("@/features/projects/services/project-import.service");
             targetProjectId = (await importProjectZip(zipFile!, setProgress))
@@ -118,7 +118,7 @@ export function AddPaperDialog({
           });
         }
       }
-      setProgress("Đang thêm bài vào nhóm…");
+      setProgress("Adding the paper to the group…");
       await conferenceService.createPaper(conference.id, {
         projectId: targetProjectId,
         title:
@@ -131,7 +131,7 @@ export function AddPaperDialog({
       if (mode === "existing") onCreated();
       else router.push(`/editor/${targetProjectId}`);
     } catch (createError) {
-      setError(conferenceErrorMessage(createError, "Không thêm được bài."));
+      setError(conferenceErrorMessage(createError, "Could not add the paper."));
     } finally {
       creationLock.current = false;
       setSubmitting(false);
@@ -144,26 +144,26 @@ export function AddPaperDialog({
       ? [
           {
             value: "template" as const,
-            label: "Tạo project mới từ template",
-            description: `Dùng template ${conference.templateName} của hội nghị.`,
+            label: "New project from the template",
+            description: `Uses the conference’s ${conference.templateName} template.`,
           },
         ]
       : []),
     {
       value: "zip",
-      label: "Nhập từ ZIP",
-      description: "Đem project LaTeX từ máy tính vào nhóm và mở editor.",
+      label: "Import a ZIP",
+      description: "Brings a LaTeX project from your computer into the group and opens the editor.",
     },
     {
       value: "existing",
-      label: "Dùng project có sẵn",
-      description: "Chọn một project trong dashboard của bạn.",
+      label: "Use an existing project",
+      description: "Pick one of the projects in your dashboard.",
     },
   ];
 
   return (
     <Modal
-      title="Thêm bài của nhóm"
+      title="Add a group paper"
       subtitle={`${group.name} · ${conference.name}`}
       icon={<FilePlus2 className="size-[18px]" aria-hidden />}
       onClose={onClose}
@@ -178,7 +178,7 @@ export function AddPaperDialog({
           disabled={submitting}
           className="grid gap-2 disabled:opacity-60"
         >
-          <legend className="sr-only">Nguồn project</legend>
+          <legend className="sr-only">Project source</legend>
           {choices.map((choice) => (
             <label
               key={choice.value}
@@ -214,7 +214,7 @@ export function AddPaperDialog({
         {mode === "zip" && (
           <div className="flex flex-col gap-1.5">
             <Input
-              label="Tệp ZIP"
+              label="ZIP file"
               type="file"
               accept=".zip,application/zip,application/x-zip-compressed"
               required={!zipFile}
@@ -226,12 +226,12 @@ export function AddPaperDialog({
               className="h-auto p-2 text-xs file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:font-semibold file:text-brand-soft-ink"
             />
             <p className="text-xs text-ink-muted">
-              ZIP chứa mã nguồn LaTeX (.tex), tối đa 20 MB. Project nhập vào
-              cũng được lưu trong dashboard của bạn.
+              A ZIP of LaTeX sources (.tex), at most 20 MB. The imported project
+              is saved in your dashboard too.
             </p>
             {zipFile && (
               <p className="break-all text-xs text-ink-muted">
-                Đã chọn: {zipFile.name}
+                Selected: {zipFile.name}
               </p>
             )}
           </div>
@@ -252,7 +252,7 @@ export function AddPaperDialog({
               className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
             >
               <option value="">
-                {projects ? "— Chọn project —" : "Đang tải…"}
+                {projects ? "— Choose a project —" : "Loading…"}
               </option>
               {projects?.map((project) => (
                 <option key={project.id} value={project.id}>
@@ -262,19 +262,19 @@ export function AddPaperDialog({
             </select>
             {projects?.length === 0 && (
               <span className="text-xs text-ink-subtle">
-                Không còn project nào để gắn.
+                No projects are left to attach.
               </span>
             )}
             <span className="text-xs text-ink-muted">
-              Chọn project đang hoạt động mà bạn có quyền chỉnh sửa. Mỗi hội
-              nghị dùng project riêng; hãy tạo bản sao nếu project đã dùng cho
-              hội nghị khác.
+              Choose an active project you can edit. Each conference uses its
+              own project; make a copy if the project is already used by
+              another conference.
             </span>
           </label>
         )}
 
         <Input
-          label="Tên bài"
+          label="Paper title"
           required={mode === "template"}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -282,15 +282,15 @@ export function AddPaperDialog({
           maxLength={200}
           placeholder={
             mode === "template"
-              ? "VD: Vietnamese AI-Text Detection"
+              ? "E.g. Vietnamese AI-Text Detection"
               : mode === "zip"
-                ? "Mặc định lấy theo tên tệp ZIP"
-                : "Mặc định lấy theo tên project"
+                ? "Defaults to the ZIP file name"
+                : "Defaults to the project name"
           }
         />
         <p className="text-xs text-ink-subtle">
-          Bài thuộc {group.name}, cả nhóm cùng thấy. Nhớ chia sẻ project cho các
-          bạn trong nhóm để cùng chỉnh sửa.
+          The paper belongs to {group.name} and the whole group sees it. Share
+          the project with your group so they can edit it too.
         </p>
         {progress && (
           <p
@@ -310,12 +310,12 @@ export function AddPaperDialog({
           prepared.mode === mode &&
           (mode !== "zip" || prepared.file === zipFile) && (
             <p className="text-xs text-ink-muted">
-              Project đã lưu trong dashboard. Bạn có thể thử thêm bài lại hoặc{" "}
+              The project is saved in your dashboard. Try adding the paper again or{" "}
               <Link
                 href={`/editor/${prepared.id}`}
                 className="font-semibold text-brand underline"
               >
-                mở project
+                open the project
               </Link>
               .
             </p>
@@ -327,14 +327,14 @@ export function AddPaperDialog({
             disabled={submitting}
             onClick={onClose}
           >
-            Huỷ
+            Cancel
           </Button>
           <Button type="submit" loading={submitting} disabled={!canSubmit}>
             {mode === "template"
-              ? "Tạo và mở editor"
+              ? "Create and open the editor"
               : mode === "zip"
-                ? "Nhập ZIP và mở editor"
-                : "Thêm bài"}
+                ? "Import and open the editor"
+                : "Add paper"}
           </Button>
         </div>
       </form>

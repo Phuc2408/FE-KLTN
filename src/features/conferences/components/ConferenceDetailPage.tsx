@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import {
     CalendarClock,
     Check,
+    ChevronLeft,
+    ChevronRight,
     ChevronsDownUp,
     ChevronsUpDown,
     Copy,
@@ -33,6 +35,7 @@ import { StatusMessage } from '@/components/ui/StatusMessage';
 import { SHARING_ENABLED } from '@/lib/capabilities';
 import { cn } from '@/lib/cn';
 import { normalizeForSearch } from '@/lib/format';
+import { usePersistentFlag } from '@/lib/usePersistentFlag';
 import { ShareProjectDialog } from '@/features/sharing';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
@@ -56,6 +59,7 @@ import { GroupSection } from './GroupSection';
 import { parseEmails } from './Modal';
 import { MyGroupCard } from './MyGroupCard';
 import type { PaperAction } from './PaperActionsMenu';
+import { ReviewerList } from './ReviewerList';
 
 type StatusFilter = 'all' | PaperStatus;
 
@@ -84,6 +88,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
     const [expanded, setExpanded] = useState<Set<string> | null>(null);
     const [isAddingPaper, setIsAddingPaper] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+    // The admin can fold the invite link and student list into a slim rail to give the papers more width.
+    const [showMembers, setShowMembers] = usePersistentFlag('conference-members-panel', true);
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
     const [groupDialog, setGroupDialog] = useState<{ kind: 'create' } | { kind: 'rename' | 'members'; group: ConferenceGroup } | null>(null);
     const [editingPaper, setEditingPaper] = useState<Paper | null>(null);
@@ -109,7 +115,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             ));
             setError(null);
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Không tải được hội nghị.'));
+            setError(conferenceErrorMessage(loadError, 'Could not load the conference.'));
         } finally {
             setLoading(false);
         }
@@ -159,7 +165,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             const blob = await conferenceService.getVersionPdf(paper.id, version.id);
             saveBlob(blob, finalFileName(conference.name, paper, version.number));
         } catch (downloadError) {
-            fail(downloadError, 'Không tải được bản final.');
+            fail(downloadError, 'Could not download the final version.');
         } finally {
             setDownloadingId(null);
         }
@@ -167,19 +173,19 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     const removePaper = async (paper: Paper) => {
         const confirmed = await confirm({
-            title: 'Gỡ bài khỏi hội nghị?',
+            title: 'Remove the paper from the conference?',
             subject: paper.title,
-            description: 'Các bản PDF đã gửi, góp ý và lịch sử duyệt của bài sẽ bị xoá. Project LaTeX vẫn giữ nguyên trong danh sách dự án.',
-            confirmLabel: 'Gỡ bài',
+            description: 'Its submitted PDFs, comments and review history will be deleted. The LaTeX project stays in your projects.',
+            confirmLabel: 'Remove paper',
         });
         if (!confirmed) return;
 
         try {
             await conferenceService.removePaper(paper.id);
             setPapers((current) => current.filter((item) => item.id !== paper.id));
-            report(`Đã gỡ “${paper.title}” khỏi hội nghị.`);
+            report(`Removed “${paper.title}” from the conference.`);
         } catch (removeError) {
-            fail(removeError, 'Không gỡ được bài.');
+            fail(removeError, 'Could not remove the paper.');
         }
     };
 
@@ -188,18 +194,18 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             return [];
         }
         if (role === 'admin') {
-            return [{ label: 'Gỡ bài khỏi hội nghị', icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
+            return [{ label: 'Remove from conference', icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
         }
         const approved = paper.status === 'approved' || paper.status === 'completed';
         return [
-            { label: 'Đổi tên bài', icon: PencilLine, onSelect: () => setEditingPaper(paper) },
-            ...(SHARING_ENABLED ? [{ label: 'Chia sẻ project', icon: Share2, onSelect: () => setSharingPaper(paper) }] : []),
+            { label: 'Rename paper', icon: PencilLine, onSelect: () => setEditingPaper(paper) },
+            ...(SHARING_ENABLED ? [{ label: 'Share project', icon: Share2, onSelect: () => setSharingPaper(paper) }] : []),
             {
-                label: 'Gỡ khỏi hội nghị',
+                label: 'Remove from conference',
                 icon: Trash2,
                 tone: 'danger',
                 onSelect: () => void removePaper(paper),
-                disabledReason: approved ? 'Bài đã được duyệt, chỉ Admin mới gỡ được.' : undefined,
+                disabledReason: approved ? 'The paper is approved; only an administrator can remove it.' : undefined,
             },
         ];
     };
@@ -212,25 +218,25 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         if (!group.inviteCode) return;
         try {
             await navigator.clipboard.writeText(`${window.location.origin}/conferences/join/${group.inviteCode}`);
-            report(`Đã sao chép link mời vào ${group.name}. Sinh viên mở link là vào hội nghị và vào luôn nhóm.`);
+            report(`Copied the invite link for ${group.name}. Students who open it join the conference and this group.`);
         } catch {
-            setError('Không sao chép được link, hãy thử lại.');
+            setError('Could not copy the link. Please try again.');
         }
     };
 
     const regenerateGroupLink = async (group: ConferenceGroup) => {
         const confirmed = await confirm({
-            title: 'Tạo link nhóm mới?',
+            title: 'Create a new group link?',
             subject: group.name,
-            description: 'Link cũ của nhóm sẽ không dùng được nữa. Thành viên hiện tại vẫn ở trong nhóm.',
-            confirmLabel: 'Tạo link mới',
+            description: 'The group’s old link will stop working. Current members stay in the group.',
+            confirmLabel: 'Create new link',
         });
         if (!confirmed || !conference) return;
         try {
             replaceGroup(await conferenceService.regenerateGroupInvite(conference.id, group.id));
-            report(`Đã tạo link mới cho ${group.name}.`);
+            report(`Created a new link for ${group.name}.`);
         } catch (regenerateError) {
-            fail(regenerateError, 'Không tạo được link mới.');
+            fail(regenerateError, 'Could not create a new link.');
         }
     };
 
@@ -238,26 +244,26 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         if (!conference) return;
         try {
             await conferenceService.remindGroup(conference.id, group.id);
-            report(`Đã gửi nhắc nhở cho ${group.name}.`);
+            report(`Sent a reminder to ${group.name}.`);
         } catch (remindError) {
-            fail(remindError, 'Không gửi được nhắc nhở.');
+            fail(remindError, 'Could not send the reminder.');
         }
     };
 
     const deleteGroup = async (group: ConferenceGroup) => {
         const confirmed = await confirm({
-            title: 'Xoá nhóm?',
+            title: 'Delete group?',
             subject: group.name,
-            description: 'Thành viên của nhóm vẫn ở trong hội nghị, chuyển sang “chưa có nhóm”. Link mời của nhóm sẽ không dùng được nữa.',
-            confirmLabel: 'Xoá nhóm',
+            description: 'Its members stay in the conference without a group. The group’s invite link will stop working.',
+            confirmLabel: 'Delete group',
         });
         if (!confirmed || !conference) return;
         try {
             await conferenceService.deleteGroup(conference.id, group.id);
             await load();
-            report(`Đã xoá ${group.name}.`);
+            report(`Deleted ${group.name}.`);
         } catch (deleteError) {
-            fail(deleteError, 'Không xoá được nhóm.');
+            fail(deleteError, 'Could not delete the group.');
         }
     };
 
@@ -266,24 +272,24 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         const leaving = email === selfEmail;
         const confirmed = await confirm(leaving
             ? {
-                title: 'Rời nhóm?',
+                title: 'Leave the group?',
                 subject: group.name,
-                description: 'Bạn sẽ không thấy các bài của nhóm trong hội nghị nữa. Quyền vào các project vẫn giữ cho tới khi chủ project gỡ.',
-                confirmLabel: 'Rời nhóm',
+                description: 'You will no longer see the group’s papers in this conference. You keep access to its projects until their owners remove you.',
+                confirmLabel: 'Leave group',
             }
             : {
-                title: 'Bỏ khỏi nhóm?',
+                title: 'Remove from the group?',
                 subject: email,
-                description: `Bạn ấy vẫn ở trong hội nghị nhưng không còn thấy các bài của ${group.name}.`,
-                confirmLabel: 'Bỏ khỏi nhóm',
+                description: `They stay in the conference but no longer see the papers of ${group.name}.`,
+                confirmLabel: 'Remove from group',
             });
         if (!confirmed || !conference) return;
         try {
             await conferenceService.removeGroupMember(conference.id, group.id, email);
             await load();
-            report(leaving ? `Bạn đã rời ${group.name}.` : `Đã bỏ ${email} khỏi ${group.name}.`);
+            report(leaving ? `You left ${group.name}.` : `Removed ${email} from ${group.name}.`);
         } catch (removeError) {
-            fail(removeError, 'Không cập nhật được nhóm.');
+            fail(removeError, 'Could not update the group.');
         }
     };
 
@@ -294,7 +300,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             await conferenceService.remove(conference.id);
             router.push(basePath);
         } catch (deleteError) {
-            fail(deleteError, 'Không xoá được hội nghị.');
+            fail(deleteError, 'Could not delete the conference.');
         }
     };
 
@@ -303,7 +309,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
-                    <span className="sr-only">Đang tải hội nghị</span>
+                    <span className="sr-only">Loading the conference</span>
                 </div>
             </ConferencePage>
         );
@@ -313,9 +319,9 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <ConferenceContent className="py-16">
-                    <StatusMessage type="error" text={error ?? 'Không tìm thấy hội nghị.'} />
+                    <StatusMessage type="error" text={error ?? 'Conference not found.'} />
                     <Link href={basePath} className="mt-4 inline-block text-sm font-semibold text-brand">
-                        ← Về danh sách hội nghị
+                        ← Back to conferences
                     </Link>
                 </ConferenceContent>
             </ConferencePage>
@@ -337,7 +343,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-semibold text-ink-muted">
                                     <GraduationCap className="size-3.5 text-brand" aria-hidden />
-                                    Hội nghị khoa học
+                                    Academic conference
                                 </span>
                                 <span
                                     className={cn(
@@ -347,7 +353,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                             : 'bg-surface-muted text-ink-muted border-line'
                                     )}
                                 >
-                                    {canManage ? 'Quản trị hội nghị' : isAdvisor ? 'Giảng viên review' : 'Tác giả'}
+                                    {canManage ? 'Administrator' : isAdvisor ? 'Reviewer' : 'Author'}
                                 </span>
                             </div>
 
@@ -360,11 +366,12 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                     <CalendarClock className="size-4 text-ink-subtle" aria-hidden />
                                     Deadline: {deadline.label}
                                     {deadline.daysLeft !== null &&
-                                        (deadline.overdue ? ' · đã qua' : ` · còn ${deadline.daysLeft} ngày`)}
+                                        (deadline.overdue ? ' · passed' : ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`)}
                                 </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                    <UserRound className="size-4 text-ink-subtle" aria-hidden />
-                                    Giảng viên: <strong className="font-semibold text-ink">{conference.reviewers.map(reviewer => reviewer.name || reviewer.email).join(', ') || 'Chưa phân công'}</strong>
+                                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                                    <UserRound className="size-4 shrink-0 text-ink-subtle" aria-hidden />
+                                    <span className="shrink-0">Lecturers:</span>
+                                    <ReviewerList reviewers={conference.reviewers} />
                                 </span>
                                 {conference.website && (
                                     <a
@@ -390,18 +397,18 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                 {groups.length > 0 && (
                                     <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
                                         <Users className="size-4" aria-hidden />
-                                        Tạo nhóm
+                                        New group
                                     </Button>
                                 )}
                                 <Button variant="secondary" onClick={() => setIsEditing(true)} className="shadow-xs">
                                     <Settings2 className="size-4" aria-hidden />
-                                    Cài đặt
+                                    Settings
                                 </Button>
                                 <Button
                                     variant="ghost"
                                     onClick={() => void deleteConference()}
-                                    aria-label="Xoá hội nghị"
-                                    title="Xoá hội nghị"
+                                    aria-label="Delete conference"
+                                    title="Delete conference"
                                     className="text-danger-ink hover:bg-danger-soft hover:text-danger-ink"
                                 >
                                     <Trash2 className="size-4" aria-hidden />
@@ -417,7 +424,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         </span>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 font-medium text-ink shadow-2xs">
                             <Ruler className="size-3.5 text-brand" aria-hidden />
-                            {conference.maxPages ? `Tối đa ${conference.maxPages} trang` : 'Không giới hạn số trang'}
+                            {conference.maxPages ? `At most ${conference.maxPages} pages` : 'No page limit'}
                         </span>
                         {conference.templateContent && (
                             <button
@@ -431,7 +438,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand/30 bg-surface px-3 py-1 text-xs font-semibold text-brand transition-colors hover:bg-canvas-accent shadow-2xs"
                             >
                                 <Download className="size-3.5" aria-hidden />
-                                Tải template .tex
+                                Download template .tex
                             </button>
                         )}
                     </div>
@@ -444,7 +451,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 />
 
                 {isAdvisor ? (
-                    <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+                    // From lg up the invite and student panel stays on the right, open or folded into a rail.
+                    <div className={cn('mt-8 grid grid-cols-[minmax(0,1fr)] gap-6', canManage && 'lg:grid-cols-[minmax(0,1fr)_auto]')}>
                         <AdvisorGroups
                             groups={groups}
                             papersByGroup={papersByGroup}
@@ -476,11 +484,44 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                             )}
                             onCreateGroup={canManage ? () => setGroupDialog({ kind: 'create' }) : undefined}
                         />
-                        {canManage && <MembersPanel
-                            conference={conference}
-                            ungroupedEmails={ungroupedEmails}
-                            onChange={() => void load()}
-                        />}
+                        {canManage && (
+                            <div className="relative lg:sticky lg:top-20 lg:self-start">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMembers((current) => !current)}
+                                    aria-controls="conference-members"
+                                    aria-expanded={showMembers}
+                                    aria-label={showMembers ? 'Collapse the invite link and students' : 'Expand the invite link and students'}
+                                    title={showMembers ? 'Collapse' : 'Expand the invite link and students'}
+                                    className="absolute -left-3.5 top-5 z-10 hidden size-7 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink-muted shadow-sm transition-colors hover:border-brand hover:text-brand lg:grid"
+                                >
+                                    {showMembers ? <ChevronRight className="size-4" aria-hidden /> : <ChevronLeft className="size-4" aria-hidden />}
+                                </button>
+                                {!showMembers && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowMembers(true)}
+                                        aria-hidden
+                                        tabIndex={-1}
+                                        className="hidden w-12 cursor-pointer flex-col items-center gap-4 rounded-2xl border border-slate-200 bg-surface pb-5 pt-14 text-ink-muted shadow-xs transition-colors hover:border-brand hover:text-brand lg:flex"
+                                    >
+                                        <Link2 className="size-4 text-brand" />
+                                        <span className="flex flex-col items-center gap-1">
+                                            <Users className="size-4 text-brand" />
+                                            <span className="text-[11px] font-semibold tabular-nums">{conference.memberEmails.length}</span>
+                                        </span>
+                                        <span className="text-xs font-semibold [writing-mode:vertical-rl]">Invite & students</span>
+                                    </button>
+                                )}
+                                <MembersPanel
+                                    conference={conference}
+                                    ungroupedEmails={ungroupedEmails}
+                                    onChange={() => void load()}
+                                    // Folded, it leaves the side on wide screens; stacked below on narrow ones it stays.
+                                    className={cn('lg:w-[260px]', !showMembers && 'lg:hidden')}
+                                />
+                            </div>
+                        )}
                     </div>
                 ) : myGroup ? (
                     <div className="mt-8">
@@ -500,9 +541,9 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-line bg-canvas-accent text-brand shadow-2xs">
                             <Users className="size-7" aria-hidden />
                         </div>
-                        <p className="mt-4 text-base font-bold text-ink">Bạn chưa thuộc nhóm nào trong hội nghị này</p>
+                        <p className="mt-4 text-base font-bold text-ink">You are not in a group in this conference</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Nhờ Admin phân nhóm hoặc tham gia qua link mời nhóm do Admin cung cấp.
+                            Ask an administrator to add you to a group, or join through a group invite link they send you.
                         </p>
                     </section>
                 )}
@@ -522,8 +563,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         setExpanded((current) => new Set(current).add(group.id));
                         void load();
                         report(isAdvisor
-                            ? `Đã tạo ${group.name}. Bấm “Link nhóm” để sao chép link mời gửi cho sinh viên.`
-                            : `Đã tạo ${group.name}. Bấm “Thêm thành viên” để mời các bạn vào nhóm.`);
+                            ? `Created ${group.name}. Click “Group link” to copy an invite link for students.`
+                            : `Created ${group.name}. Click “Add members” to invite classmates.`);
                     }}
                 />
             )}
@@ -535,7 +576,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                     onSaved={() => {
                         setGroupDialog(null);
                         void load();
-                        report('Đã đổi tên nhóm.');
+                        report('Group renamed.');
                     }}
                 />
             )}
@@ -562,7 +603,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                     onSaved={(saved) => {
                         setEditingPaper(null);
                         setPapers((current) => current.map((item) => (item.id === saved.id ? saved : item)));
-                        report('Đã đổi tên bài.');
+                        report('Paper renamed.');
                     }}
                 />
             )}
@@ -657,19 +698,19 @@ function AdvisorGroups({
         <section className="min-w-0">
             <div className="flex flex-col gap-3">
                 <p className="shrink-0 text-[13px] text-ink-muted">
-                    <strong className="text-ink">{groups.length}</strong> nhóm · <strong className="text-ink">{paperCount}</strong> bài
-                    {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} chờ duyệt</strong></>}
+                    <strong className="text-ink">{groups.length}</strong> {groups.length === 1 ? 'group' : 'groups'} · <strong className="text-ink">{paperCount}</strong> {paperCount === 1 ? 'paper' : 'papers'}
+                    {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} awaiting review</strong></>}
                 </p>
                 <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-md">
-                    <SearchInput value={query} onChange={onQueryChange} placeholder="Tìm nhóm, bài hoặc email…" label="Tìm nhóm hoặc bài" className="min-w-0 flex-1" />
+                    <SearchInput value={query} onChange={onQueryChange} placeholder="Search groups, papers or emails…" label="Search groups or papers" className="min-w-0 flex-1" />
                     {shown.length > 0 && !narrowing && (
                         <Button
                             size="sm"
                             variant="ghost"
                             className="h-9 shrink-0"
                             onClick={() => onExpandedChange(allOpen ? new Set() : new Set(shown.map(({ group }) => group.id)))}
-                            title={allOpen ? 'Thu gọn tất cả' : 'Mở tất cả'}
-                            aria-label={allOpen ? 'Thu gọn tất cả nhóm' : 'Mở tất cả nhóm'}
+                            title={allOpen ? 'Collapse all' : 'Expand all'}
+                            aria-label={allOpen ? 'Collapse all groups' : 'Expand all groups'}
                         >
                             {allOpen ? <ChevronsDownUp className="size-4" aria-hidden /> : <ChevronsUpDown className="size-4" aria-hidden />}
                         </Button>
@@ -691,7 +732,7 @@ function AdvisorGroups({
                                 : 'border border-slate-200 bg-surface text-slate-600 hover:border-slate-300 hover:text-slate-900'
                         )}
                     >
-                        {value === 'all' ? `Tất cả (${allPapers.length})` : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
+                        {value === 'all' ? `All (${allPapers.length})` : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
                     </button>
                 ))}
             </div>
@@ -702,18 +743,18 @@ function AdvisorGroups({
                         <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-slate-200 bg-slate-100 text-brand shadow-2xs">
                             <Users className="size-7" aria-hidden />
                         </div>
-                        <p className="mt-4 text-base font-bold text-ink">Chưa có nhóm nào</p>
+                        <p className="mt-4 text-base font-bold text-ink">No groups yet</p>
                         <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Admin tạo nhóm và gửi link mời cho sinh viên tham gia.
+                            An administrator creates groups and sends students their invite links.
                         </p>
                         {onCreateGroup && <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
                             <Users className="size-4" aria-hidden />
-                            Tạo nhóm
+                            New group
                         </Button>}
                     </div>
                 ) : shown.length === 0 ? (
                     <p className="rounded-2xl border border-slate-200 bg-surface px-6 py-10 text-center text-[13px] text-ink-muted shadow-2xs">
-                        Không có nhóm hay bài nào khớp.
+                        No groups or papers match.
                     </p>
                 ) : (
                     shown.map(({ group, papers }) =>
@@ -729,10 +770,12 @@ function MembersPanel({
     conference,
     ungroupedEmails,
     onChange,
+    className,
 }: {
     conference: Conference;
     ungroupedEmails: string[];
     onChange: () => void;
+    className?: string;
 }) {
     const [draft, setDraft] = useState('');
     const [busy, setBusy] = useState(false);
@@ -764,7 +807,7 @@ function MembersPanel({
         event.preventDefault();
         const emails = parseEmails(draft);
         if (emails.length === 0) {
-            setError('Email không hợp lệ.');
+            setError('Invalid email address.');
             return;
         }
         if (await save([...conference.memberEmails, ...emails])) {
@@ -778,61 +821,61 @@ function MembersPanel({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 2000);
         } catch {
-            setError('Không sao chép được, hãy chọn và copy thủ công.');
+            setError('Could not copy. Select the link and copy it by hand.');
         }
     };
 
     const regenerate = () => {
-        if (window.confirm('Tạo link mới? Link cũ sẽ không dùng được nữa.')) {
+        if (window.confirm('Create a new link? The old link will stop working.')) {
             void run(() => conferenceService.regenerateInvite(conference.id));
         }
     };
 
     return (
-        <aside className="h-fit rounded-2xl border border-slate-200 bg-surface p-5 shadow-xs">
+        <aside id="conference-members" className={cn('h-fit rounded-2xl border border-slate-200 bg-surface p-4 shadow-xs', className)}>
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
                 <Link2 className="size-4 text-brand" aria-hidden />
-                Link mời vào hội nghị
+                Conference invite link
             </h2>
             <p className="mt-1 text-xs text-ink-muted">
-                Vào hội nghị nhưng chưa vào nhóm nào. Để xếp thẳng vào nhóm, dùng “Link nhóm” ở từng nhóm.
+                Joins the conference without a group. To place students straight into a group, use that group’s “Group link”.
             </p>
             <div className="mt-3 flex gap-1.5">
                 <input
                     readOnly
                     value={inviteUrl}
-                    aria-label="Link mời vào hội nghị"
+                    aria-label="Conference invite link"
                     onFocus={(event) => event.currentTarget.select()}
                     className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-[11.5px] text-ink-muted focus:border-brand focus:outline-none"
                 />
-                <Button size="sm" className="h-9 shadow-xs" onClick={() => void copyLink()} aria-label="Sao chép link">
+                <Button size="sm" className="h-9 shadow-xs" onClick={() => void copyLink()} aria-label="Copy link">
                     {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
                 </Button>
-                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={regenerate} disabled={busy} aria-label="Tạo link mới" title="Tạo link mới">
+                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={regenerate} disabled={busy} aria-label="Create a new link" title="Create a new link">
                     <RefreshCw className="size-4" aria-hidden />
                 </Button>
             </div>
 
             <h2 className="mt-6 flex items-center gap-2 border-t border-slate-200 pt-5 text-sm font-bold text-ink">
                 <Users className="size-4 text-brand" aria-hidden />
-                Sinh viên ({conference.memberEmails.length})
+                Students ({conference.memberEmails.length})
                 {ungroupedEmails.length > 0 && (
                     <span className="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 shadow-2xs">
-                        {ungroupedEmails.length} chưa có nhóm
+                        {ungroupedEmails.length} without a group
                     </span>
                 )}
             </h2>
-            <p className="mt-1 text-xs text-ink-muted">Thêm bằng email — người được thêm sẽ nhận thông báo.</p>
+            <p className="mt-1 text-xs text-ink-muted">Add by email; each person added gets a notification.</p>
 
             <form onSubmit={add} className="mt-3 flex gap-2">
                 <Input
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder="email@gm.uit.edu.vn"
-                    aria-label="Email sinh viên"
+                    aria-label="Student email"
                     className="h-9"
                 />
-                <Button type="submit" size="sm" className="h-9 shrink-0 shadow-xs" loading={busy} aria-label="Thêm sinh viên">
+                <Button type="submit" size="sm" className="h-9 shrink-0 shadow-xs" loading={busy} aria-label="Add student">
                     {!busy && <UserRoundPlus className="size-4" aria-hidden />}
                 </Button>
             </form>
@@ -847,14 +890,14 @@ function MembersPanel({
                         <span className="min-w-0 flex-1 truncate font-medium">{email}</span>
                         {ungrouped.has(email) && (
                             <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
-                                Chưa có nhóm
+                                No group
                             </span>
                         )}
                         <button
                             type="button"
                             disabled={busy}
                             onClick={() => void save(conference.memberEmails.filter((item) => item !== email))}
-                            aria-label={`Xoá ${email}`}
+                            aria-label={`Remove ${email}`}
                             className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                         >
                             <Trash2 className="size-3.5" aria-hidden />

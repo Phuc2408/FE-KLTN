@@ -10,9 +10,11 @@ interface CreateProjectMenuProps {
     onImportZip: () => void;
     busy?: boolean;
     compact?: boolean;
+    /** Just the plus sign, for the folded sidebar; the name stays for screen readers and as a tooltip. */
+    iconOnly?: boolean;
 }
 
-export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, compact = false }: CreateProjectMenuProps) {
+export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, compact = false, iconOnly = false }: CreateProjectMenuProps) {
     const [open, setOpen] = useState(false);
     const menuId = useId();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -62,32 +64,34 @@ export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, co
                 type="button"
                 size={compact ? "sm" : "lg"}
                 fullWidth={!compact}
+                title={iconOnly ? "New project" : undefined}
                 loading={busy}
                 aria-haspopup="menu"
                 aria-expanded={open && !busy}
                 aria-controls={open && !busy ? menuId : undefined}
                 onClick={() => setOpen((current) => !current)}
-                className={compact ? "h-9" : undefined}
+                // The folded rail leaves the large button 56px, which its 24px padding would squeeze the plus out of.
+                className={compact ? "h-9" : iconOnly ? "px-0!" : undefined}
             >
-                {!busy && <Plus className="size-4" aria-hidden />}
-                <span className={compact ? "sr-only sm:not-sr-only" : undefined}>{busy ? "Đang tạo…" : "Tạo dự án"}</span>
-                <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+                {!busy && <Plus className={cn("shrink-0", iconOnly ? "size-5" : "size-4")} aria-hidden />}
+                <span className={iconOnly ? "sr-only" : compact ? "sr-only sm:not-sr-only" : undefined}>{busy ? "Creating…" : "New project"}</span>
+                {!iconOnly && <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />}
             </Button>
 
             {open && !busy && (
-                <div ref={menuRef} id={menuId} role="menu" aria-label="Tạo dự án"
+                <div ref={menuRef} id={menuId} role="menu" aria-label="New project"
                     className={cn("absolute top-full z-[var(--z-dropdown)] mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line-strong bg-surface-raised p-1.5 shadow-pop", compact ? "right-0" : "left-0")}>
                     <button type="button" role="menuitem" onClick={() => choose(onCreateBlank)}
                         className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus-visible:bg-canvas-accent">
                         <FilePlus2 className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden />
-                        <span><span className="block text-sm font-semibold">Dự án trống</span>
-                            <span className="mt-0.5 block text-xs text-ink-muted">Bắt đầu với tệp main.tex mới</span></span>
+                        <span><span className="block text-sm font-semibold">Blank project</span>
+                            <span className="mt-0.5 block text-xs text-ink-muted">Start from a new main.tex file</span></span>
                     </button>
                     <button type="button" role="menuitem" onClick={() => choose(onImportZip)}
                         className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus-visible:bg-canvas-accent">
                         <FileArchive className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden />
-                        <span><span className="block text-sm font-semibold">Nhập từ tệp ZIP</span>
-                            <span className="mt-0.5 block text-xs text-ink-muted">Tải lên dự án LaTeX có sẵn</span></span>
+                        <span><span className="block text-sm font-semibold">Import a ZIP file</span>
+                            <span className="mt-0.5 block text-xs text-ink-muted">Upload an existing LaTeX project</span></span>
                     </button>
                 </div>
             )}

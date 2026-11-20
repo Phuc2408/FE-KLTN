@@ -21,7 +21,7 @@ export function FtisuComplete({ next }: { next: string | null }) {
         return () => { active = false; };
     }, [next, router, setUser]);
     return <div className="p-8 text-center" role="status">
-        {failed ? <><p>Không thể hoàn tất đăng nhập FTISU.</p><Link className="text-brand underline" href="/auth/login">Quay lại đăng nhập</Link></>
-            : <p>Đang hoàn tất đăng nhập FTISU…</p>}
+        {failed ? <><p>Could not finish signing in with FTISU.</p><Link className="text-brand underline" href="/auth/login">Back to sign in</Link></>
+            : <p>Finishing the FTISU sign-in…</p>}
     </div>;
 }

@@ -85,7 +85,7 @@ export default function LoginForm() {
 
             <FtisuSignIn />
             {configurationError && <StatusMessage type="error" text={configurationError} />}
-            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Đang tải phương thức đăng nhập…</p>}
+            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Loading the sign-in options…</p>}
             {configuration?.provider === 'local' && <form className="space-y-4" onSubmit={handleLogin}>
                 <Input
                     label="Email address"

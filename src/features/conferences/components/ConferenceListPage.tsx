@@ -30,6 +30,7 @@ import type { ConferenceSummary } from '../types/conference.type';
 import { conferenceErrorMessage, deleteConferenceConfirmation, formatDeadline } from '../utils/paper';
 import { ConferenceContent, ConferencePage } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
+import { ReviewerList } from './ReviewerList';
 import { useConferenceWorkspace } from './ConferenceWorkspace';
 
 /** Fills whole rows in the one, two and three column layouts. */
@@ -78,7 +79,7 @@ export default function ConferenceListPage() {
             setConferences(response.conferences);
             setError(null);
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Không tải được danh sách hội nghị.'));
+            setError(conferenceErrorMessage(loadError, 'Could not load the conferences.'));
         } finally {
             setLoading(false);
         }
@@ -97,7 +98,7 @@ export default function ConferenceListPage() {
             setConferences((current) => current.filter((item) => item.id !== conference.id));
             setError(null);
         } catch (deleteError) {
-            setError(conferenceErrorMessage(deleteError, 'Không xoá được hội nghị.'));
+            setError(conferenceErrorMessage(deleteError, 'Could not delete the conference.'));
         } finally {
             setDeletingId(null);
         }
@@ -120,19 +121,19 @@ export default function ConferenceListPage() {
                         <div className="max-w-2xl">
                             <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-semibold text-ink-muted">
                                 <GraduationCap className="size-3.5 text-brand" aria-hidden />
-                                Quản lý Hội nghị & Nghiên cứu
+                                Conferences & research
                             </div>
                             <h1 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-                                {administration ? 'Quản lý hội nghị' : 'Hội nghị'}
+                                {administration ? 'Conference management' : 'Conferences'}
                             </h1>
                             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                                {administration ? 'Tạo hội nghị, quản lý nhóm sinh viên, phân công giảng viên và theo dõi tiến độ duyệt bài.' : 'Viết bài, gửi thầy/cô góp ý ngay trên PDF, sửa và nhận bản final - không cần gửi mail qua lại.'}
+                                {administration ? 'Create conferences, manage student groups, assign lecturers and follow the review progress.' : 'Write your paper, get your lecturers’ comments right on the PDF, revise and receive the final version, with no emails back and forth.'}
                             </p>
                         </div>
                         {canCreate && (
                             <Button size="lg" onClick={() => setIsCreating(true)} className="shrink-0 shadow-xs transition-all hover:shadow-sm">
                                 <Plus className="size-4" aria-hidden />
-                                Tạo hội nghị
+                                New conference
                             </Button>
                         )}
                     </div>
@@ -140,22 +141,22 @@ export default function ConferenceListPage() {
                     {!loading && conferences.length > 0 && (
                         <div className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-5 sm:grid-cols-4">
                             <div className="rounded-xl border border-line bg-surface-muted/60 p-3.5 shadow-2xs">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Hội nghị</span>
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Conferences</span>
                                 <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{stats.totalConferences}</p>
                             </div>
                             <div className="rounded-xl border border-line bg-surface-muted/60 p-3.5 shadow-2xs">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Tổng bài nộp</span>
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Papers</span>
                                 <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{stats.totalPapers}</p>
                             </div>
                             <div className={cn(
                                 'rounded-xl border p-3.5 shadow-2xs transition-colors',
                                 stats.pendingReviews > 0 ? 'border-warn-line bg-warn-soft text-warn-ink' : 'border-line bg-surface-muted/60 text-ink'
                             )}>
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Chờ duyệt</span>
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Awaiting review</span>
                                 <p className="mt-1 text-2xl font-bold tracking-tight">{stats.pendingReviews}</p>
                             </div>
                             <div className="rounded-xl border border-line bg-surface-muted/60 p-3.5 shadow-2xs">
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Đã duyệt</span>
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Approved</span>
                                 <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{stats.approvedPapers}</p>
                             </div>
                         </div>
@@ -167,13 +168,13 @@ export default function ConferenceListPage() {
                         <SearchInput
                             value={query}
                             onChange={changeQuery}
-                            placeholder="Tìm theo tên hội nghị hoặc giảng viên…"
-                            label="Tìm kiếm hội nghị"
+                            placeholder="Search by conference or lecturer…"
+                            label="Search conferences"
                             className="w-full sm:max-w-lg"
                         />
                         {!loading && matches.length > 0 && (
                             <span className="text-xs font-medium text-ink-muted shrink-0">
-                                Hiển thị <strong>{matches.length}</strong> hội nghị
+                                Showing <strong>{matches.length}</strong> {matches.length === 1 ? 'conference' : 'conferences'}
                             </span>
                         )}
                     </div>
@@ -208,7 +209,7 @@ export default function ConferenceListPage() {
                         <div className="relative mt-8">
                             <Pagination page={currentPage} pageCount={pageCount} onPageChange={changePage} />
                             <p role="status" className="sr-only">
-                                Trang {currentPage} trên {pageCount}, tổng {matches.length} hội nghị
+                                Page {currentPage} of {pageCount}, {matches.length} conferences in total
                             </p>
                         </div>
                     </>
@@ -262,24 +263,28 @@ function ConferenceCard({
                     </Link>
                 </h2>
                 <div className="flex shrink-0 items-start gap-1.5">
-                    <span
-                        className={cn(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border',
-                            isAdvisor ? 'bg-accent-soft text-accent-soft-ink border-accent-line/40' : 'bg-surface-muted text-ink-muted border-line'
-                        )}
-                    >
-                        {canManage ? 'Quản trị hội nghị' : isAdvisor ? 'Giảng viên review' : 'Tác giả'}
-                    </span>
+                    {/* Every card in the administration is the admin's, so the role would only repeat itself. */}
+                    {!canManage && (
+                        <span
+                            className={cn(
+                                'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold border',
+                                isAdvisor ? 'bg-accent-soft text-accent-soft-ink border-accent-line/40' : 'bg-surface-muted text-ink-muted border-line'
+                            )}
+                        >
+                            {isAdvisor ? 'Reviewer' : 'Author'}
+                        </span>
+                    )}
                     {canManage && (
                         <ConferenceCardMenu name={conference.name} busy={deleting} onEdit={onEdit} onDelete={onDelete} />
                     )}
                 </div>
             </div>
 
-            <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
-                <UserRound className="size-3.5 text-ink-subtle" aria-hidden />
-                Giảng viên: <span className="font-medium text-ink">{conference.reviewers.map(reviewer => reviewer.name || reviewer.email).join(', ') || 'Chưa phân công'}</span>
-            </p>
+            <div className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-ink-muted">
+                <UserRound className="size-3.5 shrink-0 text-ink-subtle" aria-hidden />
+                <span className="shrink-0">Lecturers:</span>
+                <ReviewerList reviewers={conference.reviewers} />
+            </div>
 
             <p
                 className={cn(
@@ -295,7 +300,7 @@ function ConferenceCard({
                 <span>
                     Deadline: {deadline.label}
                     {deadline.daysLeft !== null &&
-                        (deadline.overdue ? ' · đã qua' : ` · còn ${deadline.daysLeft} ngày`)}
+                        (deadline.overdue ? ' · passed' : ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`)}
                 </span>
             </p>
 
@@ -304,19 +309,19 @@ function ConferenceCard({
             )}
 
             <div className="mt-auto grid grid-cols-3 gap-2 pt-5 text-center">
-                <Stat icon={<Files className="size-3.5" aria-hidden />} value={conference.paperCount} label="Bài" />
+                <Stat icon={<Files className="size-3.5" aria-hidden />} value={conference.paperCount} label="Papers" />
                 <Stat
                     icon={<FileClock className="size-3.5" aria-hidden />}
                     value={conference.pendingCount}
-                    label="Chờ duyệt"
+                    label="Pending"
                     highlight={isAdvisor && conference.pendingCount > 0}
                 />
-                <Stat icon={<FileCheck2 className="size-3.5" aria-hidden />} value={conference.approvedCount} label="Đã duyệt" />
+                <Stat icon={<FileCheck2 className="size-3.5" aria-hidden />} value={conference.approvedCount} label="Approved" />
             </div>
 
             <div className="mt-3 flex items-center justify-end text-xs font-semibold text-brand opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                 <span className="inline-flex items-center gap-1">
-                    Vào hội nghị <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                    Open conference <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </span>
             </div>
         </article>
@@ -390,8 +395,8 @@ function ConferenceCardMenu({
                 type="button"
                 onClick={() => setOpen((current) => !current)}
                 disabled={busy}
-                aria-label={`Tuỳ chọn ${name}`}
-                title="Tuỳ chọn"
+                aria-label={`Options for ${name}`}
+                title="Options"
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-controls={open ? menuId : undefined}
@@ -408,28 +413,28 @@ function ConferenceCardMenu({
                     ref={menuRef}
                     id={menuId}
                     role="menu"
-                    aria-label={`Tuỳ chọn ${name}`}
+                    aria-label={`Options for ${name}`}
                     className="absolute right-0 top-full z-[var(--z-dropdown)] mt-1 w-36 animate-fade-in rounded-lg border border-line-strong bg-surface-raised p-1 shadow-pop"
                 >
                     <button
                         type="button"
                         role="menuitem"
-                        aria-label={`Sửa ${name}`}
+                        aria-label={`Edit ${name}`}
                         onClick={() => choose(onEdit)}
                         className={cn(itemClass, 'text-ink hover:bg-canvas-accent hover:text-brand focus-visible:bg-canvas-accent focus-visible:text-brand')}
                     >
                         <Pencil className="size-4" aria-hidden />
-                        Sửa
+                        Edit
                     </button>
                     <button
                         type="button"
                         role="menuitem"
-                        aria-label={`Xoá ${name}`}
+                        aria-label={`Delete ${name}`}
                         onClick={() => choose(onDelete)}
                         className={cn(itemClass, 'text-danger-ink hover:bg-danger-soft focus-visible:bg-danger-soft')}
                     >
                         <Trash2 className="size-4" aria-hidden />
-                        Xoá
+                        Delete
                     </button>
                 </div>
             )}
@@ -470,9 +475,9 @@ function NoMatches() {
             <span className="grid size-14 place-items-center rounded-2xl border border-slate-200 bg-slate-100 text-brand shadow-2xs">
                 <Search className="size-6" aria-hidden />
             </span>
-            <p className="mt-4 text-base font-semibold text-slate-900">Không có hội nghị nào khớp</p>
+            <p className="mt-4 text-base font-semibold text-slate-900">No conferences match</p>
             <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-slate-500">
-                Thử từ khoá khác, hoặc xoá ô tìm kiếm để xem tất cả.
+                Try another search, or clear it to see them all.
             </p>
         </div>
     );
@@ -480,10 +485,10 @@ function NoMatches() {
 
 function EmptyState({ canCreate }: { canCreate: boolean }) {
     const steps = [
-        'Admin tạo hội nghị: chọn template, deadline, giới hạn trang, phân công giảng viên và mời nhóm sinh viên.',
-        'Mỗi nhóm tạo project từ template, viết bài, Compile và bấm “Gửi thầy duyệt”.',
-        'Thầy/cô ghim góp ý lên PDF; nhóm sửa và gửi lại phiên bản mới.',
-        'Tất cả giảng viên hiện tại cùng duyệt một PDF thì có FINAL. Sau khi nộp ngoài AIO, giảng viên bấm Đã nộp.',
+        'An administrator creates a conference: picks the template, deadline and page limit, assigns lecturers and invites the student groups.',
+        'Each group creates a project from the template, writes the paper, compiles it and clicks “Submit for review”.',
+        'Lecturers pin comments on the PDF; the group revises and submits a new version.',
+        'A PDF approved by every assigned lecturer becomes the FINAL version. Once it is submitted outside AIO, a lecturer marks it as submitted.',
     ];
 
     return (
@@ -491,7 +496,7 @@ function EmptyState({ canCreate }: { canCreate: boolean }) {
             <span className="mx-auto grid size-16 place-items-center rounded-2xl border border-slate-200 bg-slate-100 text-brand shadow-2xs">
                 <GraduationCap className="size-8" aria-hidden />
             </span>
-            <p className="mt-4 text-base font-bold text-slate-900">Chưa có hội nghị nào</p>
+            <p className="mt-4 text-base font-bold text-slate-900">No conferences yet</p>
             <ol className="mx-auto mt-6 max-w-lg space-y-2.5 text-left text-[13px] text-slate-600">
                 {steps.map((step, index) => (
                     <li key={step} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
@@ -504,7 +509,7 @@ function EmptyState({ canCreate }: { canCreate: boolean }) {
             </ol>
             {!canCreate && (
                 <p className="mt-6 text-sm text-slate-500">
-                    Sinh viên nhận lời mời từ Admin; giảng viên review các hội nghị được Admin phân công.
+                    Students join through an administrator’s invitation; lecturers review the conferences an administrator assigns them.
                 </p>
             )}
         </div>

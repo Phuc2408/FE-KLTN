@@ -26,17 +26,22 @@ interface PaperTableProps {
  */
 export function PaperTable({ papers, isAdvisor, actionsFor, downloadingId, onDownload }: PaperTableProps) {
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px] lg:min-w-[680px]">
-                <thead className="border-b border-line bg-surface-muted/60 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
-                    <tr>
-                        <th className="px-4 py-3">Bài viết</th>
-                        <th className="hidden px-4 py-3 md:table-cell">Trạng thái</th>
-                        <th className="hidden px-4 py-3 lg:table-cell">Bản mới nhất</th>
-                        <th className="hidden px-4 py-3 lg:table-cell">Góp ý mở</th>
-                        <th className="hidden px-4 py-3 lg:table-cell">Cập nhật</th>
-                        <th className="hidden px-4 py-3 text-right md:table-cell">
-                            <span className="sr-only">Thao tác</span>
+        // Columns follow the table's own width, not the screen's: the admin sidebar and the
+        // invite panel can each be open or folded, so the same screen leaves very different room.
+        // From 28rem a row is one line of title, status and actions (icon-only buttons below 42rem);
+        // the version, comments and update time get columns from 56rem and are left out before.
+        <div className="@container overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+                <thead className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-wider text-chrome-ink">
+                    {/* The other columns shrink to their content, so the title takes the rest of the row. */}
+                    <tr className="whitespace-nowrap">
+                        <th className="px-4 py-3">Paper</th>
+                        <th className="hidden w-px px-3 py-3 @md:table-cell">Status</th>
+                        <th className="hidden w-px px-3 py-3 text-center @4xl:table-cell">Latest</th>
+                        <th className="hidden w-px px-3 py-3 text-center @4xl:table-cell" title="Open comments on the latest version">Comments</th>
+                        <th className="hidden w-px px-3 py-3 @4xl:table-cell">Updated</th>
+                        <th className="hidden w-px px-3 py-3 text-right @md:table-cell">
+                            <span className="sr-only">Actions</span>
                         </th>
                     </tr>
                 </thead>
@@ -92,7 +97,7 @@ function PaperRow({
         }
     };
 
-    // Below md the columns collapse: status and actions move under the title.
+    // Only on a phone-narrow table do status and actions move under the title.
     const actions = (
         <>
             {(paper.status === 'approved' || paper.status === 'completed') && (
@@ -104,56 +109,59 @@ function PaperRow({
                     loading={downloading}
                 >
                     {!downloading && <Download className="size-3.5" aria-hidden />}
-                    Tải final
+                    <span className="@md:@max-2xl:sr-only">Download final</span>
                 </Button>
             )}
             {latest && (
                 <Link
                     href={reviewHref}
+                    title={isAdvisor && paper.status === 'submitted' ? 'Review' : 'Comments'}
                     className={cn(
-                        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition-all shadow-xs',
+                        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition-all shadow-xs @md:@max-2xl:px-2.5',
                         isAdvisor && paper.status === 'submitted'
                             ? 'bg-brand text-brand-ink hover:opacity-95 ring-2 ring-brand-ring/20'
                             : 'border border-line-strong bg-surface text-ink hover:border-brand hover:bg-canvas-accent'
                     )}
                 >
                     <MessageSquareText className="size-3.5" aria-hidden />
-                    {isAdvisor && paper.status === 'submitted' ? 'Duyệt bài' : 'Xem góp ý'}
+                    <span className="@md:@max-2xl:sr-only">{isAdvisor && paper.status === 'submitted' ? 'Review' : 'Comments'}</span>
                 </Link>
             )}
-            {menuActions.length > 0 && <PaperActionsMenu label={`Tuỳ chọn ${paper.title}`} actions={menuActions} />}
+            {menuActions.length > 0 && <PaperActionsMenu label={`Options for ${paper.title}`} actions={menuActions} />}
         </>
     );
 
     return (
         <tr
             onClick={openRow}
-            title={isAdvisor ? 'Mở trang duyệt bài' : 'Mở editor'}
-            className="group cursor-pointer align-middle transition-colors hover:bg-surface-muted/60"
+            title={isAdvisor ? 'Open the review page' : 'Open the editor'}
+            className="group cursor-pointer align-middle transition-colors hover:bg-row-highlight"
         >
             {/* The bar marks the row as one target, like the dashboard's project rows. */}
-            <td className="px-4 py-3.5 group-hover:shadow-[inset_3px_0_0_var(--brand)]">
+            {/* w-full with max-w-0 gives the title the rest of the row without letting it widen the table,
+                so a long title ends in an ellipsis on one line; the tooltip shows it whole. */}
+            <td className="w-full max-w-0 px-4 py-3.5 group-hover:shadow-[inset_3px_0_0_var(--brand)]">
                 <div className="flex items-start gap-2.5">
                     <FileText className="mt-0.5 size-4 shrink-0 text-ink-subtle group-hover:text-brand transition-colors" aria-hidden />
-                    <div className="min-w-0">
-                        <Link href={openHref} className="font-semibold text-ink [overflow-wrap:anywhere] group-hover:text-brand transition-colors">
+                    <div className="min-w-0 flex-1">
+                        <Link href={openHref} title={paper.title} className="block truncate font-semibold text-ink group-hover:text-brand transition-colors">
                             {paper.title}
                         </Link>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 md:hidden">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 @md:hidden">
                             <PaperStatusBadge status={paper.status} />
                         </div>
-                        <p className="mt-1 text-[11.5px] text-ink-subtle lg:hidden">
-                            {latest ? `v${latest.number}` : 'Chưa gửi bản nào'}
-                            {openComments > 0 && ` · ${openComments} góp ý mở`} · {formatRelativeTime(paper.updatedAt)}
+                        <p className="mt-1 text-[11.5px] text-ink-subtle @md:hidden">
+                            {latest ? `v${latest.number}` : 'Nothing submitted yet'}
+                            {openComments > 0 && ` · ${openComments} open ${openComments === 1 ? 'comment' : 'comments'}`} · {formatRelativeTime(paper.updatedAt)}
                         </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 md:hidden">{actions}</div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 @md:hidden">{actions}</div>
                     </div>
                 </div>
             </td>
-            <td className="hidden px-4 py-3.5 md:table-cell">
+            <td className="hidden whitespace-nowrap px-3 py-3.5 @md:table-cell">
                 <PaperStatusBadge status={paper.status} />
             </td>
-            <td className="hidden px-4 py-3.5 tabular-nums text-ink-muted lg:table-cell">
+            <td className="hidden px-3 py-3.5 text-center tabular-nums text-ink-muted @4xl:table-cell">
                 {latest ? (
                     <span className="inline-flex items-center rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-[11.5px] font-medium text-ink">
                         v{latest.number}
@@ -162,7 +170,7 @@ function PaperRow({
                     <span className="text-ink-subtle">—</span>
                 )}
             </td>
-            <td className="hidden px-4 py-3.5 lg:table-cell">
+            <td className="hidden px-3 py-3.5 text-center @4xl:table-cell">
                 {openComments > 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft/70 px-2 py-0.5 text-xs font-semibold text-danger-ink">
                         <MessageSquareText className="size-3" aria-hidden />
@@ -172,9 +180,9 @@ function PaperRow({
                     <span className="text-xs text-ink-subtle">0</span>
                 )}
             </td>
-            <td className="hidden px-4 py-3.5 text-xs text-ink-muted lg:table-cell">{formatRelativeTime(paper.updatedAt)}</td>
-            <td className="hidden px-4 py-3.5 md:table-cell">
-                <div className="flex flex-wrap items-center justify-end gap-1.5">{actions}</div>
+            <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-ink-muted @4xl:table-cell">{formatRelativeTime(paper.updatedAt)}</td>
+            <td className="hidden px-3 py-3.5 @md:table-cell">
+                <div className="flex flex-nowrap items-center justify-end gap-1.5">{actions}</div>
             </td>
         </tr>
     );

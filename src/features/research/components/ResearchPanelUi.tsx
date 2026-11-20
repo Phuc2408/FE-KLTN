@@ -7,26 +7,26 @@ export const severityMeta: Record<
     { label: string; className: string; dot: string }
 > = {
     info: {
-        label: 'Gợi ý',
+        label: 'Suggestion',
         className: 'bg-accent-soft text-accent-soft-ink',
         dot: 'bg-accent',
     },
     warning: {
-        label: 'Cần xem',
+        label: 'Check',
         className: 'bg-warn-soft text-warn-ink',
         dot: 'bg-warn',
     },
     critical: {
-        label: 'Nghiêm trọng',
+        label: 'Critical',
         className: 'bg-danger-soft text-danger-ink',
         dot: 'bg-[var(--danger)]',
     },
 };
 
 export const complianceMeta: Record<ComplianceStatus, { label: string; className: string }> = {
-    pass: { label: 'Đạt', className: 'bg-brand-soft text-brand-soft-ink' },
-    warning: { label: 'Cần xem', className: 'bg-warn-soft text-warn-ink' },
-    fail: { label: 'Không đạt', className: 'bg-danger-soft text-danger-ink' },
+    pass: { label: 'Pass', className: 'bg-brand-soft text-brand-soft-ink' },
+    warning: { label: 'Check', className: 'bg-warn-soft text-warn-ink' },
+    fail: { label: 'Fail', className: 'bg-danger-soft text-danger-ink' },
 };
 
 export function MockNotice({ children }: { children?: React.ReactNode }) {
@@ -34,7 +34,7 @@ export function MockNotice({ children }: { children?: React.ReactNode }) {
         <div className="flex items-start gap-2 border-b border-warn-line bg-warn-soft px-3 py-2 text-[11px] leading-relaxed text-warn-ink">
             <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
-                {children ?? 'Chế độ mock: kết quả được tạo cục bộ để mô phỏng luồng UI, không phải kết luận khoa học.'}
+                {children ?? 'Mock mode: results are generated locally to simulate the flow, not scientific conclusions.'}
             </span>
         </div>
     );
@@ -86,7 +86,7 @@ export function RunButton({
             ) : Icon ? (
                 <Icon className="size-3.5" aria-hidden />
             ) : null}
-            {isRunning ? 'Đang chạy…' : children}
+            {isRunning ? 'Running…' : children}
         </button>
     );
 }

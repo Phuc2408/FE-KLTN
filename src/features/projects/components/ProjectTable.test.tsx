@@ -63,7 +63,7 @@ describe("ProjectTable", () => {
         const details = row()?.querySelectorAll("td p")[1];
 
         expect(details?.className).toContain("@4xl:hidden");
-        expect(details?.textContent).toContain("Bạn");
+        expect(details?.textContent).toContain("You");
         expect(details?.querySelector("span")?.className).toContain("@2xl:hidden");
     });
 
@@ -79,14 +79,14 @@ describe("ProjectTable", () => {
 
         expect(line?.className).toContain("text-ink-subtle");
         expect(line?.className).toContain("text-xs");
-        expect(line?.getAttribute("title")).toBe("Bài của Nhóm A ở hội nghị RIVF 2026");
+        expect(line?.getAttribute("title")).toBe("Paper of Nhóm A at RIVF 2026");
     });
 
     it("does not reuse the table head's colour for a hovered row", async () => {
         await renderTable("all");
 
         expect(container.querySelector("thead tr")?.className).toContain("bg-band");
-        expect(row()?.className).toContain("hover:bg-row-hover");
+        expect(row()?.className).toContain("hover:bg-row-highlight");
         expect(row()?.className).not.toContain("hover:bg-band");
     });
 
@@ -99,7 +99,7 @@ describe("ProjectTable", () => {
     it("leaves the accent bar off a trashed row, which cannot be opened", async () => {
         await renderTable("trashed");
 
-        expect(row()?.className).toContain("hover:bg-row-hover");
+        expect(row()?.className).toContain("hover:bg-row-highlight");
         expect(row()?.querySelector("td")?.className).not.toContain(ACCENT_BAR);
     });
 });

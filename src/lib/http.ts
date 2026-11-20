@@ -74,7 +74,7 @@ function normalizeApiError(value: unknown): unknown {
     if (value && typeof value === 'object' && 'error' in value) {
         const failure = (value as { error?: { code?: string; message?: string; fields?: Record<string, string[]> } }).error;
         if (failure && typeof failure === 'object') {
-            return Object.assign(new Error(failure.message || 'Yêu cầu không thành công.'),
+            return Object.assign(new Error(failure.message || 'The request failed.'),
                 { code: failure.code, fields: failure.fields });
         }
     }

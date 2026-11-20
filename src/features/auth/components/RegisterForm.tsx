@@ -29,14 +29,14 @@ export default function RegisterForm() {
 
             <FtisuSignIn />
             {configurationError && <StatusMessage type="error" text={configurationError} />}
-            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Đang tải phương thức đăng ký…</p>}
+            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Loading the sign-up options…</p>}
             {configuration?.provider === 'local' && <form className="space-y-4" onSubmit={handleRegister}>
-                <Input label="Mã sinh viên" name="student_code" required value={form.student_code} onChange={handleChange} />
-                <Input label="Họ và tên" name="full_name" autoComplete="name" required icon={User} value={form.full_name} onChange={handleChange} />
-                <label className="block text-sm text-ink-muted">Loại email
+                <Input label="Student ID" name="student_code" required value={form.student_code} onChange={handleChange} />
+                <Input label="Full name" name="full_name" autoComplete="name" required icon={User} value={form.full_name} onChange={handleChange} />
+                <label className="block text-sm text-ink-muted">Email type
                     <select name="email_kind" value={form.email_kind} onChange={handleChange} className="mt-2 block w-full rounded border border-line bg-surface p-2">
-                        <option value="PERSONAL">Email cá nhân</option>
-                        {configuration.uit_email_enabled && <option value="UIT">Email UIT theo mã sinh viên</option>}
+                        <option value="PERSONAL">Personal email</option>
+                        {configuration.uit_email_enabled && <option value="UIT">UIT email from the student ID</option>}
                     </select>
                 </label>
 
@@ -70,7 +70,7 @@ export default function RegisterForm() {
                     }
                 />
 
-                <Input label="Xác nhận mật khẩu" name="confirm_password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} required icon={Lock} value={form.confirm_password} onChange={handleChange} />
+                <Input label="Confirm password" name="confirm_password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} required icon={Lock} value={form.confirm_password} onChange={handleChange} />
 
                 <StatusMessage type={statusMsg.type} text={statusMsg.text} />
 

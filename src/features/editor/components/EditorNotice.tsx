@@ -68,7 +68,7 @@ export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
                     <button
                         type="button"
                         onClick={onDismiss}
-                        aria-label="Đóng thông báo"
+                        aria-label="Dismiss"
                         className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                     >
                         <X className="size-3.5" aria-hidden />

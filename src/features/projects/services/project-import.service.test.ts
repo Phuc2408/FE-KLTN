@@ -41,7 +41,7 @@ describe("project ZIP import", () => {
         const image = nodes.find((node) => node.name === "figure.png")!;
         expect(image).toMatchObject({ type: "asset", parentId: nodes.find((node) => node.name === "images")!.id });
         expect(mockStore.getAsset(image.id)).toEqual({ dataUrl: "data:image/png;base64,iVBORw0KGgo=", mimeType: "image/png" });
-        expect(progress).toHaveBeenLastCalledWith("Đang nhập tệp 4/4…");
+        expect(progress).toHaveBeenLastCalledWith("Importing file 4/4…");
         const saved = JSON.parse(localStorage.getItem("kltn-mock-db-v2")!);
         expect(saved.nodes.find((node: { id: string }) => node.id === main.id).content).toBe(source);
     });
@@ -58,12 +58,12 @@ describe("project ZIP import", () => {
     });
 
     it.each([
-        ["empty ZIP", () => archive({}), "không chứa"],
+        ["empty ZIP", () => archive({}), "contains no"],
         ["no LaTeX", () => archive({ "README.md": strToU8("Read me") }), ".tex"],
-        ["path traversal", () => archive({ "../main.tex": strToU8(source) }), "đường dẫn"],
-        ["absolute path", () => archive({ "/main.tex": strToU8(source) }), "đường dẫn"],
-        ["path conflict", () => archive({ "foo": strToU8("x"), "foo/main.tex": strToU8(source) }), "trùng"],
-        ["invalid ZIP", () => new File(["bad zip"], "bad.zip"), "Không giải nén"],
+        ["path traversal", () => archive({ "../main.tex": strToU8(source) }), "invalid path"],
+        ["absolute path", () => archive({ "/main.tex": strToU8(source) }), "invalid path"],
+        ["path conflict", () => archive({ "foo": strToU8("x"), "foo/main.tex": strToU8(source) }), "same name as a folder"],
+        ["invalid ZIP", () => new File(["bad zip"], "bad.zip"), "Could not extract"],
         ["wrong extension", () => new File(["text"], "main.tex"), ".zip"],
     ] as const)("rejects %s before creating a project", async (_name, create, message) => {
         const initial = mockStore.listProjects();
@@ -75,27 +75,27 @@ describe("project ZIP import", () => {
         await expect(readProjectArchive(new File([new Uint8Array(20 * 1024 * 1024 + 1)], "large.zip"))).rejects.toThrow("20 MB");
         await expect(readProjectArchive(archive({ "main.tex": new Uint8Array(50 * 1024 * 1024 + 1) }))).rejects.toThrow("50 MB");
         const files = Object.fromEntries(Array.from({ length: 501 }, (_, index) => [`${index}.tex`, new Uint8Array()]));
-        await expect(readProjectArchive(archive(files))).rejects.toThrow("500 tệp");
+        await expect(readProjectArchive(archive(files))).rejects.toThrow("500 files");
     });
 
     it("deletes the incomplete project when a file upload fails", async () => {
         const initial = mockStore.listProjects();
-        vi.spyOn(editorService, "uploadAsset").mockRejectedValueOnce(new Error("Tải ảnh thất bại"));
+        vi.spyOn(editorService, "uploadAsset").mockRejectedValueOnce(new Error("Image upload failed"));
         await expect(importProjectZip(archive({ "main.tex": strToU8(source), "figure.png": new Uint8Array([1]) })))
-            .rejects.toThrow("Tải ảnh thất bại");
+            .rejects.toThrow("Image upload failed");
         expect(mockStore.listProjects()).toEqual(initial);
     });
 
     it("reports the unfinished project when rollback also fails", async () => {
         vi.spyOn(editorService, "updateFileContent").mockRejectedValueOnce(new Error("Network error"));
         vi.spyOn(projectService, "delete").mockRejectedValueOnce(new Error("Network error"));
-        await expect(importProjectZip(archive())).rejects.toThrow("Dự án chưa hoàn tất vẫn còn");
+        await expect(importProjectZip(archive())).rejects.toThrow("incomplete project is still");
     });
 
     it("reports browser storage limits and rolls back instead of claiming a saved import", async () => {
         const initial = mockStore.listProjects();
-        vi.spyOn(mockStore, "flush").mockImplementationOnce(() => { throw new Error("Không đủ dung lượng lưu trữ trong trình duyệt."); });
-        await expect(importProjectZip(archive())).rejects.toThrow("Không đủ dung lượng");
+        vi.spyOn(mockStore, "flush").mockImplementationOnce(() => { throw new Error("Not enough storage space in the browser."); });
+        await expect(importProjectZip(archive())).rejects.toThrow("Not enough storage");
         expect(mockStore.listProjects()).toEqual(initial);
     });
 });

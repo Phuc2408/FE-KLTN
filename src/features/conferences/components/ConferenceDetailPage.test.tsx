@@ -86,10 +86,10 @@ describe('ConferenceDetailPage', () => {
 
             expect(container.querySelector('main h1')?.textContent).toBe(conference.name);
             expect(container.querySelector('header')?.textContent).not.toContain(conference.name);
-            expect(text()).toContain('Nhóm của bạn');
+            expect(text()).toContain('Your group');
             expect(text()).toContain('Nhóm A');
             expect(text()).toContain('sv2@gm.uit.edu.vn');
-            expect(text()).not.toContain('Mở editor');
+            expect(text()).not.toContain('Open the editor');
 
             await act(async () => container.querySelector('tbody tr td:nth-child(3)')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
             expect(push).toHaveBeenCalledWith('/editor/project-p1');
@@ -98,21 +98,21 @@ describe('ConferenceDetailPage', () => {
         it('manages its paper and can leave, while Admin manages membership', async () => {
             await renderPage({ groups: [mine], papers: [paper('p1', 'g1', 'approved')], ungroupedEmails: ['sv3@gm.uit.edu.vn'], currentUserRole: 'student' });
 
-            const items = await openMenu('Tuỳ chọn Bài p1');
-            expect(items.map((item) => item.textContent)).toEqual(['Đổi tên bài', 'Chia sẻ project', 'Gỡ khỏi hội nghị']);
+            const items = await openMenu('Options for Bài p1');
+            expect(items.map((item) => item.textContent)).toEqual(['Rename paper', 'Share project', 'Remove from conference']);
             expect(items[2].disabled).toBe(true);
             expect(items).not.toContain(document.activeElement);
 
-            expect(button('Thêm thành viên')).toBeUndefined();
-            const groupItems = await openMenu('Tuỳ chọn Nhóm A');
-            expect(groupItems.map((item) => item.textContent)).toEqual(['Rời nhóm']);
+            expect(button('Add members')).toBeUndefined();
+            const groupItems = await openMenu('Options for Nhóm A');
+            expect(groupItems.map((item) => item.textContent)).toEqual(['Leave group']);
         });
 
         it('explains how to get into a group when they have none', async () => {
             await renderPage({ groups: [], papers: [], ungroupedEmails: [SELF], currentUserRole: 'student' });
 
-            expect(text()).toContain('Bạn chưa thuộc nhóm nào trong hội nghị này');
-            expect(text()).not.toContain('Thêm bài');
+            expect(text()).toContain('You are not in a group in this conference');
+            expect(text()).not.toContain('Add paper');
         });
     });
 
@@ -137,7 +137,7 @@ describe('ConferenceDetailPage', () => {
         it('lists groups most pressing first, opening only those awaiting review', async () => {
             await render();
 
-            expect(text()).toContain('4 nhóm · 4 bài · 1 chờ duyệt');
+            expect(text()).toContain('4 groups · 4 papers · 1 awaiting review');
             expect(sectionNames()).toEqual(['Nhóm B', 'Nhóm D', 'Nhóm A', 'Nhóm C']);
             const toggles = groupToggles();
             expect(toggles.map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false']);
@@ -151,13 +151,13 @@ describe('ConferenceDetailPage', () => {
         it('narrows to groups with matching papers by status or search', async () => {
             await render();
 
-            await act(async () => button('Cần sửa (1)').click());
+            await act(async () => button('Changes requested (1)').click());
             expect(sectionNames()).toEqual(['Nhóm D']);
             expect(text()).toContain('Bài cần sửa');
             expect(text()).not.toContain('Bài p4');
 
-            await act(async () => button('Tất cả (4)').click());
-            const search = container.querySelector<HTMLInputElement>('input[aria-label="Tìm nhóm hoặc bài"]')!;
+            await act(async () => button('All (4)').click());
+            const search = container.querySelector<HTMLInputElement>('input[aria-label="Search groups or papers"]')!;
             await act(async () => {
                 Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'sv1@');
                 search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -169,8 +169,8 @@ describe('ConferenceDetailPage', () => {
             await render();
             await act(async () => container.querySelector('tbody tr')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
             expect(push).toHaveBeenCalledWith('/conferences/rivf/papers/p2');
-            expect(button('Link nhóm')).toBeUndefined();
-            expect(container.querySelector('button[aria-label="Tuỳ chọn Nhóm B"]')).toBeNull();
+            expect(button('Group link')).toBeUndefined();
+            expect(container.querySelector('button[aria-label="Options for Nhóm B"]')).toBeNull();
         });
 
         it('lets Admin manage each group', async () => {
@@ -182,17 +182,17 @@ describe('ConferenceDetailPage', () => {
             await act(async () => container.querySelector('tbody tr')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
             expect(push).toHaveBeenCalledWith('/conferences/rivf/papers/p2');
 
-            await act(async () => button('Link nhóm').click());
+            await act(async () => button('Group link').click());
             expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/conferences/join/code-g2`);
 
-            const items = await openMenu('Tuỳ chọn Nhóm B');
+            const items = await openMenu('Options for Nhóm B');
             expect(items.map((item) => item.textContent)).toEqual([
-                'Thêm thành viên', 'Đổi tên nhóm', 'Nhắc nhóm', 'Tạo link nhóm mới', 'Xoá nhóm',
+                'Add members', 'Rename group', 'Remind group', 'New group link', 'Delete group',
             ]);
             expect(items[4].disabled).toBe(true);
             await act(async () => items[2].click());
             expect(conferenceService.remindGroup).toHaveBeenCalledWith('rivf', 'g2');
-            expect(text()).toContain('Đã gửi nhắc nhở cho Nhóm B.');
+            expect(text()).toContain('Sent a reminder to Nhóm B.');
         });
     });
 });

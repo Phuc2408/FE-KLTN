@@ -17,7 +17,7 @@ export function StatusSummary({ papers }: { papers: Paper[] }) {
         .filter(({ count }) => count > 0);
 
     if (counts.length === 0) {
-        return <span className="text-xs text-ink-subtle">Chưa có bài</span>;
+        return <span className="text-xs text-ink-subtle">No papers</span>;
     }
     return (
         <span className="flex flex-wrap items-center gap-1">
@@ -82,7 +82,7 @@ export function GroupSection({
                     <span className="min-w-0">
                         <span className="block truncate text-sm font-bold text-ink">{group.name}</span>
                         <span className="block text-xs text-ink-muted">
-                            {group.memberEmails.length} thành viên · {allPapers.length} bài
+                            {group.memberEmails.length} {group.memberEmails.length === 1 ? 'member' : 'members'} · {allPapers.length} {allPapers.length === 1 ? 'paper' : 'papers'}
                         </span>
                     </span>
                     <span className="ml-auto hidden pl-2 sm:block">
@@ -91,28 +91,28 @@ export function GroupSection({
                 </button>
 
                 {canManage && <div className="flex shrink-0 items-center gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={onCopyLink} title="Sao chép link mời vào nhóm này" className="shadow-xs">
+                    <Button size="sm" variant="secondary" onClick={onCopyLink} title="Copy the invite link for this group" className="shadow-xs">
                         <Link2 className="size-3.5" aria-hidden />
-                        Link nhóm
+                        Group link
                     </Button>
                     <PaperActionsMenu
-                        label={`Tuỳ chọn ${group.name}`}
+                        label={`Options for ${group.name}`}
                         actions={[
-                            { label: 'Thêm thành viên', icon: UserRoundPlus, onSelect: onAddMembers },
-                            { label: 'Đổi tên nhóm', icon: PencilLine, onSelect: onRename },
+                            { label: 'Add members', icon: UserRoundPlus, onSelect: onAddMembers },
+                            { label: 'Rename group', icon: PencilLine, onSelect: onRename },
                             {
-                                label: 'Nhắc nhóm',
+                                label: 'Remind group',
                                 icon: BellRing,
                                 onSelect: onRemind,
-                                disabledReason: group.memberEmails.length === 0 ? 'Nhóm chưa có thành viên.' : undefined,
+                                disabledReason: group.memberEmails.length === 0 ? 'The group has no members yet.' : undefined,
                             },
-                            { label: 'Tạo link nhóm mới', icon: RefreshCw, onSelect: onRegenerateLink },
+                            { label: 'New group link', icon: RefreshCw, onSelect: onRegenerateLink },
                             {
-                                label: 'Xoá nhóm',
+                                label: 'Delete group',
                                 icon: Trash2,
                                 tone: 'danger',
                                 onSelect: onDelete,
-                                disabledReason: allPapers.length > 0 ? 'Gỡ các bài của nhóm trước khi xoá nhóm.' : undefined,
+                                disabledReason: allPapers.length > 0 ? 'Remove the group’s papers before deleting it.' : undefined,
                             },
                         ]}
                     />
@@ -123,7 +123,7 @@ export function GroupSection({
                 <div id={bodyId} className="border-t border-line bg-surface">
                     <div className="flex flex-wrap items-center gap-1.5 px-5 py-3">
                         {group.memberEmails.length === 0 ? (
-                            <span className="text-xs text-ink-subtle">Chưa có thành viên. Gửi “Link nhóm” cho sinh viên.</span>
+                            <span className="text-xs text-ink-subtle">No members yet. Send students the “Group link”.</span>
                         ) : (
                             group.memberEmails.map((email) => (
                                 <span key={email} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs font-medium text-ink shadow-2xs">
@@ -131,8 +131,8 @@ export function GroupSection({
                                     {canManage && <button
                                         type="button"
                                         onClick={() => onRemoveMember(email)}
-                                        aria-label={`Bỏ ${email} khỏi ${group.name}`}
-                                        title="Bỏ khỏi nhóm"
+                                        aria-label={`Remove ${email} from ${group.name}`}
+                                        title="Remove from group"
                                         className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"
                                     >
                                         <X className="size-3" aria-hidden />
@@ -148,7 +148,7 @@ export function GroupSection({
                         </div>
                     ) : (
                         <p className="border-t border-line px-5 py-5 text-[13px] text-ink-muted">
-                            {allPapers.length === 0 ? 'Nhóm chưa có bài nào.' : 'Không có bài nào của nhóm ở trạng thái này.'}
+                            {allPapers.length === 0 ? 'The group has no papers yet.' : 'None of the group’s papers have this status.'}
                         </p>
                     )}
                 </div>

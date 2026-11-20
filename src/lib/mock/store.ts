@@ -171,7 +171,7 @@ const buildSeed = (): MockDb => {
         projects: [
             {
                 id: projectAId,
-                title: "Luận văn tốt nghiệp",
+                title: "Graduation thesis",
                 lastModified: iso(18 * 60 * 1000),
                 pdfUrl: "",
                 rootNodeId: rootA,
@@ -184,7 +184,7 @@ const buildSeed = (): MockDb => {
             },
             {
                 id: projectBId,
-                title: "Bài báo hội nghị",
+                title: "Conference paper",
                 lastModified: iso(3 * 24 * 3600 * 1000),
                 pdfUrl: "",
                 rootNodeId: rootB,
@@ -318,7 +318,7 @@ export const mockStore = {
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(load()));
         } catch {
-            throw new Error("Không đủ dung lượng lưu trữ trong trình duyệt. Hãy nhập dự án ZIP nhỏ hơn hoặc giải phóng dung lượng rồi thử lại.");
+            throw new Error("Not enough storage space in the browser. Import a smaller ZIP project or free up space, then try again.");
         }
     },
 
@@ -560,23 +560,23 @@ export const mockStore = {
         const project = requireOwnedProject(projectId, user);
         const email = rawEmail.trim().toLowerCase();
         if (!/^\S+@\S+\.\S+$/.test(email)) {
-            throw new Error("Email không hợp lệ");
+            throw new Error("Invalid email address");
         }
         if (email === (project.ownerEmail || "").toLowerCase()) {
-            throw new Error("Bạn đã là chủ sở hữu project này");
+            throw new Error("You already own this project");
         }
         if (role !== "editor" && role !== "viewer") {
-            throw new Error("Role không hợp lệ");
+            throw new Error("Invalid role");
         }
         if (state.members.some((member) => member.projectId === projectId && member.email === email)) {
-            throw new Error("Người này đã ở trong project");
+            throw new Error("This person is already in the project");
         }
         if (state.invitations.some((invitation) =>
             invitation.projectId === projectId &&
             invitation.email === email &&
             refreshInvitationStatus(invitation).status === "pending"
         )) {
-            throw new Error("Đã có lời mời đang chờ cho email này");
+            throw new Error("There is already a pending invitation for this email");
         }
 
         const createdAt = new Date().toISOString();
@@ -678,7 +678,7 @@ export const mockStore = {
             throw new Error(`Invitation is ${invitation.status}`);
         }
         if (invitation.email !== user.email.trim().toLowerCase()) {
-            throw new Error(`Lời mời này dành cho ${invitation.email}. Hãy đăng nhập đúng tài khoản.`);
+            throw new Error(`This invitation is for ${invitation.email}. Sign in with that account.`);
         }
 
         invitation.status = action;
