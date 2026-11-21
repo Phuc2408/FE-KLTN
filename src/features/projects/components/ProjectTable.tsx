@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
     ArrowUpRight,
@@ -15,6 +15,7 @@ import {
     Trash2,
     UserRoundPlus,
 } from "lucide-react";
+import { EmptyTableHeader } from "@/components/ui/EmptyTableHeader";
 import { formatRelativeTime } from "@/lib/format";
 import type { PaperLink } from "@/features/conferences/types/conference.type";
 import { IProject, ProjectView } from "../types/project.type";
@@ -37,6 +38,8 @@ interface ProjectTableProps {
     view: ProjectView;
     /** Projects that are conference papers, by project id. */
     paperLinks?: Map<string, PaperLink>;
+    /** The table's foot inside the card, such as its pagination. */
+    footer?: ReactNode;
 }
 
 export const ProjectTable = ({
@@ -55,6 +58,7 @@ export const ProjectTable = ({
     emptyDescription = "Create your first document and it will appear here.",
     view,
     paperLinks,
+    footer,
 }: ProjectTableProps) => {
     const router = useRouter();
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -66,7 +70,7 @@ export const ProjectTable = ({
         <div className="@container animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
             {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways.
                 `relative` also holds the sr-only column label in, which would otherwise widen the page.
-                With no projects to list, only the empty message shows: no column names above nothing. */}
+                With no projects to list, the heading band and its rule stay, without the column names. */}
             {(loading || projects.length > 0) && (
             <div className="scrollbar-slim relative w-full overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
@@ -275,6 +279,7 @@ export const ProjectTable = ({
             </div>
             )}
 
+            {!loading && projects.length === 0 && <EmptyTableHeader />}
             {!loading && projects.length === 0 && (
                 <div className="flex flex-col items-center px-6 py-20 text-center">
                     <span className="grid size-14 place-items-center rounded-xl border border-chrome-line bg-band text-ink-subtle">
@@ -298,6 +303,7 @@ export const ProjectTable = ({
 
                 </div>
             )}
+            {footer}
         </div>
     );
 };

@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { paginate, Pagination } from "@/components/ui/Pagination";
+import { EmptyTableHeader } from "@/components/ui/EmptyTableHeader";
+import { paginate } from "@/components/ui/Pagination";
+import { TablePagination } from "@/components/ui/TablePagination";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
 import { formatRelativeTime, getInitials } from "@/lib/format";
@@ -83,6 +85,7 @@ export function AdminDashboard() {
     const [statusFilter, setStatusFilter] = useState<AccountStatus | "all">("all");
     const [roleFilter, setRoleFilter] = useState<AccountRole | "all">("all");
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(ACCOUNTS_PER_PAGE);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -116,10 +119,10 @@ export function AdminDashboard() {
     }, [query, roleFilter, statusFilter, users]);
 
     // A new search or filter starts again from the first page.
-    const { currentPage, pageCount, pageItems } = paginate(filteredUsers, page, ACCOUNTS_PER_PAGE);
+    const { currentPage, pageCount, pageItems } = paginate(filteredUsers, page, pageSize);
     const noAccounts = !loading && pageItems.length === 0;
-    const firstShown = filteredUsers.length ? (currentPage - 1) * ACCOUNTS_PER_PAGE + 1 : 0;
-    const lastShown = (currentPage - 1) * ACCOUNTS_PER_PAGE + pageItems.length;
+    const firstShown = filteredUsers.length ? (currentPage - 1) * pageSize + 1 : 0;
+    const lastShown = (currentPage - 1) * pageSize + pageItems.length;
     const changeQuery = (value: string) => { setQuery(value); setPage(1); };
     const changeStatus = (value: AccountStatus | "all") => { setStatusFilter(value); setPage(1); };
     const changeRole = (value: AccountRole | "all") => { setRoleFilter(value); setPage(1); };
@@ -281,7 +284,9 @@ export function AdminDashboard() {
                             <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS} label="Filter by role" className="w-full sm:w-40" />
                         </div>
 
-                        {/* With no accounts to list, only the message shows: no column names above nothing. */}
+                        {/* With no accounts to list, the heading band and its rule stay, without the column names;
+                            phones, which list accounts as cards, have no heading band to keep. */}
+                        {noAccounts && <div className="hidden md:block"><EmptyTableHeader /></div>}
                         {noAccounts && (
                             // The same empty message as the project list: an icon, what is missing, and what to try.
                             <div className="flex flex-col items-center px-6 py-16 text-center">
@@ -371,13 +376,18 @@ export function AdminDashboard() {
                             )}
                         </div>}
 
-                        {!loading && filteredUsers.length > 0 && (
-                            <div className="flex flex-col items-center gap-3 border-t border-line px-5 py-3 sm:flex-row sm:justify-between">
-                                <p className="text-xs text-ink-subtle">
-                                    Showing {firstShown}–{lastShown} of {filteredUsers.length}{filteredUsers.length !== users.length && ` (${users.length} in total)`} accounts
-                                </p>
-                                <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
-                            </div>
+                        {/* Stays under an empty list too, at page 1 of 1, like the rest of the table's frame. */}
+                        {!loading && (
+                            <TablePagination
+                                page={currentPage}
+                                pageCount={pageCount}
+                                onPageChange={setPage}
+                                pageSize={pageSize}
+                                onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
+                                summary={filteredUsers.length
+                                    ? <>Showing {firstShown}–{lastShown} of {filteredUsers.length}{filteredUsers.length !== users.length && ` (${users.length} in total)`} accounts</>
+                                    : "No accounts to show"}
+                            />
                         )}
                     </section>
                 </>

@@ -78,6 +78,7 @@ describe("AdminDashboard accounts", () => {
         });
 
         expect(container.querySelector("table")).toBeNull();
+        expect(container.querySelector("[aria-hidden].bg-band.border-b")?.textContent?.trim()).toBe("");
         expect(container.textContent).toContain("No accounts match");
         expect(container.textContent).not.toContain("Last sign-in");
     });

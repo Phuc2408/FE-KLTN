@@ -107,6 +107,8 @@ describe("ProjectTable", () => {
         await renderTable("archived", undefined, []);
 
         expect(container.querySelector("table")).toBeNull();
+        // The heading band and its rule stay, blank, above the message.
+        expect(container.querySelector("[aria-hidden].bg-band.border-b")?.textContent?.trim()).toBe("");
         expect(container.textContent).toContain("No projects yet");
         expect(container.textContent).not.toContain("Last modified");
     });
