@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Trash2 } from "lucide-react";
+import { Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export interface ConfirmOptions {
@@ -11,6 +11,13 @@ export interface ConfirmOptions {
     subject?: string;
     description: string;
     confirmLabel?: string;
+    /**
+     * "danger" (the default) for deleting something or cutting someone off: a red button.
+     * "default" for any other step worth a second thought, such as emailing a reset link.
+     */
+    tone?: "danger" | "default";
+    /** Replaces the bin shown for a deletion. */
+    icon?: LucideIcon;
 }
 
 function ConfirmDialog({
@@ -18,6 +25,8 @@ function ConfirmDialog({
     subject,
     description,
     confirmLabel = "Delete",
+    tone = "danger",
+    icon: Icon = Trash2,
     onConfirm,
     onCancel,
 }: ConfirmOptions & { onConfirm: () => void; onCancel: () => void }) {
@@ -83,8 +92,10 @@ function ConfirmDialog({
                 className="w-full max-w-md animate-fade-in rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"
             >
                 <div className="flex gap-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger-ink">
-                        <Trash2 className="size-5" aria-hidden />
+                    <span className={tone === "danger"
+                        ? "grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger-ink"
+                        : "grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"}>
+                        <Icon className="size-5" aria-hidden />
                     </span>
 
                     <div className="min-w-0 flex-1">
@@ -106,7 +117,7 @@ function ConfirmDialog({
                     <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>
                         Cancel
                     </Button>
-                    <Button ref={confirmRef} type="button" variant="danger" onClick={onConfirm}>
+                    <Button ref={confirmRef} type="button" variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm}>
                         {confirmLabel}
                     </Button>
                 </div>
@@ -117,7 +128,7 @@ function ConfirmDialog({
 }
 
 /**
- * The styled replacement for `window.confirm` on delete actions: await `confirm`
+ * The styled replacement for `window.confirm`: await `confirm`
  * for the answer, and render `confirmDialog` anywhere in the component.
  */
 export const useConfirmDialog = () => {
@@ -148,6 +159,8 @@ export const useConfirmDialog = () => {
             subject={request.subject}
             description={request.description}
             confirmLabel={request.confirmLabel}
+            tone={request.tone}
+            icon={request.icon}
             onConfirm={onConfirm}
             onCancel={onCancel}
         />

@@ -113,7 +113,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </nav>
             </aside>
 
-            <div className={cn("transition-[margin] duration-200", collapsed ? "lg:ml-20" : "lg:ml-64")}>
+            {/* The page scrolls under the 4rem sticky header; --sticky-header lets anchors stop below it. */}
+            <div className={cn("transition-[margin] duration-200 [--sticky-header:4rem]", collapsed ? "lg:ml-20" : "lg:ml-64")}>
                 <header className="sticky top-0 z-[var(--z-header)] flex h-16 items-center justify-between border-b border-chrome-line bg-chrome px-5 sm:px-8">
                     <div className="flex items-center gap-2">
                         <button

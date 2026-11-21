@@ -782,6 +782,7 @@ function MembersPanel({
     const [copied, setCopied] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [inviteCode, setInviteCode] = useState(conference.inviteCode);
+    const { confirm, confirmDialog } = useConfirmDialog();
     const inviteUrl = inviteCode && typeof window !== 'undefined' ? `${window.location.origin}/conferences/join/${inviteCode}` : '';
     const ungrouped = new Set(ungroupedEmails);
 
@@ -825,10 +826,15 @@ function MembersPanel({
         }
     };
 
-    const regenerate = () => {
-        if (window.confirm('Create a new link? The old link will stop working.')) {
-            void run(() => conferenceService.regenerateInvite(conference.id));
-        }
+    const regenerate = async () => {
+        const confirmed = await confirm({
+            title: 'Create a new invite link?',
+            description: 'The current link stops working, so share the new one with anyone who still needs to join.',
+            confirmLabel: 'Create new link',
+            tone: 'default',
+            icon: RefreshCw,
+        });
+        if (confirmed) void run(() => conferenceService.regenerateInvite(conference.id));
     };
 
     return (
@@ -851,7 +857,7 @@ function MembersPanel({
                 <Button size="sm" className="h-9 shadow-xs" onClick={() => void copyLink()} aria-label="Copy link">
                     {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
                 </Button>
-                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={regenerate} disabled={busy} aria-label="Create a new link" title="Create a new link">
+                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={() => void regenerate()} disabled={busy} aria-label="Create a new link" title="Create a new link">
                     <RefreshCw className="size-4" aria-hidden />
                 </Button>
             </div>
@@ -905,6 +911,7 @@ function MembersPanel({
                     </li>
                 ))}
             </ul>
+            {confirmDialog}
         </aside>
     );
 }

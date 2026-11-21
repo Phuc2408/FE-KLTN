@@ -39,7 +39,8 @@ export function PasswordCard({
         <section
             id={PASSWORD_SECTION_ID}
             aria-labelledby={`${PASSWORD_SECTION_ID}-title`}
-            className="scroll-mt-6 rounded-xl border border-line-strong bg-surface p-5 shadow-sm sm:p-7"
+            // Stops clear of a sticky page header when one covers the scroller, as in the admin frame.
+            className="scroll-mt-[calc(var(--sticky-header,0px)+1.5rem)] rounded-xl border border-line-strong bg-surface p-5 shadow-sm sm:p-7"
         >
             <h2 id={`${PASSWORD_SECTION_ID}-title`} className="flex items-center gap-2 text-lg font-semibold text-ink">
                 <KeyRound className="size-5 text-brand" aria-hidden /> {title}

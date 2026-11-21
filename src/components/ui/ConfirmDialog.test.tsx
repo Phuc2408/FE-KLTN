@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KeyRound } from "lucide-react";
 import { useConfirmDialog } from "./ConfirmDialog";
 
 describe("useConfirmDialog", () => {
@@ -148,5 +149,39 @@ describe("useConfirmDialog", () => {
 
         expect(document.activeElement).toBe(opener());
         expect(document.body.style.overflow).toBe("");
+    });
+});
+
+describe("useConfirmDialog for a step that deletes nothing", () => {
+    it("shows the given icon and a primary button instead of the bin and the red one", async () => {
+        vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        function Harness() {
+            const { confirm, confirmDialog } = useConfirmDialog();
+            return createElement("div", null,
+                createElement("button", { "data-testid": "open", onClick: () => void confirm({
+                    title: "Send a password reset link?",
+                    description: "We email a link.",
+                    confirmLabel: "Send link",
+                    tone: "default",
+                    icon: KeyRound,
+                }) }, "open"),
+                confirmDialog);
+        }
+        await act(async () => root.render(createElement(Harness)));
+        await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="open"]')!.click());
+
+        const dialog = document.querySelector('[role="alertdialog"]')!;
+        const send = [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Send link")!;
+        expect(send.className).toContain("bg-brand");
+        expect(send.className).not.toContain("bg-danger");
+        expect(dialog.querySelector(".lucide-key-round")).not.toBeNull();
+        expect(dialog.querySelector(".lucide-trash-2")).toBeNull();
+
+        await act(async () => root.unmount());
+        container.remove();
+        vi.unstubAllGlobals();
     });
 });

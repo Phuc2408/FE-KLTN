@@ -16,6 +16,7 @@ import {
     X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { paginate, Pagination } from "@/components/ui/Pagination";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
@@ -76,6 +77,8 @@ export function AdminDashboard() {
     const [notice, setNotice] = useState<string | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
+    // The app's own dialog rather than the browser's, like every other confirmation.
+    const { confirm, confirmDialog } = useConfirmDialog();
     const [query, setQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<AccountStatus | "all">("all");
     const [roleFilter, setRoleFilter] = useState<AccountRole | "all">("all");
@@ -133,7 +136,14 @@ export function AdminDashboard() {
     };
 
     const unban = async (user: AdminUser) => {
-        if (!window.confirm(`Unban ${user.email}?`)) return;
+        if (!(await confirm({
+            title: "Unban this account?",
+            subject: user.email,
+            description: "The account can sign in again right away.",
+            confirmLabel: "Unban",
+            tone: "default",
+            icon: UserCheck,
+        }))) return;
         setBusyId(user.id);
         setError(null);
         setNotice(null);
@@ -149,7 +159,14 @@ export function AdminDashboard() {
     };
 
     const resetPassword = async (user: AdminUser) => {
-        if (!window.confirm(`Send a password reset link to ${user.email}?`)) return;
+        if (!(await confirm({
+            title: "Send a password reset link?",
+            subject: user.email,
+            description: "We email this address a link to set a new password. The link is valid for 30 minutes.",
+            confirmLabel: "Send link",
+            tone: "default",
+            icon: KeyRound,
+        }))) return;
         setBusyId(user.id);
         setError(null);
         setNotice(null);
@@ -165,7 +182,13 @@ export function AdminDashboard() {
     };
 
     const revokeSessions = async (user: AdminUser) => {
-        if (!window.confirm(`Sign ${user.email} out on every device?`)) return;
+        if (!(await confirm({
+            title: "Sign out on every device?",
+            subject: user.email,
+            description: "Every session of this account ends, and it has to sign in again.",
+            confirmLabel: "Sign out everywhere",
+            icon: LogOut,
+        }))) return;
         setBusyId(user.id);
         setError(null);
         setNotice(null);
@@ -362,6 +385,7 @@ export function AdminDashboard() {
                 <AuditLog logs={logs} loading={loading} />
             )}
 
+            {confirmDialog}
             {banTarget && (
                 <BanDialog
                     user={banTarget}

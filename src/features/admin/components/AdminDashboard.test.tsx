@@ -8,7 +8,7 @@ import { ACCOUNTS_PER_PAGE, AdminDashboard } from "./AdminDashboard";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("../services/admin.service", () => ({
-    adminService: { getStats: vi.fn(), getUsers: vi.fn(), getAuditLogs: vi.fn() },
+    adminService: { getStats: vi.fn(), getUsers: vi.fn(), getAuditLogs: vi.fn(), requestPasswordReset: vi.fn() },
 }));
 
 const user = (index: number, status: AdminUser["status"] = "active"): AdminUser => ({
@@ -80,6 +80,24 @@ describe("AdminDashboard accounts", () => {
         expect(container.querySelector("table")).toBeNull();
         expect(container.textContent).toContain("No accounts match");
         expect(container.textContent).not.toContain("Last sign-in");
+    });
+
+    it("asks before emailing a password reset in the app's own dialog, not the browser's", async () => {
+        const browserConfirm = vi.spyOn(window, "confirm");
+        vi.mocked(adminService.requestPasswordReset).mockResolvedValue({ sentTo: "user1@example.com" } as Awaited<ReturnType<typeof adminService.requestPasswordReset>>);
+        await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Send a password reset to user1@example.com"]')!.click());
+
+        const dialog = document.querySelector('[role="alertdialog"]')!;
+        expect(dialog.textContent).toContain("Send a password reset link?");
+        expect(dialog.textContent).toContain("user1@example.com");
+        const send = [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Send link")!;
+        expect(send.className).toContain("bg-brand");
+        await act(async () => send.click());
+
+        expect(browserConfirm).not.toHaveBeenCalled();
+        expect(adminService.requestPasswordReset).toHaveBeenCalledWith("u1");
+        expect(container.textContent).toContain("Sent a reset link to user1@example.com");
+        browserConfirm.mockRestore();
     });
 
     it("centres the column headings on one line", () => {
