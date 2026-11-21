@@ -13,12 +13,12 @@ describe("ProjectTable", () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    const renderTable = (view: ProjectView, paperLinks?: Map<string, PaperLink>) =>
+    const renderTable = (view: ProjectView, paperLinks?: Map<string, PaperLink>, projects = [{ id: "1", title: "Luận văn" } as IProject], loading = false) =>
         act(async () =>
             root.render(
                 createElement(ProjectTable, {
-                    projects: [{ id: "1", title: "Luận văn" } as IProject],
-                    loading: false,
+                    projects,
+                    loading,
                     canManage: true,
                     onDelete: () => {},
                     onRename: () => {},
@@ -101,5 +101,19 @@ describe("ProjectTable", () => {
 
         expect(row()?.className).toContain("hover:bg-row-highlight");
         expect(row()?.querySelector("td")?.className).not.toContain(ACCENT_BAR);
+    });
+
+    it("shows only the empty message, without column names, when there is nothing to list", async () => {
+        await renderTable("archived", undefined, []);
+
+        expect(container.querySelector("table")).toBeNull();
+        expect(container.textContent).toContain("No projects yet");
+        expect(container.textContent).not.toContain("Last modified");
+    });
+
+    it("keeps the column names over the loading rows", async () => {
+        await renderTable("all", undefined, [], true);
+
+        expect(container.querySelector("thead")).not.toBeNull();
     });
 });
