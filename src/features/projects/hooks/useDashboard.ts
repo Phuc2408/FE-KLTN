@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { clientApi } from '@/lib/api-instance';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -11,6 +10,7 @@ import { conferenceService } from '@/features/conferences/services/conference.se
 import type { PaperLink } from '@/features/conferences/types/conference.type';
 import { conferenceErrorMessage } from '@/features/conferences/utils/paper';
 import { projectService } from '../services/project.service';
+import { useProjectCreation } from './useProjectCreation';
 import { IProject, ProjectStatus, ProjectView } from '../types/project.type';
 
 export const useDashboard = (view: ProjectView = 'all', search = '') => {
@@ -18,12 +18,8 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const requestIdRef = useRef(0);
-    const creationLock = useRef(false);
-    const [creating, setCreating] = useState(false);
-    const [creationStatus, setCreationStatus] = useState<string | null>(null);
     const { confirm, confirmDialog } = useConfirmDialog();
 
-    const router = useRouter();
     const { user, setUser } = useAuthStore();
     /** Projects that are papers in a conference, by project id. */
     const [paperLinks, setPaperLinks] = useState<Map<string, PaperLink>>(() => new Map());
@@ -89,44 +85,8 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         return () => { isActive = false; };
     }, [setUser]);
 
-    const handleCreateProject = async () => {
-        if (creationLock.current) return;
-        creationLock.current = true;
-        setCreating(true);
-        setError(null);
-        setCreationStatus("Creating a blank project…");
-        try {
-            const res = await projectService.create("Untitled document");
-            if (res.projectId) {
-                router.push(`/editor/${res.projectId}`);
-            }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not create the project. Please try again.");
-        } finally {
-            creationLock.current = false;
-            setCreating(false);
-            setCreationStatus(null);
-        }
-    };
-
-    const handleImportProject = async (file: File) => {
-        if (creationLock.current) return;
-        creationLock.current = true;
-        setCreating(true);
-        setError(null);
-        setCreationStatus("Reading the ZIP file…");
-        try {
-            const { importProjectZip } = await import('../services/project-import.service');
-            const { projectId } = await importProjectZip(file, setCreationStatus);
-            router.push(`/editor/${projectId}`);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not import the project from the ZIP file. Please try again.");
-        } finally {
-            creationLock.current = false;
-            setCreating(false);
-            setCreationStatus(null);
-        }
-    };
+    const { creating, creationStatus, createBlankProject: handleCreateProject, importProjectZip: handleImportProject } =
+        useProjectCreation(setError);
 
     /**
      * A project that is a conference paper takes the paper with it, so the user

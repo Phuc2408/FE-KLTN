@@ -10,6 +10,7 @@ import { IUser } from "@/types/base.type";
 import { cn } from "@/lib/cn";
 import type { ProjectView } from "../types/project.type";
 import { CreateProjectMenu } from "./CreateProjectMenu";
+import { dashboardViewHref } from "./Sidebar";
 
 const MOBILE_VIEWS = [
     { id: "all", label: "All", icon: FolderOpen },
@@ -20,7 +21,8 @@ const MOBILE_VIEWS = [
 
 interface DashboardHeaderProps {
     user: IUser | null;
-    onSignOut: () => void;
+    /** Defaults to the account menu's own sign-out. */
+    onSignOut?: () => void;
     /** Below lg the sidebar is hidden, so the header carries this action. */
     onCreateProject: () => void;
     onImportZip: () => void;
@@ -85,6 +87,48 @@ export const DashboardHeader = ({
     </header>
 );
 
+const tabClass = (active: boolean) => cn(
+    "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
+    active
+        ? "border-brand bg-brand text-brand-ink"
+        : "border-line-strong bg-surface text-ink-muted hover:border-brand hover:text-brand"
+);
+
+/**
+ * On phones, where the sidebar is hidden, its views as a row of tabs. On the dashboard
+ * they switch the view in place; on other pages, such as the profile, they link to it.
+ */
+export const ProjectViewTabs = ({
+    activeView,
+    onViewChange,
+}: {
+    activeView?: ProjectView;
+    onViewChange?: (view: ProjectView) => void;
+}) => (
+    <nav aria-label="Project views" className="-mx-1 overflow-x-auto px-1 lg:hidden">
+        <div className="flex min-w-max gap-2">
+            {MOBILE_VIEWS.map(({ id, label, icon: Icon }) => onViewChange ? (
+                <button
+                    key={id}
+                    type="button"
+                    onClick={() => onViewChange(id)}
+                    aria-current={activeView === id ? "page" : undefined}
+                    className={tabClass(activeView === id)}
+                >
+                    <Icon className="size-4" aria-hidden /> {label}
+                </button>
+            ) : (
+                <Link key={id} href={dashboardViewHref(id)} className={tabClass(false)}>
+                    <Icon className="size-4" aria-hidden /> {label}
+                </Link>
+            ))}
+            <Link href="/conferences" className={tabClass(false)}>
+                <GraduationCap className="size-4" aria-hidden /> Conferences
+            </Link>
+        </div>
+    </nav>
+);
+
 interface DashboardHeadingProps {
     title: string;
     query: string;
@@ -115,31 +159,6 @@ export const DashboardHeading = ({
             />
         </div>
 
-        <nav aria-label="Project views" className="-mx-1 overflow-x-auto px-1 lg:hidden">
-            <div className="flex min-w-max gap-2">
-                {MOBILE_VIEWS.map(({ id, label, icon: Icon }) => (
-                    <button
-                        key={id}
-                        type="button"
-                        onClick={() => onViewChange(id)}
-                        aria-current={activeView === id ? "page" : undefined}
-                        className={cn(
-                            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
-                            activeView === id
-                                ? "border-brand bg-brand text-brand-ink"
-                                : "border-line-strong bg-surface text-ink-muted hover:border-brand hover:text-brand"
-                        )}
-                    >
-                        <Icon className="size-4" aria-hidden /> {label}
-                    </button>
-                ))}
-                <Link
-                    href="/conferences"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-semibold text-ink-muted transition-colors hover:border-brand hover:text-brand"
-                >
-                    <GraduationCap className="size-4" aria-hidden /> Conferences
-                </Link>
-            </div>
-        </nav>
+        <ProjectViewTabs activeView={activeView} onViewChange={onViewChange} />
     </div>
 );
