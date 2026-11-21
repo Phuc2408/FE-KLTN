@@ -41,7 +41,8 @@ describe('ConferenceHeader', () => {
         expect(trigger.textContent).toContain('User');
         await act(async () => trigger.click());
         expect(container.querySelector('a[href="/profile"]')?.textContent).toContain('Profile');
-        expect(container.querySelector('a[href="/auth/forgot-password"]')).not.toBeNull();
+        expect(container.querySelector('a[href="/profile#password"]')?.textContent).toContain('Change password');
+        expect(container.querySelector('a[href="/auth/forgot-password"]')).toBeNull();
         expect(container.querySelector('[role="menu"]')?.textContent).toContain('Sign out');
         expect(container.querySelector('[role="menu"]')?.textContent).toContain('minh@example.com');
         await act(async () => useAuthStore.setState({ user: { ...useAuthStore.getState().user!, first_name: 'An' } }));

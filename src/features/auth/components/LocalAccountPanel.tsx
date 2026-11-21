@@ -1,52 +1,69 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { authService } from '../services/auth.service';
 import { ftisuService } from '../services/ftisu.service';
+import { PasswordCard } from './PasswordCard';
 
+type Status = { type: 'success' | 'error' | null; text: string };
+const NO_STATUS: Status = { type: null, text: '' };
+
+/** A LaTeX Studio account's password, and linking it to FTISU when FTISU sign-in is on. */
 export function LocalAccountPanel({ email }: { email?: string | null }) {
     const [canLink, setCanLink] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [status, setStatus] = useState<{ type: 'success' | 'error' | null; text: string }>({ type: null, text: '' });
+    const [saving, setSaving] = useState(false);
+    const [linking, setLinking] = useState(false);
+    const [status, setStatus] = useState<Status>(NO_STATUS);
+    const [linkStatus, setLinkStatus] = useState<Status>(NO_STATUS);
     useEffect(() => {
         let active = true;
         void ftisuService.config().then(config => { if (active) setCanLink(config.enabled); }).catch(() => undefined);
         return () => { active = false; };
     }, []);
     const link = async () => {
-        setLoading(true);
+        setLinking(true);
         try { await ftisuService.link(); }
-        catch (error) { setStatus({ type: 'error', text: error instanceof Error ? error.message : 'Could not link FTISU.' }); setLoading(false); }
+        catch (error) { setLinkStatus({ type: 'error', text: error instanceof Error ? error.message : 'Could not link FTISU.' }); setLinking(false); }
     };
     const changePassword = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;
         const fields = new FormData(form);
-        setLoading(true);
+        setSaving(true);
+        setStatus(NO_STATUS);
         try {
             await authService.changePassword({ current_password: String(fields.get('current_password') || ''),
                 new_password: String(fields.get('new_password') || ''), confirm_password: String(fields.get('confirm_password') || '') });
             form.reset();
             setStatus({ type: 'success', text: 'Password changed; your other sessions were signed out.' });
         } catch (error) { setStatus({ type: 'error', text: error instanceof Error ? error.message : 'Could not change the password.' }); }
-        finally { setLoading(false); }
+        finally { setSaving(false); }
     };
-    return <section className="mt-6 space-y-6 rounded-xl border border-line-strong bg-surface p-5 sm:p-7">
-        {canLink && <div className="space-y-3">
-            <h2 className="text-lg font-semibold">Link an FTISU account</h2>
-            <p className="text-sm text-ink-muted">Verify with FTISU using {email}. Your projects and access stay as they are. Once linked, you sign in with FTISU and your local password stops working.</p>
-            <Button type="button" variant="secondary" loading={loading} onClick={() => void link()}>Link FTISU</Button>
-        </div>}
-        <form onSubmit={changePassword} className="max-w-lg space-y-3">
-            <h2 className="text-lg font-semibold">Change password</h2>
-            <Input name="current_password" label="Current password" type="password" autoComplete="current-password" required />
-            <Input name="new_password" label="New password" type="password" autoComplete="new-password" minLength={8} required />
-            <Input name="confirm_password" label="Confirm the new password" type="password" autoComplete="new-password" minLength={8} required />
-            <Button type="submit" loading={loading}>Change password</Button>
-        </form>
-        <StatusMessage type={status.type} text={status.text} />
-    </section>;
+    return (
+        <PasswordCard
+            description="At least 8 characters. Changing it signs you out on your other devices."
+            onSubmit={(event) => void changePassword(event)}
+            saving={saving}
+            status={status}
+            forgot={
+                <Link href="/auth/forgot-password" className="text-[13px] font-medium text-brand hover:underline">
+                    Forgot your current password?
+                </Link>
+            }
+        >
+            {canLink && (
+                <>
+                    <h3 className="text-sm font-semibold text-ink">Link an FTISU account</h3>
+                    <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+                        Verify with FTISU using {email}. Your projects and access stay as they are. Once linked, you sign in with FTISU and this password stops working.
+                    </p>
+                    <Button type="button" size="sm" variant="secondary" className="mt-3" loading={linking} onClick={() => void link()}>Link FTISU</Button>
+                    <StatusMessage type={linkStatus.type} text={linkStatus.text} />
+                </>
+            )}
+        </PasswordCard>
+    );
 }
