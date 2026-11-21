@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { paginate, Pagination } from "@/components/ui/Pagination";
+import { paginate } from "@/components/ui/Pagination";
+import { TablePagination } from "@/components/ui/TablePagination";
 import { DashboardHeading } from "@/features/projects/components/DashboardHeader";
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { dashboardViewHref } from "@/features/projects/components/Sidebar";
@@ -57,6 +58,7 @@ export default function DashboardPage() {
     const [activeView, setActiveView] = useState<ProjectView>(viewFromAddress);
     const [sharingProject, setSharingProject] = useState<IProject | null>(null);
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PROJECTS_PER_PAGE);
     const contentRef = useRef<HTMLDivElement>(null);
     const {
         projects,
@@ -93,7 +95,9 @@ export default function DashboardPage() {
 
     const currentView = VIEW_COPY[activeView];
 
-    const { currentPage, pageCount, pageItems } = paginate(visibleProjects, page, PROJECTS_PER_PAGE);
+    const { currentPage, pageCount, pageItems } = paginate(visibleProjects, page, pageSize);
+    const firstShown = visibleProjects.length ? (currentPage - 1) * pageSize + 1 : 0;
+    const lastShown = (currentPage - 1) * pageSize + pageItems.length;
 
     const changeView = (view: ProjectView) => {
         setActiveView(view);
@@ -111,6 +115,11 @@ export default function DashboardPage() {
     const changePage = (nextPage: number) => {
         setPage(nextPage);
         contentRef.current?.scrollTo({ top: 0 });
+    };
+
+    const changePageSize = (size: number) => {
+        setPageSize(size);
+        changePage(1);
     };
 
     return (
@@ -169,16 +178,20 @@ export default function DashboardPage() {
                     paperLinks={paperLinks}
                     emptyTitle={currentView.empty}
                     emptyDescription={currentView.description}
+                    footer={!loading && (
+                        <TablePagination
+                            page={currentPage}
+                            pageCount={pageCount}
+                            onPageChange={changePage}
+                            pageSize={pageSize}
+                            onPageSizeChange={changePageSize}
+                            summary={visibleProjects.length
+                                ? `Showing ${firstShown}–${lastShown} of ${visibleProjects.length} ${visibleProjects.length === 1 ? "project" : "projects"}`
+                                : "No projects to show"}
+                        />
+                    )}
                 />
 
-                {!loading && visibleProjects.length > 0 && (
-                    <div className="mt-5">
-                        <Pagination page={currentPage} pageCount={pageCount} onPageChange={changePage} />
-                        <p role="status" className="sr-only">
-                            Page {currentPage} of {pageCount}, {visibleProjects.length} projects in total
-                        </p>
-                    </div>
-                )}
             </UserShell>
             {sharingProject && (
                 <ShareProjectDialog
