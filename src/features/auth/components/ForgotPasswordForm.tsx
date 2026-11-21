@@ -19,8 +19,7 @@ export default function ForgotPasswordForm() {
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{ type: "success" | "error" | null; text: string }>({ type: null, text: "" });
     const { configuration, error: configurationError } = useAuthConfiguration();
-    const [selectedProvider, setProvider] = useState('local');
-    const provider = configuration?.provider === 'ftisu' ? 'ftisu' : selectedProvider;
+    const provider = configuration?.provider ?? 'local';
 
     const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -49,11 +48,6 @@ export default function ForgotPasswordForm() {
                 Enter your account email. We will send a one-time reset link if the account exists.
             </p>
             <form className="mt-7 space-y-4" onSubmit={submit}>
-                {configuration?.provider === 'local' && <label className="block text-sm">Account type
-                    <select aria-label="Account type" className="mt-2 block w-full rounded border border-line bg-surface p-2" value={provider} onChange={event => setProvider(event.target.value)}>
-                        <option value="local">LaTeX Studio</option><option value="ftisu">FTISU LMS</option>
-                    </select>
-                </label>}
                 <Input label="Email address" name="email" type="email" autoComplete="email" required icon={Mail} />
                 <StatusMessage type={status.type} text={status.text} />
                 {configurationError && <StatusMessage type="error" text={configurationError} />}
