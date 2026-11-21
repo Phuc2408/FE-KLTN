@@ -1,7 +1,7 @@
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearSession, hasSession, markFtisuSession, storeSession } from '@/lib/auth/session';
+import { clearSession, hasSession, markFtisuSession, markLocalSession, storeSession } from '@/lib/auth/session';
 import { useSignOut } from './useSignOut';
 
 const mocks = vi.hoisted(() => ({ logout: vi.fn(), setLogout: vi.fn(), push: vi.fn() }));
@@ -20,6 +20,7 @@ describe('shared sign-out', () => {
         return null;
     }
     beforeEach(async () => {
+        vi.clearAllMocks();
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         clearSession();
         mocks.logout.mockResolvedValue(undefined);
@@ -45,6 +46,14 @@ describe('shared sign-out', () => {
         await act(async () => signOut());
         expect(mocks.logout).toHaveBeenCalledWith('test-refresh');
         expect(hasSession()).toBe(false);
+    });
+
+    it('revokes local HttpOnly sessions even though there is no browser refresh token', async () => {
+        markLocalSession();
+        await act(async () => signOut());
+        expect(mocks.logout).toHaveBeenCalledWith(undefined);
+        expect(hasSession()).toBe(false);
+        expect(mocks.push).toHaveBeenCalledWith('/auth/login');
     });
 
     it('clears the local session even if server logout fails', async () => {
