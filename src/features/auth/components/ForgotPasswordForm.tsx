@@ -6,6 +6,7 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { authService } from "../services/auth.service";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { ftisuService } from '../services/ftisu.service';
 import { useAuthConfiguration } from '../hooks/useAuthConfiguration';
@@ -14,6 +15,11 @@ const errorMessage = (error: unknown) =>
     typeof error === "object" && error && "message" in error
         ? String((error as { message?: unknown }).message || "Unable to send reset link")
         : "Unable to send reset link";
+
+const ACCOUNT_TYPES = [
+    { value: 'local', label: 'LaTeX Studio' },
+    { value: 'ftisu', label: 'FTISU LMS' },
+];
 
 export default function ForgotPasswordForm() {
     const [loading, setLoading] = useState(false);
@@ -49,11 +55,10 @@ export default function ForgotPasswordForm() {
                 Enter your account email. We will send a one-time reset link if the account exists.
             </p>
             <form className="mt-7 space-y-4" onSubmit={submit}>
-                {configuration?.provider === 'local' && <label className="block text-sm">Account type
-                    <select aria-label="Account type" className="mt-2 block w-full rounded border border-line bg-surface p-2" value={provider} onChange={event => setProvider(event.target.value)}>
-                        <option value="local">LaTeX Studio</option><option value="ftisu">FTISU LMS</option>
-                    </select>
-                </label>}
+                {configuration?.provider === 'local' && <div className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-ink-muted" aria-hidden>Account type</span>
+                    <Select value={provider} onChange={setProvider} options={ACCOUNT_TYPES} label="Account type" size="xl" />
+                </div>}
                 <Input label="Email address" name="email" type="email" autoComplete="email" required icon={Mail} />
                 <StatusMessage type={status.type} text={status.text} />
                 {configurationError && <StatusMessage type="error" text={configurationError} />}

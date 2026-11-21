@@ -4,10 +4,16 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select, type SelectOption } from '@/components/ui/Select';
 import { ftisuService } from '../services/ftisu.service';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { safeInternalPath } from '@/lib/auth/session';
 import { useNextPath, withNext } from '../hooks/useNextPath';
+
+const EMAIL_KINDS: SelectOption<'UIT' | 'PERSONAL'>[] = [
+    { value: 'UIT', label: 'UIT student email' },
+    { value: 'PERSONAL', label: 'Personal email' },
+];
 
 export function FtisuDirectForm() {
     const next = safeInternalPath(useNextPath());
@@ -48,9 +54,10 @@ export function FtisuDirectForm() {
             {register ? <>
                 <Input label="Student ID" name="student_code" required />
                 <Input label="Full name" name="full_name" required />
-                <label className="block text-sm">Email type<select name="email_kind" className="ml-2 rounded border border-line p-2" onChange={event => setPersonal(event.target.value === 'PERSONAL')}>
-                    <option value="UIT">UIT student email</option><option value="PERSONAL">Personal email</option>
-                </select></label>
+                <div className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-ink-muted" aria-hidden>Email type</span>
+                    <Select name="email_kind" value={personal ? 'PERSONAL' : 'UIT'} onChange={kind => setPersonal(kind === 'PERSONAL')} options={EMAIL_KINDS} label="Email type" size="xl" />
+                </div>
                 {personal && <Input label="Personal email" type="email" name="personal_email" required />}
             </> : <Input label="Email FTISU" name="email" type="email" autoComplete="email" required />}
             <Input label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 8 : undefined} />

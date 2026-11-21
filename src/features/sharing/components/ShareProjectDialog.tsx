@@ -13,6 +13,7 @@ import {
     X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MOCK_MODE } from "@/lib/capabilities";
 import { getInitials } from "@/lib/format";
@@ -25,6 +26,11 @@ import type {
 } from "../types/sharing.type";
 
 type InviteRole = Exclude<ProjectRole, "owner">;
+
+const ROLE_OPTIONS: Array<{ value: InviteRole; label: string }> = [
+    { value: "editor", label: "Can edit" },
+    { value: "viewer", label: "Can view" },
+];
 
 interface ShareProjectDialogProps {
     open: boolean;
@@ -257,15 +263,13 @@ export function ShareProjectDialog({
                                                 className="h-10 w-full rounded border border-line-strong bg-surface pl-9 pr-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand-line"
                                             />
                                         </label>
-                                        <select
+                                        <Select
                                             value={role}
-                                            onChange={(event) => setRole(event.target.value as InviteRole)}
-                                            aria-label="Role of the invited person"
-                                            className="h-10 rounded border border-line-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
-                                        >
-                                            <option value="editor">Can edit</option>
-                                            <option value="viewer">Can view</option>
-                                        </select>
+                                            onChange={setRole}
+                                            options={ROLE_OPTIONS}
+                                            label="Role of the invited person"
+                                            className="shrink-0 sm:w-32"
+                                        />
                                         <Button type="submit" loading={submitting} className="shrink-0">
                                             Send invitation
                                         </Button>
@@ -303,16 +307,15 @@ export function ShareProjectDialog({
                                                 </div>
                                                 {canManage && !isOwner ? (
                                                     <div className="flex items-center gap-1">
-                                                        <select
-                                                            value={member.role}
+                                                        <Select
+                                                            value={member.role as InviteRole}
                                                             disabled={busyId === member.id}
-                                                            onChange={(event) => void updateRole(member.id, event.target.value as InviteRole)}
-                                                            aria-label={`Role of ${member.name}`}
-                                                            className="h-8 max-w-40 rounded border border-line bg-surface px-2 text-xs text-ink outline-none focus:border-brand disabled:opacity-50"
-                                                        >
-                                                            <option value="editor">Can edit</option>
-                                                            <option value="viewer">Can view</option>
-                                                        </select>
+                                                            onChange={(next) => void updateRole(member.id, next)}
+                                                            options={ROLE_OPTIONS}
+                                                            label={`Role of ${member.name}`}
+                                                            size="sm"
+                                                            className="w-28"
+                                                        />
                                                         <button
                                                             type="button"
                                                             disabled={busyId === member.id}

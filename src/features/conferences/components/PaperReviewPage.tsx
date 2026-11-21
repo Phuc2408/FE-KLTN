@@ -133,7 +133,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                         <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-ink-muted">
                             <span className="shrink-0 whitespace-nowrap">Version</span>
                             <Select
-                                compact
+                                size="md"
                                 label="Version"
                                 value={versionId ?? ''}
                                 disabled={commentSaving}

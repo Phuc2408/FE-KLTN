@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { cn } from '@/lib/cn';
 import { formatRelativeTime } from '@/lib/format';
@@ -471,20 +472,15 @@ function AttachPaper({
                             Download the {selected.templateName} template to copy into main.tex
                         </button>
                     )}
-                    <label className="flex flex-col gap-1.5">
-                        <span className="text-sm font-semibold text-ink-muted">Conference</span>
-                        <select
+                    <div className="flex flex-col gap-1.5">
+                        <span className="text-sm font-semibold text-ink-muted" aria-hidden>Conference</span>
+                        <Select
                             value={conferenceId}
-                            onChange={(event) => setConferenceId(event.target.value)}
-                            className="h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-                        >
-                            {conferences.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                    {item.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            onChange={setConferenceId}
+                            options={conferences.map((item) => ({ value: item.id, label: item.name }))}
+                            label="Conference"
+                        />
+                    </div>
                     <Input
                         label="Paper title"
                         value={title}

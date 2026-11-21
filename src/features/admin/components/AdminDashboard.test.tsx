@@ -63,7 +63,7 @@ describe("AdminDashboard accounts", () => {
         await act(async () => pageButton("Page 3").click());
         const status = container.querySelector<HTMLButtonElement>('button[aria-label^="Filter by status"]')!;
         await act(async () => status.click());
-        await act(async () => [...container.querySelectorAll<HTMLElement>("[role=option]")].find((option) => option.textContent === "Banned")!.click());
+        await act(async () => [...document.querySelectorAll<HTMLElement>("[role=option]")].find((option) => option.textContent === "Banned")!.click());
 
         expect(rows()).toHaveLength(2);
         expect(footer()).toContain("Showing 1–2 of 2 (23 in total) accounts");

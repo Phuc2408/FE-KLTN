@@ -214,16 +214,19 @@ describe("AddPaperDialog", () => {
       ],
     } as Awaited<ReturnType<typeof projectService.getAll>>);
     await render(false);
-    const select = container.querySelector<HTMLSelectElement>("select")!;
-    expect([...select.options].map((option) => option.value)).toEqual([
-      "",
-      "owner",
-      "editor",
+    const trigger = container.querySelector<HTMLButtonElement>(
+      "button[aria-haspopup=listbox]",
+    )!;
+    expect(trigger.textContent).toBe("Choose a project");
+    await act(async () => trigger.click());
+    const options = [
+      ...document.querySelectorAll<HTMLElement>("[role=option]"),
+    ];
+    expect(options.map((option) => option.textContent)).toEqual([
+      "My project",
+      "Shared editable",
     ]);
-    await act(async () => {
-      select.value = "owner";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await act(async () => options[0].click());
     await submit();
     expect(conferenceService.createPaper).toHaveBeenCalledWith("conference", {
       projectId: "owner",

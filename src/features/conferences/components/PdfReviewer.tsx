@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Document, Page } from 'react-pdf';
 import { FileText, Loader2, Maximize2, MessageSquarePlus, Minus, MousePointer2, Plus } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import type { CommentDraft, PaperComment, PdfTextSelection } from '../types/conference.type';
 import { orderComments } from '../utils/paper';
@@ -34,6 +35,8 @@ export default function PdfReviewer({
     const pageRefs = useRef(new Map<number, HTMLDivElement>());
     const pinRefs = useRef(new Map<string, HTMLButtonElement>());
     const [pageCount, setPageCount] = useState(0);
+    // The page chosen in the toolbar's jump list; scrolling the PDF does not change it, as before.
+    const [jumpPage, setJumpPage] = useState('1');
     const [availableWidth, setAvailableWidth] = useState(0);
     const [zoom, setZoom] = useState(1);
     const [pointMode, setPointMode] = useState(false);
@@ -194,25 +197,22 @@ export default function PdfReviewer({
                     <Maximize2 className="size-4" aria-hidden />
                 </button>
                 {pageCount > 0 && (
-                    <label className="flex items-center gap-1">
-                        Page
-                        <select
-                            aria-label="Go to page"
-                            className="h-8 rounded border border-line bg-white px-1"
-                            defaultValue="1"
-                            onChange={(event) =>
-                                pageRefs.current
-                                    .get(Number(event.target.value))
-                                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                            }
-                        >
-                            {Array.from({ length: pageCount }, (_, index) => (
-                                <option key={index + 1} value={index + 1}>
-                                    {index + 1}/{pageCount}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                    <div className="flex items-center gap-1.5">
+                        <span aria-hidden>Page</span>
+                        <Select
+                            value={jumpPage}
+                            onChange={(next) => {
+                                setJumpPage(next);
+                                pageRefs.current.get(Number(next))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }}
+                            options={Array.from({ length: pageCount }, (_, index) => ({
+                                value: String(index + 1),
+                                label: `${index + 1}/${pageCount}`,
+                            }))}
+                            label="Go to page"
+                            size="sm"
+                        />
+                    </div>
                 )}
                 {canComment && (
                     <button
