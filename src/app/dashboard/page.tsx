@@ -2,14 +2,12 @@
 
 import { useMemo, useRef, useState } from "react";
 import { paginate, Pagination } from "@/components/ui/Pagination";
-import { DashboardHeader, DashboardHeading } from "@/features/projects/components/DashboardHeader";
+import { DashboardHeading } from "@/features/projects/components/DashboardHeader";
 import { ProjectTable } from "@/features/projects/components/ProjectTable";
-import { Sidebar } from "@/features/projects/components/Sidebar";
+import { dashboardViewHref } from "@/features/projects/components/Sidebar";
+import { UserShell } from "@/features/projects/components/UserShell";
 import { useDashboard } from "@/features/projects/hooks/useDashboard";
 import { SHARING_ENABLED, SUPPORTS_PROJECT_ACTIONS, MOCK_MODE } from "@/lib/capabilities";
-import { cn } from "@/lib/cn";
-import { usePersistentFlag } from "@/lib/usePersistentFlag";
-import { useAuthStore } from "@/stores/useAuthStore";
 import { ShareProjectDialog } from "@/features/sharing";
 import type { ProjectView } from "@/features/projects/types/project.type";
 import type { IProject } from "@/features/projects/types/project.type";
@@ -43,14 +41,22 @@ const VIEW_COPY: Record<ProjectView, { title: string; searchPlaceholder: string;
     },
 };
 
+/**
+ * The view named in the address, such as /dashboard?view=archived from the
+ * sidebar on the profile page. The page renders only in the browser, once the
+ * session check has passed, so the address is there to read.
+ */
+const viewFromAddress = (): ProjectView => {
+    if (typeof window === "undefined") return "all";
+    const view = new URLSearchParams(window.location.search).get("view");
+    return view && view in VIEW_COPY ? (view as ProjectView) : "all";
+};
+
 export default function DashboardPage() {
     const [query, setQuery] = useState("");
-    const [activeView, setActiveView] = useState<ProjectView>('all');
+    const [activeView, setActiveView] = useState<ProjectView>(viewFromAddress);
     const [sharingProject, setSharingProject] = useState<IProject | null>(null);
     const [page, setPage] = useState(1);
-    // On wide screens the sidebar folds to an icon rail, remembered in this browser like the admin one.
-    const [sidebarCollapsed, setSidebarCollapsed] = usePersistentFlag("dashboard-sidebar-collapsed", false);
-    const zipInputRef = useRef<HTMLInputElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const {
         projects,
@@ -70,8 +76,6 @@ export default function DashboardPage() {
         handleRestoreProject,
         handleSignOut,
     } = useDashboard(activeView, query);
-
-    const { user } = useAuthStore();
 
     const visibleProjects = useMemo(() => {
         const term = query.trim().toLowerCase();
@@ -95,6 +99,8 @@ export default function DashboardPage() {
         setActiveView(view);
         setQuery("");
         setPage(1);
+        // Keep the address in step, so a reload or a shared link opens the same view.
+        window.history.replaceState(null, "", dashboardViewHref(view));
     };
 
     const changeQuery = (value: string) => {
@@ -108,109 +114,72 @@ export default function DashboardPage() {
     };
 
     return (
-        <div className="flex min-h-dvh bg-canvas">
-            <input
-                ref={zipInputRef}
-                type="file"
-                accept=".zip,application/zip,application/x-zip-compressed"
-                aria-label="Choose a ZIP file to import as a project"
-                className="hidden"
-                disabled={creating}
-                onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) void handleImportProject(file);
-                }}
-            />
-            <Sidebar
+        <>
+            <UserShell
                 activeView={activeView}
                 onViewChange={changeView}
                 onCreateProject={handleCreateProject}
-                onImportZip={() => zipInputRef.current?.click()}
+                onImportZip={(file) => void handleImportProject(file)}
                 creating={creating}
-                collapsed={sidebarCollapsed}
-            />
-
-            <main
-                id="main-content"
-                tabIndex={-1}
-                className={cn("flex h-dvh min-w-0 flex-1 flex-col overflow-hidden outline-none transition-[margin] duration-200", sidebarCollapsed ? "lg:ml-20" : "lg:ml-64")}
+                onSignOut={handleSignOut}
+                contentRef={contentRef}
             >
-                {/* 4rem tall like the sidebar's logo band, so their bottom borders meet in one line. */}
-                <div className="sticky top-0 z-[var(--z-header)] h-16 shrink-0 border-b border-chrome-line bg-chrome px-5 sm:px-8">
-                    <DashboardHeader
-                        user={user}
-                        onSignOut={handleSignOut}
-                        onCreateProject={handleCreateProject}
-                        onImportZip={() => zipInputRef.current?.click()}
-                        creating={creating}
-                        sidebarCollapsed={sidebarCollapsed}
-                        onToggleSidebar={() => setSidebarCollapsed((current) => !current)}
-                    />
-                </div>
+                <DashboardHeading
+                    title={currentView.title}
+                    query={query}
+                    onQueryChange={changeQuery}
+                    searchPlaceholder={currentView.searchPlaceholder}
+                    activeView={activeView}
+                    onViewChange={changeView}
+                />
 
-                {/* `relative` keeps absolutely placed content such as the sr-only page status
-                    in this scroller; otherwise it stretches the document and adds a second scrollbar.
-                    The stable gutter keeps the table equally wide whether or not a tab's list is long
-                    enough to scroll. */}
-                <div ref={contentRef} className="scrollbar-slim relative flex-1 overflow-y-auto px-5 py-6 [scrollbar-gutter:stable] sm:px-8">
-                    <DashboardHeading
-                        title={currentView.title}
-                        query={query}
-                        onQueryChange={changeQuery}
-                        searchPlaceholder={currentView.searchPlaceholder}
-                        activeView={activeView}
-                        onViewChange={changeView}
-                    />
+                {MOCK_MODE && (
+                    <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">
+                        Running in <strong>mock mode</strong>: data stays in this browser
+                        and the backend is never called.
+                    </p>
+                )}
 
-                    {MOCK_MODE && (
-                        <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">
-                            Running in <strong>mock mode</strong>: data stays in this browser
-                            and the backend is never called.
+                {creationStatus && (
+                    <p role="status" className="mb-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-2.5 text-[13px] text-brand-soft-ink">
+                        {creationStatus}
+                    </p>
+                )}
+
+                {error && (
+                    <p role="alert" className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
+                        {error}
+                    </p>
+                )}
+
+                <ProjectTable
+                    key={activeView}
+                    projects={pageItems}
+                    loading={loading}
+                    canManage={SUPPORTS_PROJECT_ACTIONS}
+                    onDelete={handleDeleteProject}
+                    onRename={handleRenameProject}
+                    onClone={handleCloneProject}
+                    onArchive={handleArchiveProject}
+                    onTrash={handleTrashProject}
+                    onRestore={handleRestoreProject}
+                    onShare={SHARING_ENABLED ? setSharingProject : undefined}
+                    isFiltered={query.trim().length > 0}
+                    view={activeView}
+                    paperLinks={paperLinks}
+                    emptyTitle={currentView.empty}
+                    emptyDescription={currentView.description}
+                />
+
+                {!loading && visibleProjects.length > 0 && (
+                    <div className="mt-5">
+                        <Pagination page={currentPage} pageCount={pageCount} onPageChange={changePage} />
+                        <p role="status" className="sr-only">
+                            Page {currentPage} of {pageCount}, {visibleProjects.length} projects in total
                         </p>
-                    )}
-
-                    {creationStatus && (
-                        <p role="status" className="mb-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-2.5 text-[13px] text-brand-soft-ink">
-                            {creationStatus}
-                        </p>
-                    )}
-
-                    {error && (
-                        <p role="alert" className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
-                            {error}
-                        </p>
-                    )}
-
-                    <ProjectTable
-                        key={activeView}
-                        projects={pageItems}
-                        loading={loading}
-                        canManage={SUPPORTS_PROJECT_ACTIONS}
-                        onDelete={handleDeleteProject}
-                        onRename={handleRenameProject}
-                        onClone={handleCloneProject}
-                        onArchive={handleArchiveProject}
-                        onTrash={handleTrashProject}
-                        onRestore={handleRestoreProject}
-                        onShare={SHARING_ENABLED ? setSharingProject : undefined}
-                        isFiltered={query.trim().length > 0}
-                        view={activeView}
-                        paperLinks={paperLinks}
-                        emptyTitle={currentView.empty}
-                        emptyDescription={currentView.description}
-                    />
-
-                    {!loading && visibleProjects.length > 0 && (
-                        <div className="mt-5">
-                            <Pagination page={currentPage} pageCount={pageCount} onPageChange={changePage} />
-                            <p role="status" className="sr-only">
-                                Page {currentPage} of {pageCount}, {visibleProjects.length} projects in total
-                            </p>
-                        </div>
-                    )}
-                </div>
-            </main>
+                    </div>
+                )}
+            </UserShell>
             {sharingProject && (
                 <ShareProjectDialog
                     open
@@ -220,6 +189,6 @@ export default function DashboardPage() {
                 />
             )}
             {confirmDialog}
-        </div>
+        </>
     );
 }
