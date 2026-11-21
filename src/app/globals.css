@@ -260,6 +260,7 @@
   --z-sidebar: 40;
   --z-dropdown: 50;
   --z-overlay: 60;
+  --z-popover: 70; /* a select's open list, which can sit in a dialog */
   --z-skip-link: 100;
 }
 

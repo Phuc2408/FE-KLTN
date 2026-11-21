@@ -27,6 +27,7 @@ import { highlightSelectionMatches, searchKeymap, search } from '@codemirror/sea
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Bold, Code, Heading1, Heading2, ImageIcon, Italic, List, Loader2, Sigma, Type } from 'lucide-react';
+import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import type { CodeMirrorCollaborationBinding } from '@/features/collaboration';
 import { latexCompletions, latexLanguage } from '../codemirror/latex';
@@ -94,6 +95,7 @@ function insertFigures(view: EditorView, dropAt: number, paths: string[]) {
 }
 
 const FONT_SIZES = [12, 13, 14, 16, 18];
+const FONT_SIZE_OPTIONS = FONT_SIZES.map((size) => ({ value: String(size), label: `${size}px` }));
 const FONT_SIZE_KEY = 'kltn-editor-font-size';
 
 /**
@@ -677,21 +679,16 @@ export default function CodeEditor({
                             Uploading image…
                         </span>
                     )}
-                    <label className="flex items-center gap-1 text-ink-subtle" title="Font size">
+                    <div className="flex items-center gap-1 text-ink-subtle" title="Font size">
                         <Type className="size-3.5" aria-hidden />
-                        <span className="sr-only">Font size</span>
-                        <select
-                            value={fontSize}
-                            onChange={(event) => changeFontSize(Number(event.target.value))}
-                            className="cursor-pointer rounded border border-line bg-surface py-0.5 pl-1 pr-0.5 text-[11px] text-ink-muted outline-none transition-colors hover:border-line-strong focus:border-brand"
-                        >
-                            {FONT_SIZES.map((size) => (
-                                <option key={size} value={size}>
-                                    {size}px
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                        <Select
+                            value={String(fontSize)}
+                            onChange={(next) => changeFontSize(Number(next))}
+                            options={FONT_SIZE_OPTIONS}
+                            label="Font size"
+                            size="xs"
+                        />
+                    </div>
 
                     <span className="hidden whitespace-nowrap font-mono text-[11px] text-ink-subtle xl:inline">
                         {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {wordCount} {wordCount === 1 ? 'word' : 'words'}

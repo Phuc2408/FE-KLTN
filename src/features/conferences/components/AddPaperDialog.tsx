@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FilePlus2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { cn } from "@/lib/cn";
 import { projectService } from "@/features/projects/services/project.service";
@@ -238,28 +239,19 @@ export function AddPaperDialog({
         )}
 
         {mode === "existing" && (
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink-muted">
-              Project trong dashboard <span className="text-danger-ink">*</span>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-ink-muted" aria-hidden>
+              Project from your dashboard <span className="text-danger-ink">*</span>
             </span>
-            <select
-              required
+            <Select
               value={projectId}
-              onChange={(event) => {
-                setProjectId(event.target.value);
-              }}
-              disabled={submitting || !projects}
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
-            >
-              <option value="">
-                {projects ? "— Choose a project —" : "Loading…"}
-              </option>
-              {projects?.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.title}
-                </option>
-              ))}
-            </select>
+              onChange={setProjectId}
+              options={(projects ?? []).map((project) => ({ value: project.id, label: project.title }))}
+              placeholder={projects ? "Choose a project" : "Loading…"}
+              disabled={submitting || !projects || projects.length === 0}
+              label="Project from your dashboard"
+              size="xl"
+            />
             {projects?.length === 0 && (
               <span className="text-xs text-ink-subtle">
                 No projects are left to attach.
@@ -270,7 +262,7 @@ export function AddPaperDialog({
               own project; make a copy if the project is already used by
               another conference.
             </span>
-          </label>
+          </div>
         )}
 
         <Input

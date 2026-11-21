@@ -33,6 +33,8 @@ export const useRegisterForm = (next: string | null = null) => {
         setForm(prev => ({ ...prev, [name]: value }));
     };
 
+    const setEmailKind = (emailKind: 'UIT' | 'PERSONAL') => setForm(prev => ({ ...prev, email_kind: emailKind }));
+
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -63,5 +65,5 @@ export const useRegisterForm = (next: string | null = null) => {
         }
     };
 
-    return { form, loading, statusMsg, handleChange, handleRegister };
+    return { form, loading, statusMsg, handleChange, setEmailKind, handleRegister };
 };

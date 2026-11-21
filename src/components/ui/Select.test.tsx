@@ -16,12 +16,13 @@ describe("Select", () => {
     let root: Root;
     let onChange: ReturnType<typeof vi.fn<(value: string) => void>>;
 
-    const render = async (value = "all") => {
-        await act(async () => root.render(createElement(Select<string>, { value, onChange, options: OPTIONS, label: "Filter by status" })));
+    const render = async (value = "all", extra: Partial<Parameters<typeof Select<string>>[0]> = {}) => {
+        await act(async () => root.render(createElement(Select<string>, { value, onChange, options: OPTIONS, label: "Filter by status", ...extra })));
     };
     const trigger = () => container.querySelector<HTMLButtonElement>("button[aria-haspopup=listbox]")!;
-    const listbox = () => container.querySelector<HTMLElement>("[role=listbox]");
-    const options = () => [...container.querySelectorAll<HTMLElement>("[role=option]")];
+    // The open list lives in the document body, outside the control, so no dialog or scroller clips it.
+    const listbox = () => document.querySelector<HTMLElement>("[role=listbox]");
+    const options = () => [...document.querySelectorAll<HTMLElement>("[role=option]")];
     const key = async (target: Element, keyName: string) => {
         await act(async () => target.dispatchEvent(new KeyboardEvent("keydown", { key: keyName, bubbles: true })));
     };
@@ -85,5 +86,45 @@ describe("Select", () => {
         await act(async () => document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })));
         expect(listbox()).toBeNull();
         expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("opens its list in the document body, above dialogs", async () => {
+        await render("all");
+        await act(async () => trigger().click());
+
+        expect(container.contains(listbox())).toBe(false);
+        expect(listbox()!.parentElement).toBe(document.body);
+        expect(listbox()!.className).toContain("z-[var(--z-popover)]");
+    });
+
+    it("keeps Escape from reaching a dialog that closes on it", async () => {
+        const dialogEscape = vi.fn();
+        document.addEventListener("keydown", dialogEscape);
+        await render("all");
+        await act(async () => trigger().click());
+        await key(listbox()!, "Escape");
+        document.removeEventListener("keydown", dialogEscape);
+
+        expect(listbox()).toBeNull();
+        expect(dialogEscape).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(trigger());
+    });
+
+    it("moves to the option that starts with a typed letter", async () => {
+        await render("all");
+        await act(async () => trigger().click());
+        await key(listbox()!, "b");
+        await key(listbox()!, "Enter");
+
+        expect(onChange).toHaveBeenCalledWith("banned");
+    });
+
+    it("shows a placeholder until an option is chosen, and submits the value with its form", async () => {
+        await render("", { placeholder: "Choose a status", name: "status" });
+
+        expect(trigger().textContent).toBe("Choose a status");
+        expect(trigger().getAttribute("aria-label")).toBe("Filter by status: Choose a status");
+        await render("active", { placeholder: "Choose a status", name: "status" });
+        expect(container.querySelector<HTMLInputElement>("input[type=hidden][name=status]")?.value).toBe("active");
     });
 });

@@ -6,16 +6,22 @@ import { Lock, Mail, User } from "lucide-react";
 import { useRegisterForm } from "../hooks/useRegisterForm";
 import { useNextPath, withNext } from "../hooks/useNextPath";
 import { Input } from "@/components/ui/Input";
+import { Select, type SelectOption } from "@/components/ui/Select";
 import { PasswordToggle } from "@/components/ui/PasswordToggle";
 import { Button } from "@/components/ui/Button";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { FtisuSignIn } from './FtisuSignIn';
 import { useAuthConfiguration } from '../hooks/useAuthConfiguration';
 
+const EMAIL_KINDS: SelectOption<'UIT' | 'PERSONAL'>[] = [
+    { value: 'PERSONAL', label: 'Personal email' },
+    { value: 'UIT', label: 'UIT email from the student ID' },
+];
+
 export default function RegisterForm() {
     const next = useNextPath();
     const { configuration, error: configurationError } = useAuthConfiguration();
-    const { form, loading, statusMsg, handleChange, handleRegister } = useRegisterForm(next);
+    const { form, loading, statusMsg, handleChange, setEmailKind, handleRegister } = useRegisterForm(next);
     const [showPassword, setShowPassword] = useState(false);
 
     return (
@@ -33,12 +39,17 @@ export default function RegisterForm() {
             {configuration?.provider === 'local' && <form className="space-y-4" onSubmit={handleRegister}>
                 <Input label="Student ID" name="student_code" required value={form.student_code} onChange={handleChange} />
                 <Input label="Full name" name="full_name" autoComplete="name" required icon={User} value={form.full_name} onChange={handleChange} />
-                <label className="block text-sm text-ink-muted">Email type
-                    <select name="email_kind" value={form.email_kind} onChange={handleChange} className="mt-2 block w-full rounded border border-line bg-surface p-2">
-                        <option value="PERSONAL">Personal email</option>
-                        {configuration.uit_email_enabled && <option value="UIT">UIT email from the student ID</option>}
-                    </select>
-                </label>
+                <div className="flex flex-col gap-1.5">
+                    <span className="text-sm font-semibold text-ink-muted" aria-hidden>Email type</span>
+                    <Select
+                        name="email_kind"
+                        value={form.email_kind}
+                        onChange={setEmailKind}
+                        options={configuration.uit_email_enabled ? EMAIL_KINDS : EMAIL_KINDS.filter((kind) => kind.value === 'PERSONAL')}
+                        label="Email type"
+                        size="xl"
+                    />
+                </div>
 
                 {form.email_kind === 'PERSONAL' && <Input
                     label="Email address"
