@@ -65,7 +65,9 @@ export const ProjectTable = ({
         // A container, because the sidebar makes the viewport a poor guide to the room this has.
         <div className="@container animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm">
             {/* Rule 71: the table scrolls inside its own box rather than pushing the page sideways.
-                `relative` also holds the sr-only column label in, which would otherwise widen the page. */}
+                `relative` also holds the sr-only column label in, which would otherwise widen the page.
+                With no projects to list, only the empty message shows: no column names above nothing. */}
+            {(loading || projects.length > 0) && (
             <div className="scrollbar-slim relative w-full overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
                 <thead>
@@ -271,6 +273,7 @@ export const ProjectTable = ({
                 </tbody>
             </table>
             </div>
+            )}
 
             {!loading && projects.length === 0 && (
                 <div className="flex flex-col items-center px-6 py-20 text-center">

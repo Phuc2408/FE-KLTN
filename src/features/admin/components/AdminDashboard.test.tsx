@@ -69,6 +69,19 @@ describe("AdminDashboard accounts", () => {
         expect(footer()).toContain("Showing 1–2 of 2 (23 in total) accounts");
     });
 
+    it("shows only the message, without column names, when no account matches", async () => {
+        const search = container.querySelector<HTMLInputElement>("input[type=search]")!;
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        await act(async () => {
+            setValue.call(search, "nobody at all");
+            search.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+
+        expect(container.querySelector("table")).toBeNull();
+        expect(container.textContent).toContain("No accounts match");
+        expect(container.textContent).not.toContain("Last sign-in");
+    });
+
     it("centres the column headings on one line", () => {
         const headings = [...container.querySelectorAll("thead th")];
         expect(headings.map((heading) => heading.textContent)).toEqual(["Account", "Role", "Status", "Last sign-in", "Actions"]);

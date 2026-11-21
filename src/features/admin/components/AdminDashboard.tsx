@@ -114,6 +114,7 @@ export function AdminDashboard() {
 
     // A new search or filter starts again from the first page.
     const { currentPage, pageCount, pageItems } = paginate(filteredUsers, page, ACCOUNTS_PER_PAGE);
+    const noAccounts = !loading && pageItems.length === 0;
     const firstShown = filteredUsers.length ? (currentPage - 1) * ACCOUNTS_PER_PAGE + 1 : 0;
     const lastShown = (currentPage - 1) * ACCOUNTS_PER_PAGE + pageItems.length;
     const changeQuery = (value: string) => { setQuery(value); setPage(1); };
@@ -257,7 +258,19 @@ export function AdminDashboard() {
                             <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS} label="Filter by role" className="w-full sm:w-40" />
                         </div>
 
-                        <div className="scrollbar-slim hidden overflow-x-auto md:block">
+                        {/* With no accounts to list, only the message shows: no column names above nothing. */}
+                        {noAccounts && (
+                            // The same empty message as the project list: an icon, what is missing, and what to try.
+                            <div className="flex flex-col items-center px-6 py-16 text-center">
+                                <span className="grid size-14 place-items-center rounded-xl border border-chrome-line bg-band text-ink-subtle">
+                                    <Search className="size-6" aria-hidden />
+                                </span>
+                                <p className="mt-4 text-sm font-semibold text-ink">No accounts match</p>
+                                <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-ink-muted">Try another search or filter.</p>
+                            </div>
+                        )}
+
+                        {!noAccounts && <div className="scrollbar-slim hidden overflow-x-auto md:block">
                             <table className="w-full min-w-[860px] text-left">
                                 <thead className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-wider text-chrome-ink">
                                     <tr className="whitespace-nowrap">
@@ -271,7 +284,7 @@ export function AdminDashboard() {
                                 <tbody className="divide-y divide-line">
                                     {loading ? (
                                         Array.from({ length: 4 }).map((_, index) => <UserSkeleton key={index} />)
-                                    ) : pageItems.length > 0 ? (
+                                    ) : (
                                         pageItems.map((user) => (
                                             <tr key={user.id} className="transition-colors hover:bg-row-highlight">
                                                 <td className="px-5 py-4">
@@ -294,14 +307,12 @@ export function AdminDashboard() {
                                                 </td>
                                             </tr>
                                         ))
-                                    ) : (
-                                        <tr><td colSpan={5} className="px-6 py-16 text-center text-sm text-ink-muted">No accounts match.</td></tr>
                                     )}
                                 </tbody>
                             </table>
-                        </div>
+                        </div>}
 
-                        <div className="divide-y divide-line md:hidden">
+                        {!noAccounts && <div className="divide-y divide-line md:hidden">
                             {loading ? (
                                 Array.from({ length: 4 }).map((_, index) => (
                                     <div key={index} className="animate-shimmer p-4">
@@ -309,7 +320,7 @@ export function AdminDashboard() {
                                         <span className="mt-3 block h-8 w-full rounded bg-canvas-accent" />
                                     </div>
                                 ))
-                            ) : pageItems.length > 0 ? (
+                            ) : (
                                 pageItems.map((user) => (
                                     <article key={user.id} className="p-4">
                                         <div className="flex items-start gap-3">
@@ -334,10 +345,8 @@ export function AdminDashboard() {
                                         <div className="mt-3 flex items-center justify-end gap-1 border-t border-line pt-3">{actionsFor(user)}</div>
                                     </article>
                                 ))
-                            ) : (
-                                <div className="px-6 py-14 text-center text-sm text-ink-muted">No accounts match.</div>
                             )}
-                        </div>
+                        </div>}
 
                         {!loading && filteredUsers.length > 0 && (
                             <div className="flex flex-col items-center gap-3 border-t border-line px-5 py-3 sm:flex-row sm:justify-between">
