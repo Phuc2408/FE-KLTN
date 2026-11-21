@@ -31,10 +31,11 @@ export function FtisuSignIn() {
         }).catch(() => { if (active) setError('Could not reach the FTISU sign-in service.'); });
         return () => { active = false; };
     }, []);
+    if (!config) return error ? <p role="alert" className="mb-6 text-sm text-danger">{error}</p> : null;
+    if (!config.enabled) return null;
     return <div className="mb-6 space-y-3 border-b border-line pb-6">
         <Button type="button" variant="secondary" fullWidth disabled={!config?.enabled}
             onClick={() => ftisuService.start(next)}>Continue with FTISU</Button>
-        {config && !config.enabled && <p className="text-xs text-ink-muted">FTISU sign-in is not available yet.</p>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         {config?.directAuthEnabled && <Link href={withNext('/auth/ftisu/direct', safeInternalPath(next))} className="block text-center text-xs text-brand">Sign in or sign up with FTISU directly</Link>}
     </div>;
