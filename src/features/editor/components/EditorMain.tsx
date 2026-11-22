@@ -72,14 +72,19 @@ const imagesFolderId = (tree: ProjectNode[]) => tree.find(
 )?.id;
 
 /** Splits dropped files into those to upload and a message for each refused one. */
-const screenFiles = (files: File[], accepts: (file: File) => boolean, refusal: (file: File) => string) => {
+const screenFiles = (
+    files: File[],
+    accepts: (file: File) => boolean,
+    refusal: (file: File) => string,
+    tooLarge: (file: File) => string,
+) => {
     const accepted: File[] = [];
     const refused: string[] = [];
     files.forEach((file) => {
         if (!accepts(file)) {
             refused.push(refusal(file));
         } else if (file.size > MAX_ASSET_BYTES) {
-            refused.push(`“${file.name}” is larger than 10 MB.`);
+            refused.push(tooLarge(file));
         } else {
             accepted.push(file);
         }
@@ -465,7 +470,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     paths.push((await uploadAssetFile(file, parentId)).path);
                 } catch (error) {
                     console.error(t("Asset upload failed:"), error);
-                    failures.push(uploadErrorMessage(error, file.name));
+                    failures.push(uploadErrorMessage(error, file.name, t));
                 }
             }
             if (paths.length > 0) {
@@ -480,14 +485,14 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const reportUploads = useCallback((uploaded: number, failures: string[], where: string) => {
         if (failures.length === 0) {
             if (uploaded > 0) {
-                showNotice({ tone: 'info', text: `Uploaded ${uploaded} ${uploaded === 1 ? 'file' : 'files'} to ${where}.` });
+                showNotice({ tone: 'info', text: uploaded === 1 ? t("Uploaded 1 file to {place}.", { place: where }) : t("Uploaded {count} files to {place}.", { count: uploaded, place: where }) });
             }
             return;
         }
-        const others = failures.length > 1 ? ` (and ${failures.length - 1} more ${failures.length === 2 ? 'file' : 'files'} failed)` : '';
-        const done = uploaded > 0 ? ` Uploaded ${uploaded} ${uploaded === 1 ? 'file' : 'files'}.` : '';
-        showNotice({ tone: 'error', text: `${failures[0]}${others}${done}` });
-    }, [showNotice]);
+        const others = failures.length === 2 ? t("(1 more file failed)") : failures.length > 2 ? t("({count} more files failed)", { count: failures.length - 1 }) : '';
+        const done = uploaded === 1 ? t("Uploaded 1 file.") : uploaded > 1 ? t("Uploaded {count} files.", { count: uploaded }) : '';
+        showNotice({ tone: 'error', text: [failures[0], others, done].filter(Boolean).join(' ') });
+    }, [showNotice, t]);
 
     /** Files dragged from the computer onto the file tree: upload only, the text is untouched. */
     const handleDropFilesToTree = useCallback(async (files: File[], parentId?: string) => {
@@ -498,14 +503,15 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isUploadableAsset,
-            (file) => t("“{name}” is not an image, PDF or EPS, so it was not uploaded.", { name: file.name })
+            (file) => t("“{name}” is not an image, PDF or EPS, so it was not uploaded.", { name: file.name }),
+            (file) => t("“{name}” is larger than 10 MB.", { name: file.name }),
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, parentId)
             : { paths: [], failures: [] };
 
         const folderName = parentId ? fileTreeRef.current.find((node) => node.id === parentId)?.name : null;
-        reportUploads(paths.length, [...refused, ...failures], folderName ? `the “${folderName}” folder` : t("the root folder"));
+        reportUploads(paths.length, [...refused, ...failures], folderName ? t("the “{name}” folder", { name: folderName }) : t("the root folder"));
     }, [canChangeFiles, reportUploads, uploadAll, t]);
 
     /** Images dropped onto the text; the editor inserts a figure for each path returned. */
@@ -517,7 +523,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isLatexGraphic,
-            (file) => t("pdfLaTeX cannot include “{name}”: only PNG, JPG, PDF or EPS are supported.", { name: file.name })
+            (file) => t("pdfLaTeX cannot include “{name}”: only PNG, JPG, PDF or EPS are supported.", { name: file.name }),
+            (file) => t("“{name}” is larger than 10 MB.", { name: file.name }),
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, imagesFolderId(fileTreeRef.current))
@@ -561,7 +568,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             setSelectedNodeId(uploaded.nodeId);
         } catch (error) {
             console.error(t("Asset upload failed:"), error);
-            showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name) });
+            showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name, t) });
         } finally {
             setIsUploadingAsset(false);
         }
@@ -730,15 +737,14 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         });
 
         const total = updated.reduce((sum, file) => sum + file.count, 0);
-        const synced = total > 0
-            ? ` and updated ${total} ${total === 1 ? 'reference' : 'references'} in ${updated.map((file) => file.name).join(', ')}`
-            : '';
-        const missed = failed.length > 0 ? t(" Could not update {value}.", { value: failed.join(', ') }) : '';
+        const files = updated.map((file) => file.name).join(', ');
+        const synced = total === 1 ? t("Updated 1 reference in {files}.", { files }) : total > 1 ? t("Updated {count} references in {files}.", { count: total, files }) : '';
+        const missed = failed.length > 0 ? t("Could not update {files}.", { files: failed.join(', ') }) : '';
         // pdfLaTeX copes with spaces in file names, but BibTeX cannot find such a .bib.
         const bibWarning = target === 'bib' && /\s/.test(newName)
-            ? t(" Note: BibTeX cannot read a .bib name that contains spaces.")
+            ? t("Note: BibTeX cannot read a .bib name that contains spaces.")
             : '';
-        offerUndo(`Renamed “${oldName}” to “${newName}”${synced}.${missed}${bibWarning}`);
+        offerUndo([t("Renamed “{from}” to “{to}”.", { from: oldName, to: newName }), synced, missed, bibWarning].filter(Boolean).join(' '));
     }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences, t]);
 
     const deleteLater = fileUndo.deleteLater;

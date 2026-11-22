@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { editorService } from "@/features/editor/services/editor.service";
 import { projectService } from "./project.service";
 import { isMockEnabled } from "@/lib/mock/config";
-import { msg } from "@/lib/i18n";
+import { msg, type MessageValues } from "@/lib/i18n";
 
 const MAX_ZIP_BYTES = 20 * 1024 * 1024;
 const MAX_EXTRACTED_BYTES = 50 * 1024 * 1024;
@@ -74,7 +74,8 @@ export async function readProjectArchive(file: File) {
 }
 
 /** Uses the existing project/node/asset endpoints in both mock and backend modes. */
-export async function importProjectZip(file: File, onProgress?: (message: string) => void) {
+/** Progress arrives as an English message and its values, for the caller to translate. */
+export async function importProjectZip(file: File, onProgress?: (message: string, values?: MessageValues) => void) {
     onProgress?.(msg("Extracting and checking the project…"));
     const { entries, mainPath } = await readProjectArchive(file);
     const { projectId } = await projectService.create(file.name.replace(/\.zip$/i, "").trim() || msg("Imported project"));
@@ -89,7 +90,7 @@ export async function importProjectZip(file: File, onProgress?: (message: string
         const folders = new Map<string, string>([["", project.rootNodeId]]);
         let mainNodeId = "";
         for (const [index, entry] of entries.entries()) {
-            onProgress?.(`Importing file ${index + 1}/${entries.length}…`);
+            onProgress?.(msg("Importing file {current}/{total}…"), { current: index + 1, total: entries.length });
             const parts = entry.path.split("/");
             const name = parts.pop()!;
             let parentPath = "";

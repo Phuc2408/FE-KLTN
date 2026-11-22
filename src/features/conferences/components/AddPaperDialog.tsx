@@ -106,7 +106,7 @@ export function AddPaperDialog({
             setProgress(t("Reading the ZIP file…"));
             const { importProjectZip } =
               await import("@/features/projects/services/project-import.service");
-            targetProjectId = (await importProjectZip(zipFile!, setProgress))
+            targetProjectId = (await importProjectZip(zipFile!, (message, values) => setProgress(t(message, values))))
               .projectId;
           } else {
             targetProjectId = await createProjectFromTemplate(

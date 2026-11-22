@@ -43,7 +43,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
             <p className="mt-2 text-sm text-ink-muted">{t("Use at least 8 characters and do not reuse an old password.")}</p>
             <form className="mt-7 space-y-4" onSubmit={submit}>
                 <Input label={t("New password")} name="password" type={showPassword ? "text" : "password"} minLength={8} required icon={Lock} trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />} />
-                <Input label={t("Confirm password")} name="confirmPassword" type={showConfirm ? "text" : "password"} minLength={8} required icon={Lock} trailing={<PasswordToggle fieldName="confirm password" visible={showConfirm} onToggle={() => setShowConfirm((value) => !value)} />} />
+                <Input label={t("Confirm password")} name="confirmPassword" type={showConfirm ? "text" : "password"} minLength={8} required icon={Lock} trailing={<PasswordToggle fieldName={t("confirm password")} visible={showConfirm} onToggle={() => setShowConfirm((value) => !value)} />} />
                 <StatusMessage type={status.type} text={status.text} />
                 <Button type="submit" size="lg" fullWidth loading={loading}>{t("Update password")}</Button>
             </form>

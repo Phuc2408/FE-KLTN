@@ -1,6 +1,7 @@
 import { RangeSetBuilder, StateEffect, StateField, type EditorState, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { msg } from '@/lib/i18n';
+import { et } from './editorLocale';
 
 /**
  * Highlights the sentences the academic reviewer found, in the editor itself, so the writer sees
@@ -55,7 +56,7 @@ interface MarksValue {
 
 const markOf = (key: string, active: boolean) => Decoration.mark({
     class: active ? 'cm-academic-mark cm-academic-mark-active' : 'cm-academic-mark',
-    attributes: { 'data-academic-key': key, title: msg("Academic style suggestion: click to see it") },
+    attributes: { 'data-academic-key': key, title: et("Academic style suggestion: click to see it") },
     key,
 });
 
@@ -185,7 +186,7 @@ class AddedWords extends WidgetType {
         const words = document.createElement('span');
         words.className = 'cm-ac-ins';
         words.textContent = this.text;
-        words.title = msg("Added if you accept");
+        words.title = et("Added if you accept");
         if (this.after) outer.append(' ', words);
         else outer.append(words, ' ');
         return outer;
@@ -213,7 +214,7 @@ class SentenceActions extends WidgetType {
         const box = document.createElement('span');
         box.className = 'cm-ac-actions';
         box.setAttribute('role', 'group');
-        box.setAttribute('aria-label', 'Suggestion for this sentence');
+        box.setAttribute('aria-label', et('Suggestion for this sentence'));
 
         const button = (action: InlineAction, label: string, title: string, extra = '', disabled = false) => {
             const element = document.createElement('button');
@@ -245,26 +246,26 @@ class SentenceActions extends WidgetType {
         if (detail.regenerating) {
             const busy = document.createElement('span');
             busy.className = 'cm-ac-busy';
-            busy.textContent = msg("Generating…");
+            busy.textContent = et("Generating…");
             box.append(busy);
         }
         if (detail.position) {
-            button('prev', '‹', msg("Previous suggestion"), 'cm-ac-btn-quiet');
+            button('prev', '‹', et("Previous suggestion"), 'cm-ac-btn-quiet');
             const position = document.createElement('span');
             position.className = 'cm-ac-position';
             position.textContent = detail.position;
             box.append(position);
-            button('next', '›', msg("Next suggestion"), 'cm-ac-btn-quiet');
+            button('next', '›', et("Next suggestion"), 'cm-ac-btn-quiet');
         }
         if (detail.diff) {
-            button('accept', '✓ Accept', msg("Accept: replace the sentence in the paper with the suggestion"), 'cm-ac-btn-accept');
-            button('regenerate', '↻ Another', detail.canRegenerate ? msg("Get another suggestion") : msg("This sentence has the most suggestions allowed"), '',
+            button('accept', et('✓ Accept'), et("Accept: replace the sentence in the paper with the suggestion"), 'cm-ac-btn-accept');
+            button('regenerate', et('↻ Another'), detail.canRegenerate ? et("Get another suggestion") : et("This sentence has the most suggestions allowed"), '',
                 !detail.canRegenerate);
         } else {
-            button('regenerate', 'Get a suggestion', detail.canRegenerate ? msg("Ask the model for a suggestion for this sentence") : msg("This sentence has the most suggestions allowed"),
+            button('regenerate', et('Get a suggestion'), detail.canRegenerate ? et("Ask the model for a suggestion for this sentence") : et("This sentence has the most suggestions allowed"),
                 '', !detail.canRegenerate);
         }
-        button('dismiss', '✕', msg("Skip this sentence"), 'cm-ac-btn-quiet');
+        button('dismiss', '✕', et("Skip this sentence"), 'cm-ac-btn-quiet');
         return box;
     }
 

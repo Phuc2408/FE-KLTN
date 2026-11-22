@@ -93,12 +93,14 @@ export default function AiDetectorPanel({
 
             <div className="scrollbar-slim flex-1 space-y-3 overflow-y-auto p-3">
                 {(error || fileError) && <div role="alert" className="flex gap-2 rounded border border-danger-line bg-danger-soft p-3 text-xs text-danger-ink">
-                    <TriangleAlert className="size-4 shrink-0" aria-hidden /> {fileError || error}
+                    <TriangleAlert className="size-4 shrink-0" aria-hidden /> {t(fileError || error || '')}
                 </div>}
                 {isScanning && <p role="status" className="text-xs text-ink-muted">{isPreparingDocument
                     ? t("Saving the content and building the PDF of the whole document…")
                     : t("Analysing… A long document can take up to two minutes.")}{" "}{t("Stop waiting only stops waiting for the result; a scan already accepted may keep running.")}</p>}
-                {isStale && <p role="status" className="rounded bg-warn-soft p-2 text-xs text-warn-ink">{scannedDocument ? t("The project content") : t("The file")}{" "}{t("changed after the scan was sent. The result belongs to the earlier content; scan again.")}</p>}
+                {isStale && <p role="status" className="rounded bg-warn-soft p-2 text-xs text-warn-ink">{scannedDocument
+                    ? t("The project content changed after the scan was sent. The result belongs to the earlier content; scan again.")
+                    : t("The file changed after the scan was sent. The result belongs to the earlier content; scan again.")}</p>}
                 {!result && !isScanning && !error && <p className="py-6 text-center text-sm text-ink-muted">{t("Scan the file or a selection, paste text, or upload a TXT/PDF to start.")}</p>}
                 {result && (
                     <>
@@ -117,9 +119,9 @@ export default function AiDetectorPanel({
                             </section>
                         </div>
                         <p className="break-words text-[11px] text-ink-muted">
-                            {result.n_units} {result.n_units === 1 ? 'unit' : 'units'}{" "}{t("analysed · {n_words}", { n_words: result.n_words })}{" "}{result.n_words === 1 ? 'word' : 'words'}
+                            {t("{units} {unitWord} analysed · {words} {wordWord}", { units: result.n_units, unitWord: result.n_units === 1 ? t("unit") : t("units"), words: result.n_words, wordWord: result.n_words === 1 ? t("word") : t("words") })}
                             {scannedDocument ? t(" · whole document (PDF)") : ''}
-                            {scannedSelection ? ' · selection' : ''}
+                            {scannedSelection ? t(" · selection") : ''}
                             {result.input.filename ? ` · ${result.input.filename}` : result.input.format === 'latex' ? t(" · extracted from the current LaTeX file") : ''}
                         </p>
                         {result.warnings.map((warning, index) => <p key={index} className="rounded border-l-2 border-warn-line bg-warn-soft p-2 text-xs leading-relaxed text-warn-ink">{t(warning)}</p>)}
@@ -129,7 +131,7 @@ export default function AiDetectorPanel({
                             <div aria-label={t("Analysed text with highlighted units")} className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-surface-muted p-3 text-xs leading-6 text-ink">
                                 {highlightedText(result).map((part, index) => part.unit
                                     ? <mark key={index} className="rounded bg-warn-soft text-warn-ink"
-                                        title={`HMM score: ${part.unit.post === null ? '—' : percentage(part.unit.post)}; p = ${part.unit.p}`}>{part.text}</mark>
+                                        title={t("HMM score: {score}; p = {p}", { score: part.unit.post === null ? '—' : percentage(part.unit.post), p: part.unit.p })}>{part.text}</mark>
                                     : <span key={index}>{part.text}</span>)}
                             </div>
                             <p className="mt-1 text-[11px] text-ink-subtle">{t("Highlights are on the extracted, normalised text; they do not map to line numbers in the LaTeX source.")}</p>
@@ -144,7 +146,7 @@ export default function AiDetectorPanel({
                             <ul className="mt-2 space-y-2">
                                 {result.units.filter((unit) => !onlyFlagged || unit.flagged).map((unit) => (
                                     <li key={unit.idx} className="rounded border border-line p-2">
-                                        <p className="mb-1 text-[11px] text-ink-muted">{t("Unit")}{" "}{unit.idx + 1}{" "}{t("· HMM score:")}{" "}{unit.post === null ? '—' : percentage(unit.post)} · p = {unit.p}</p>
+                                        <p className="mb-1 text-[11px] text-ink-muted">{t("Unit {number} · HMM score: {score} · p = {p}", { number: unit.idx + 1, score: unit.post === null ? '—' : percentage(unit.post), p: unit.p })}</p>
                                         <p className="text-xs leading-relaxed text-ink">{result.text.slice(unit.start, unit.end)}</p>
                                     </li>
                                 ))}

@@ -2,6 +2,7 @@ import { StreamLanguage, LanguageSupport } from '@codemirror/language';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 import type { CompletionContext, CompletionResult, Completion } from '@codemirror/autocomplete';
 import { msg } from '@/lib/i18n';
+import { et } from './editorLocale';
 
 export const latexLanguage = StreamLanguage.define(stex);
 
@@ -72,7 +73,7 @@ export function latexCompletions(context: CompletionContext): CompletionResult |
             options: Array.from(new Set(labels)).map((label) => ({
                 label,
                 type: 'variable',
-                detail: msg("label in the document"),
+                detail: et("label in the document"),
             })),
             validFor: /^[^}\s]*$/,
         };
@@ -100,7 +101,8 @@ export function latexCompletions(context: CompletionContext): CompletionResult |
     if (commandMatch && (commandMatch.from !== commandMatch.to || context.explicit)) {
         return {
             from: commandMatch.from,
-            options: COMMANDS,
+            // The details read in the interface language; the commands themselves stay LaTeX.
+            options: COMMANDS.map((command) => (command.detail ? { ...command, detail: et(command.detail) } : command)),
             validFor: /^\\[a-zA-Z]*$/,
         };
     }

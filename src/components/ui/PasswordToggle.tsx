@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useT } from "@/lib/i18n";
+import { msg, useT } from "@/lib/i18n";
 
 const ICON_CLASS =
     "col-start-1 row-start-1 size-[18px] transition-[opacity,scale] duration-200 ease-out";
@@ -16,7 +16,7 @@ const FADED_ICON = "scale-75 opacity-0";
 export const PasswordToggle = ({
     visible,
     onToggle,
-    fieldName = "password",
+    fieldName = msg("password"),
 }: {
     visible: boolean;
     onToggle: () => void;
@@ -28,7 +28,7 @@ export const PasswordToggle = ({
     <button
         type="button"
         onClick={onToggle}
-        aria-label={`${visible ? t("Hide") : t("Show")} ${fieldName}`}
+        aria-label={visible ? t("Hide {field}", { field: t(fieldName) }) : t("Show {field}", { field: t(fieldName) })}
         className="grid size-8 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
     >
         <EyeOff className={cn(ICON_CLASS, visible ? FADED_ICON : SHOWN_ICON)} aria-hidden />

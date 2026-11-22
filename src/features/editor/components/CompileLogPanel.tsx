@@ -26,7 +26,7 @@ function CompileLogPanel({
     onJumpToLine,
     onClose,
 }: CompileLogPanelProps) {
-    const { t } = useT();
+    const { t, rich } = useT();
     const [showRaw, setShowRaw] = useState(false);
     const counts = countBySeverity(entries);
 
@@ -72,7 +72,7 @@ function CompileLogPanel({
                         {rawLog}
                     </pre>
                 ) : entries.length === 0 ? (
-                    <p className="p-4 text-[13px] text-ink-muted">{t("No specific errors could be read from the log. Open the")}{" "}<strong>{t("Raw log")}</strong>{" "}{t("for details.")}</p>
+                    <p className="p-4 text-[13px] text-ink-muted">{rich("No specific errors could be read from the log. Open the <b>Raw log</b> for details.", { b: (chunk) => <strong>{chunk}</strong> })}</p>
                 ) : (
                     <ul className="divide-y divide-line">
                         {entries.map((entry) => {
@@ -96,19 +96,19 @@ function CompileLogPanel({
 
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[13px] font-medium text-ink">
-                                                {entry.message}
+                                                {t(entry.message)}
                                             </span>
                                             {entry.detail && (
                                                 <span className="mt-0.5 block truncate font-mono text-[11.5px] text-ink-subtle">
-                                                    {entry.detail}
+                                                    {t(entry.detail)}
                                                 </span>
                                             )}
                                         </span>
 
                                         <span className="shrink-0 font-mono text-[11px] text-ink-subtle">
-                                            <span className="sr-only">{label} </span>
+                                            <span className="sr-only">{t(label)} </span>
                                             {entry.file && <span className="mr-2">{entry.file}</span>}
-                                            {entry.line ? `line ${entry.line}` : '—'}
+                                            {entry.line ? t("line {line}", { line: entry.line }) : '—'}
                                         </span>
                                     </button>
                                 </li>

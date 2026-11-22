@@ -204,12 +204,12 @@ function Header({
                 {collaborationPeers.length > 0 && (
                     <div
                         className="hidden items-center -space-x-1.5 sm:flex"
-                        aria-label={`${collaborationPeers.length} ${collaborationPeers.length === 1 ? t("person has") : t("people have")} the document open`}
+                        aria-label={collaborationPeers.length === 1 ? t("1 person has the document open") : t("{count} people have the document open", { count: collaborationPeers.length })}
                     >
                         {collaborationPeers.slice(0, 4).map((peer) => (
                             <span
                                 key={peer.clientId}
-                                title={`${peer.name}${peer.isCurrentUser ? ' (you)' : ''}`}
+                                title={peer.isCurrentUser ? t("{name} (you)", { name: peer.name }) : peer.name}
                                 className="grid size-7 place-items-center rounded-full border-2 border-chrome text-[10px] font-bold text-white"
                                 style={{ backgroundColor: peer.color }}
                             >

@@ -114,10 +114,10 @@ export function useCompiler(
 
         } catch (error) {
             if (requestId !== compileRequestRef.current) return null;
-            console.error(t("Compile request failed:"), error);
+            console.error("Compile request failed:", error);
             setStatus('error');
             setRawLog(
-                `Could not send the compile request.\n${errorMessage(error)}`
+                `${t("Could not send the compile request.")}\n${t(errorMessage(error))}`
             );
         } finally {
             if (requestId === compileRequestRef.current) {

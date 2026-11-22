@@ -45,7 +45,7 @@ export function useProjectCreation(onError: (message: string | null) => void) {
         t("Reading the ZIP file…"),
         async () => {
             const { importProjectZip: importZip } = await import("../services/project-import.service");
-            return (await importZip(file, setCreationStatus)).projectId;
+            return (await importZip(file, (message, values) => setCreationStatus(t(message, values)))).projectId;
         },
         t("Could not import the project from the ZIP file. Please try again."),
     );

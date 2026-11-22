@@ -67,7 +67,7 @@ function Sidebar({
     onDeleteNode,
     onDropFiles,
 }: SidebarProps) {
-    const { t } = useT();
+    const { t, rich } = useT();
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
     const [query, setQuery] = useState('');
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -366,7 +366,7 @@ function Sidebar({
 
                 <div className="scrollbar-slim flex-1 overflow-y-auto py-1.5">
                     {outlineData.length === 0 ? (
-                        <p className="px-4 py-3 text-center text-xs leading-relaxed text-ink-subtle">{t("No sections yet. Add a")}{" "}<code className="font-mono">\section{'{}'}</code>{" "}{t("to build the outline.")}</p>
+                        <p className="px-4 py-3 text-center text-xs leading-relaxed text-ink-subtle">{rich("No sections yet. Add a <code>\\section{}</code> to build the outline.", { code: (chunk) => <code className="font-mono">{chunk}</code> })}</p>
                     ) : (
                         outlineData.map((item) => (
                             <button

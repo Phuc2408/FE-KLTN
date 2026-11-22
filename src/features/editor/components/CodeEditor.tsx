@@ -43,6 +43,7 @@ import {
     setActiveAcademicMark,
     type MarkRange,
 } from '../codemirror/academicMarks';
+import { setEditorLocale } from '../codemirror/editorLocale';
 import { useAcademicMarksStore, type AcademicMark } from '@/stores/useAcademicMarksStore';
 import { editorTheme, latexHighlighting } from '../codemirror/theme';
 import { referenceEdits, referenceRanges, type ReferenceRename } from '../utils/fileReferences';
@@ -189,7 +190,9 @@ export default function CodeEditor({
     readOnly = false,
     handleRef,
 }: CodeEditorProps) {
-    const { t } = useT();
+    const { t, locale } = useT();
+    // Completions and inline suggestions are built by CodeMirror, outside React.
+    setEditorLocale(locale);
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
