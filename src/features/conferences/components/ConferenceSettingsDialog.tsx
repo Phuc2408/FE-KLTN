@@ -124,12 +124,12 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                     autoFocus
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder={t("VD: RIVF 2026")}
+                    placeholder={t("e.g. RIVF 2026")}
                     maxLength={120}
                 />
 
                 <fieldset>
-                    <legend className={fieldLabelClass}>{t("Template LaTeX")}</legend>
+                    <legend className={fieldLabelClass}>{t("LaTeX template")}</legend>
                     <div className="mt-2 grid gap-2">
                         {templateOptions.map((option) => (
                             <label

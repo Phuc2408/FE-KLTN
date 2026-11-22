@@ -255,7 +255,7 @@ export function AddGroupMembersDialog({
                     </ul>
                     <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                     <div className="flex justify-end">
-                        <Button onClick={() => onSaved(result.group, result.message)}>{t("Xong")}</Button>
+                        <Button onClick={() => onSaved(result.group, result.message)}>{t("Done")}</Button>
                     </div>
                 </div>
             </Modal>

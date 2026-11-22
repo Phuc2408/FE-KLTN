@@ -19,7 +19,7 @@ const I18nContext = createContext<I18nContextValue>({ locale: DEFAULT_LOCALE, se
  * re-renders every client component that reads it and refreshes the server
  * ones, such as the landing page.
  */
-export function I18nProvider({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
+export function I18nProvider({ initialLocale, children }: { initialLocale: Locale; children?: ReactNode }) {
     const [locale, setLocaleState] = useState<Locale>(initialLocale);
     const router = useRouter();
 

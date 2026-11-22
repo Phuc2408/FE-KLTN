@@ -296,7 +296,7 @@ export default async function Home() {
                         className="pointer-events-none absolute inset-0 opacity-30"
                         style={{
                             backgroundImage:
-                                t("radial-gradient(circle at 80% 20%, #4f54b4 0%, transparent 45%)"),
+                                "radial-gradient(circle at 80% 20%, #4f54b4 0%, transparent 45%)",
                         }}
                         aria-hidden
                     />
