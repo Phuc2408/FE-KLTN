@@ -62,7 +62,7 @@ export default function PaperFeedbackPanel({
     isCompiling,
     active,
 }: PaperFeedbackPanelProps) {
-    const { t } = useT();
+    const { t, locale } = useT();
     const { user } = useAuthStore();
     const [conference, setConference] = useState<Conference | null>(null);
     const [paper, setPaper] = useState<Paper | null>(null);
@@ -190,7 +190,7 @@ export default function PaperFeedbackPanel({
                             {lastDecision.type === 'approved'
                                 ? t("Your lecturers approved v{versionNumber}", { versionNumber: lastDecision.versionNumber })
                                 : t("Your lecturers requested changes to v{versionNumber}", { versionNumber: lastDecision.versionNumber })}
-                            <span className="font-normal opacity-75">· {formatRelativeTime(lastDecision.at)}</span>
+                            <span className="font-normal opacity-75">· {formatRelativeTime(lastDecision.at, locale)}</span>
                         </p>
                         {lastDecision.note && (
                             <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{lastDecision.note}</p>
@@ -218,7 +218,7 @@ export default function PaperFeedbackPanel({
             <ReviewProgress conference={conference} paper={paper} />
 
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
-                <p className="text-[12.5px] font-semibold text-ink">{t("Comments")}{" "}{latest ? `on v${latest.number}` : ''}
+                <p className="text-[12.5px] font-semibold text-ink">{latest ? t("Comments on v{number}", { number: latest.number }) : t("Comments")}
                 </p>
                 {latest && (
                     <Link

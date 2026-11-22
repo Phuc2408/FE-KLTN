@@ -77,7 +77,7 @@ function PaperRow({
     downloading: boolean;
     onDownload: () => void;
 }) {
-    const { t } = useT();
+    const { t, locale } = useT();
     const router = useRouter();
     const { basePath } = useConferenceWorkspace();
     const latest = latestVersion(paper);
@@ -155,7 +155,7 @@ function PaperRow({
                         </div>
                         <p className="mt-1 text-[11.5px] text-ink-subtle @md:hidden">
                             {latest ? `v${latest.number}` : t("Nothing submitted yet")}
-                            {openComments > 0 && ` · ${openComments} open ${openComments === 1 ? 'comment' : 'comments'}`} · {formatRelativeTime(paper.updatedAt)}
+                            {openComments > 0 && ` · ${openComments === 1 ? t("1 open comment") : t("{count} open comments", { count: openComments })}`} · {formatRelativeTime(paper.updatedAt, locale)}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 @md:hidden">{actions}</div>
                     </div>
@@ -183,7 +183,7 @@ function PaperRow({
                     <span className="text-xs text-ink-subtle">0</span>
                 )}
             </td>
-            <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-ink-muted @4xl:table-cell">{formatRelativeTime(paper.updatedAt)}</td>
+            <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-ink-muted @4xl:table-cell">{formatRelativeTime(paper.updatedAt, locale)}</td>
             <td className="hidden px-3 py-3.5 @md:table-cell">
                 <div className="flex flex-nowrap items-center justify-end gap-1.5">{actions}</div>
             </td>

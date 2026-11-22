@@ -211,8 +211,10 @@ export function AddGroupMembersDialog({
         }
 
         const message = [
-            `Added ${selected.length} ${selected.length === 1 ? 'member' : 'members'} to ${saved.name}.`,
-            failed.size > 0 ? t("Could not invite them to {value}; try again from “Share project”.", { value: [...failed].join(', ') }) : '',
+            selected.length === 1
+                ? t("Added 1 member to {name}.", { name: saved.name })
+                : t("Added {count} members to {name}.", { count: selected.length, name: saved.name }),
+            failed.size > 0 ? t("Could not invite them to {projects}; try again from “Share project”.", { projects: [...failed].join(', ') }) : '',
         ].filter(Boolean).join(' ');
 
         if (links.length > 0) {

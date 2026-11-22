@@ -16,7 +16,7 @@ const POLL_INTERVAL_MS = 30_000;
  * advisor, review decision for the group). Polls, and refreshes on focus.
  */
 export function NotificationBell() {
-    const { t } = useT();
+    const { t, locale } = useT();
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -75,7 +75,7 @@ export function NotificationBell() {
                 onClick={() => setIsOpen((open) => !open)}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
-                aria-label={unread ? `Notifications, ${unread} unread` : t("Notifications")}
+                aria-label={unread ? t("Notifications, {count} unread", { count: unread }) : t("Notifications")}
                 className="relative grid size-9 cursor-pointer place-items-center rounded-full text-chrome-ink transition-colors hover:bg-canvas-accent hover:text-brand"
             >
                 <Bell className="size-[18px]" aria-hidden />
@@ -136,7 +136,7 @@ export function NotificationBell() {
                                                 {item.body}
                                             </span>
                                             <span className="mt-1 block text-[11px] text-ink-subtle">
-                                                {formatRelativeTime(item.createdAt)}
+                                                {formatRelativeTime(item.createdAt, locale)}
                                             </span>
                                         </span>
                                     </Link>

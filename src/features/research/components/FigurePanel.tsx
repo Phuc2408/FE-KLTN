@@ -125,7 +125,7 @@ export default function FigurePanel({
                                             : 'border-line bg-surface text-ink-muted hover:bg-surface-muted'
                                     )}
                                 >
-                                    {option.label}
+                                    {t(option.label)}
                                 </button>
                             ))}
                         </div>
@@ -140,8 +140,8 @@ export default function FigurePanel({
                                         key={option.value}
                                         type="button"
                                         onClick={() => setPalette(option.value)}
-                                        title={option.label}
-                                        aria-label={t("Choose the {label} colour", { label: option.label })}
+                                        title={t(option.label)}
+                                        aria-label={t("Choose the {label} colour", { label: t(option.label) })}
                                         aria-pressed={palette === option.value}
                                         className={cn(
                                             'grid size-7 cursor-pointer place-items-center rounded-full border-2 transition-transform hover:scale-105',

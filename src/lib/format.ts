@@ -1,13 +1,17 @@
-import { msg } from "@/lib/i18n";
+import { DATE_LOCALES, type Locale } from "@/lib/i18n/config";
+import { translate, type MessageValues } from "@/lib/i18n/translate";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /**
- * English relative-time label. Returns an em dash when the timestamp is
- * missing or unparseable so tables never render "Invalid Date".
+ * Relative-time label in the interface language (English by default). Returns
+ * an em dash when the timestamp is missing or unparseable so tables never
+ * render "Invalid Date".
  */
-export const formatRelativeTime = (value?: string | number | Date | null) => {
+export const formatRelativeTime = (value?: string | number | Date | null, locale: Locale = "en") => {
+    const t = (text: string, values?: MessageValues) => translate(locale, text, values);
     if (!value) {
         return "—";
     }
@@ -20,25 +24,25 @@ export const formatRelativeTime = (value?: string | number | Date | null) => {
     const elapsed = Date.now() - timestamp;
 
     if (elapsed < MINUTE) {
-        return msg("Just now");
+        return t("Just now");
     }
 
     if (elapsed < HOUR) {
         const minutes = Math.floor(elapsed / MINUTE);
-        return minutes === 1 ? msg("1 minute ago") : `${minutes} minutes ago`;
+        return minutes === 1 ? t("1 minute ago") : t("{count} minutes ago", { count: minutes });
     }
 
     if (elapsed < DAY) {
         const hours = Math.floor(elapsed / HOUR);
-        return hours === 1 ? msg("1 hour ago") : `${hours} hours ago`;
+        return hours === 1 ? t("1 hour ago") : t("{count} hours ago", { count: hours });
     }
 
     if (elapsed < 30 * DAY) {
         const days = Math.floor(elapsed / DAY);
-        return days === 1 ? msg("1 day ago") : `${days} days ago`;
+        return days === 1 ? t("1 day ago") : t("{count} days ago", { count: days });
     }
 
-    return new Date(timestamp).toLocaleDateString("en-GB", {
+    return new Date(timestamp).toLocaleDateString(DATE_LOCALES[locale], {
         day: "numeric",
         month: "short",
         year: "numeric",

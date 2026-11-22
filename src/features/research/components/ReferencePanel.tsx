@@ -111,7 +111,7 @@ export default function ReferencePanel({
                                                                 {reference.citationKey}
                                                             </code>
                                                             <span className={cn('rounded-full px-2 py-0.5 text-[9.5px] font-semibold', meta.className)}>
-                                                                {meta.label}
+                                                                {t(meta.label)}
                                                             </span>
                                                             <span className="ml-auto text-[10px] tabular-nums text-ink-subtle">{t("{confidence}% confidence", { confidence: reference.confidence })}</span>
                                                         </div>

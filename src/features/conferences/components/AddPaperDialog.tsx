@@ -154,7 +154,7 @@ export function AddPaperDialog({
       : []),
     {
       value: "zip",
-      label: "Import a ZIP",
+      label: t("Import a ZIP"),
       description: t("Brings a LaTeX project from your computer into the group and opens the editor."),
     },
     {
@@ -243,7 +243,7 @@ export function AddPaperDialog({
               value={projectId}
               onChange={setProjectId}
               options={(projects ?? []).map((project) => ({ value: project.id, label: project.title }))}
-              placeholder={projects ? "Choose a project" : t("Loading…")}
+              placeholder={projects ? t("Choose a project") : t("Loading…")}
               disabled={submitting || !projects || projects.length === 0}
               label={t("Project from your dashboard")}
               size="xl"

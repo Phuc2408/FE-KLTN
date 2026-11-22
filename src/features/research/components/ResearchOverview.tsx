@@ -88,7 +88,7 @@ export default function ResearchOverview({
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">{t("Research Assistant")}</p>
-                        <h2 className="mt-1 truncate text-base font-semibold text-ink">{t("Analyse")}{" "}{filename || t("the current paper")}</h2>
+                        <h2 className="mt-1 truncate text-base font-semibold text-ink">{filename ? t("Analyse {file}", { file: filename }) : t("Analyse the current paper")}</h2>
                         <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">{t("Analyse the current file, or open a module to check one thing at a time.")}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand-soft-ink">{t("{completed}/{modulesCount} xong", { completed, modulesCount: modules.length })}</span>

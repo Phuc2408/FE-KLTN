@@ -148,9 +148,9 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                 options={[...paper.versions].reverse().map((version) => ({
                                     value: version.id,
                                     label: `v${version.number}`
-                                        + (version.id === latest?.id ? ' (latest)' : '')
-                                        + (version.id === paper.approvedVersionId ? ' ✓ approved' : '')
-                                        + (version.pageCount ? ` · ${version.pageCount} ${version.pageCount === 1 ? 'page' : 'pages'}` : '')
+                                        + (version.id === latest?.id ? ` ${t("(latest)")}` : '')
+                                        + (version.id === paper.approvedVersionId ? ` ${t("✓ approved")}` : '')
+                                        + (version.pageCount ? ` · ${version.pageCount === 1 ? t("1 page") : t("{count} pages", { count: version.pageCount })}` : '')
                                         + ` — ${formatDateTime(version.submittedAt)}`,
                                 }))}
                             />

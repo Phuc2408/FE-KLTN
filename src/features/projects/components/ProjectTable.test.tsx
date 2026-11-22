@@ -113,6 +113,25 @@ describe("ProjectTable", () => {
         expect(container.textContent).not.toContain("Last modified");
     });
 
+    it("gathers a row's actions in one menu, named for what they do rather than for the project", async () => {
+        await renderTable("all");
+        const trigger = row()!.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+
+        expect(row()!.querySelectorAll("td:last-child button")).toHaveLength(1);
+        expect(trigger.title).toBe("Options");
+        await act(async () => trigger.click());
+        const items = [...document.querySelectorAll("[role=menuitem]")].map((item) => item.textContent);
+        expect(items).toEqual(["Open in the editor", "Duplicate", "Rename", "Archive", "Move to the trash"]);
+        expect(items.some((item) => item?.includes("Luận văn"))).toBe(false);
+    });
+
+    it("offers restoring and deleting for good in the trash", async () => {
+        await renderTable("trashed");
+        await act(async () => row()!.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click());
+
+        expect([...document.querySelectorAll("[role=menuitem]")].map((item) => item.textContent)).toEqual(["Restore", "Delete permanently"]);
+    });
+
     it("keeps the column names over the loading rows", async () => {
         await renderTable("all", undefined, [], true);
 

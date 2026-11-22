@@ -4,7 +4,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useT } from "@/lib/i18n";
 
 export interface SelectOption<T extends string> {
     value: T;
@@ -71,7 +70,6 @@ export function Select<T extends string>({
     placeholder,
     name,
 }: SelectProps<T>) {
-    const { t } = useT();
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const id = useId();
@@ -157,7 +155,7 @@ export function Select<T extends string>({
     };
 
     const onButtonKeyDown = (event: React.KeyboardEvent) => {
-        if (["ArrowDown", "ArrowUp", t("Enter"), " "].includes(event.key)) {
+        if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
             event.preventDefault();
             show();
         }

@@ -34,7 +34,7 @@ export function CommentList({
     currentUserId,
     emptyText,
 }: CommentListProps) {
-    const { t } = useT();
+    const { t, locale } = useT();
     const [replyTo, setReplyTo] = useState<string | null>(null);
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const [sending, setSending] = useState<string | null>(null);
@@ -121,7 +121,7 @@ export function CommentList({
                                         </span>
                                         <span className="block text-[11px] text-ink-subtle">
                                             {root.authorRole === 'advisor' ? 'Lecturer · ' : ''}{t("Page {page} ·", { page: root.page })}{' '}
-                                            {formatRelativeTime(root.createdAt)}
+                                            {formatRelativeTime(root.createdAt, locale)}
                                         </span>
                                     </button>
                                     <button
@@ -210,7 +210,7 @@ export function CommentList({
                                             <p className="text-xs font-semibold text-ink">
                                                 {reply.author.name}
                                                 <span className="ml-2 font-normal text-ink-subtle">
-                                                    {formatRelativeTime(reply.createdAt)}
+                                                    {formatRelativeTime(reply.createdAt, locale)}
                                                 </span>
                                             </p>
                                             {reply.author.id === currentUserId && (

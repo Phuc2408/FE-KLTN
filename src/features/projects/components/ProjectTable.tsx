@@ -15,6 +15,7 @@ import {
     Trash2,
     UserRoundPlus,
 } from "lucide-react";
+import { ActionsMenu } from "@/components/ui/ActionsMenu";
 import { EmptyTableHeader } from "@/components/ui/EmptyTableHeader";
 import { formatRelativeTime } from "@/lib/format";
 import type { PaperLink } from "@/features/conferences/types/conference.type";
@@ -61,7 +62,7 @@ export const ProjectTable = ({
     paperLinks,
     footer,
 }: ProjectTableProps) => {
-    const { t } = useT();
+    const { t, locale } = useT();
     const router = useRouter();
     const [renamingId, setRenamingId] = useState<string | null>(null);
 
@@ -88,11 +89,9 @@ export const ProjectTable = ({
                         <th scope="col" className="hidden px-6 py-3.5 @2xl:table-cell">
                             <span className="block w-28">{t("Last modified")}</span>
                         </th>
-                        {/* Sized for the most buttons any view shows (six 32px buttons, 4px gaps).
-                            Sized to its content, it would be wider on "All" than on the other tabs
-                            and shift every column when switching. */}
+                        {/* As wide as the row menu button, so the column keeps its width on every tab. */}
                         <th scope="col" className="px-6 py-3.5 text-right">
-                            <span className="block w-53">
+                            <span className="block w-8">
                                 <span className="sr-only">{t("Actions")}</span>
                             </span>
                         </th>
@@ -123,7 +122,7 @@ export const ProjectTable = ({
                               const canManageProject = canManage && isOwner;
                               const canOpen = view !== 'trashed';
                               const owner = project.ownerName || (project.access === 'shared' ? t("Someone else") : t("You"));
-                              const modified = formatRelativeTime(project.lastModified);
+                              const modified = formatRelativeTime(project.lastModified, locale);
                               const paper = paperLinks?.get(project.id);
 
                               return (
@@ -187,90 +186,29 @@ export const ProjectTable = ({
                                   </td>
 
                                   <td className="px-6 py-4">
-                                      <div className="flex items-center justify-end gap-1">
-                                          {canOpen && (
-                                          <button
-                                              type="button"
-                                              onClick={(event) => {
-                                                  event.stopPropagation();
-                                                  openProject(project.id);
-                                              }}
-                                              aria-label={t("Open {title}", { title: project.title })}
-                                              title={t("Open in the editor")}
-                                              className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
-                                          >
-                                              <ArrowUpRight className="size-[18px]" aria-hidden />
-                                          </button>
-                                          )}
-
-                                          {isOwner && view === 'all' && onShare && (
-                                              <ActionButton
-                                                  label={t("Share {title}", { title: project.title })}
-                                                  icon={UserRoundPlus}
-                                                  onClick={() => onShare(project)}
-                                              />
-                                          )}
-
-                                          {canManage && view === 'all' && (
-                                              <ActionButton
-                                                  label={t("Duplicate {title}", { title: project.title })}
-                                                  icon={Copy}
-                                                  onClick={() => onClone(project.id)}
-                                              />
-                                          )}
-
-                                          {canManageProject && view === 'all' && (
-                                              <>
-                                                  <ActionButton
-                                                      label={t("Rename {title}", { title: project.title })}
-                                                      icon={Pencil}
-                                                      onClick={() => setRenamingId(project.id)}
-                                                  />
-                                                  <ActionButton
-                                                      label={t("Archive {title}", { title: project.title })}
-                                                      icon={Archive}
-                                                      onClick={() => onArchive(project.id)}
-                                                  />
-                                                  <ActionButton
-                                                      label={t("Move {title} to the trash", { title: project.title })}
-                                                      icon={Trash2}
-                                                      tone="danger"
-                                                      onClick={() => onTrash(project.id)}
-                                                  />
-                                              </>
-                                          )}
-
-                                          {canManageProject && view === 'archived' && (
-                                              <>
-                                                  <ActionButton
-                                                      label={t("Restore {title}", { title: project.title })}
-                                                      icon={RotateCcw}
-                                                      onClick={() => onRestore(project.id)}
-                                                  />
-                                                  <ActionButton
-                                                      label={t("Move {title} to the trash", { title: project.title })}
-                                                      icon={Trash2}
-                                                      tone="danger"
-                                                      onClick={() => onTrash(project.id)}
-                                                  />
-                                              </>
-                                          )}
-
-                                          {canManageProject && view === 'trashed' && (
-                                              <>
-                                                  <ActionButton
-                                                      label={t("Restore {title}", { title: project.title })}
-                                                      icon={RotateCcw}
-                                                      onClick={() => onRestore(project.id)}
-                                                  />
-                                                  <ActionButton
-                                                      label={t("Delete {title} permanently", { title: project.title })}
-                                                      icon={Trash2}
-                                                      tone="danger"
-                                                      onClick={() => onDelete(project.id)}
-                                                  />
-                                              </>
-                                          )}
+                                      <div className="flex items-center justify-end">
+                                          {/* One menu per row, its items named for what they do, not for the project. */}
+                                          <ActionsMenu
+                                              label={t("Options for {title}", { title: project.title })}
+                                              actions={[
+                                                  ...(canOpen ? [{ label: t("Open in the editor"), icon: ArrowUpRight, onSelect: () => openProject(project.id) }] : []),
+                                                  ...(view === 'all' && isOwner && onShare ? [{ label: t("Share"), icon: UserRoundPlus, onSelect: () => onShare(project) }] : []),
+                                                  ...(view === 'all' && canManage ? [{ label: t("Duplicate"), icon: Copy, onSelect: () => onClone(project.id) }] : []),
+                                                  ...(view === 'all' && canManageProject ? [
+                                                      { label: t("Rename"), icon: Pencil, onSelect: () => setRenamingId(project.id) },
+                                                      { label: t("Archive"), icon: Archive, onSelect: () => onArchive(project.id) },
+                                                      { label: t("Move to the trash"), icon: Trash2, tone: 'danger' as const, onSelect: () => onTrash(project.id) },
+                                                  ] : []),
+                                                  ...(view === 'archived' && canManageProject ? [
+                                                      { label: t("Restore"), icon: RotateCcw, onSelect: () => onRestore(project.id) },
+                                                      { label: t("Move to the trash"), icon: Trash2, tone: 'danger' as const, onSelect: () => onTrash(project.id) },
+                                                  ] : []),
+                                                  ...(view === 'trashed' && canManageProject ? [
+                                                      { label: t("Restore"), icon: RotateCcw, onSelect: () => onRestore(project.id) },
+                                                      { label: t("Delete permanently"), icon: Trash2, tone: 'danger' as const, onSelect: () => onDelete(project.id) },
+                                                  ] : []),
+                                              ]}
+                                          />
                                       </div>
                                   </td>
                               </tr>
@@ -309,36 +247,6 @@ export const ProjectTable = ({
         </div>
     );
 };
-
-function ActionButton({
-    icon: Icon,
-    label,
-    onClick,
-    tone = "default",
-}: {
-    icon: typeof Pencil;
-    label: string;
-    onClick: () => void;
-    tone?: "default" | "danger";
-}) {
-    return (
-        <button
-            type="button"
-            aria-label={label}
-            title={label}
-            onClick={(event) => {
-                event.stopPropagation();
-                onClick();
-            }}
-            className={tone === "danger"
-                ? "grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"
-                : "grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
-            }
-        >
-            <Icon className="size-[17px]" aria-hidden />
-        </button>
-    );
-}
 
 function RenameField({
     initialValue,

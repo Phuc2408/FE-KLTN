@@ -15,7 +15,7 @@ import {
     RunButton,
     SeverityBadge,
 } from './ResearchPanelUi';
-import { msg, useT } from '@/lib/i18n';
+import { msg, useT, type MessageValues } from '@/lib/i18n';
 
 const decisionMeta = {
     ready: { label: msg("Ready"), className: 'bg-brand-soft text-brand-soft-ink' },
@@ -30,13 +30,13 @@ const reviewerTabs: Array<{ role: ReviewerRole; label: string }> = [
 ];
 
 /** The Academic tab's status line: the live reviewer has no score, only what it found. */
-function academicStatus(academic: AcademicReview): string {
+function academicStatus(academic: AcademicReview, t: (text: string, values?: MessageValues) => string): string {
     const { state } = academic;
-    if (state.status === 'running') return msg("Reading…");
-    if (state.status === 'error') return msg("Error");
-    if (state.status === 'idle') return msg("Not run");
+    if (state.status === 'running') return t("Reading…");
+    if (state.status === 'error') return t("Error");
+    if (state.status === 'idle') return t("Not run");
     const open = state.items.filter((item) => item.state === 'open').length;
-    return open ? `${open} to review` : msg("Done");
+    return open ? t("{count} to review", { count: open }) : t("Done");
 }
 
 export default function ReviewPanel({
@@ -96,9 +96,9 @@ export default function ReviewPanel({
                                 >
                                     <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-70">{t("Reviewer")}{" "}{index + 1}
                                     </span>
-                                    <span className="mt-0.5 block truncate text-[11.5px] font-semibold">{tab.label}</span>
+                                    <span className="mt-0.5 block truncate text-[11.5px] font-semibold">{t(tab.label)}</span>
                                     <span className={cn('mt-1 block truncate', live ? 'text-[11px] font-medium' : 'text-base font-semibold tabular-nums')}>
-                                        {live ? academicStatus(academic) : mock ? `${mock.score}/100` : '—'}
+                                        {live ? academicStatus(academic, t) : mock ? `${mock.score}/100` : '—'}
                                     </span>
                                 </button>
                             );
@@ -146,7 +146,7 @@ export default function ReviewPanel({
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <h3 className="text-sm font-semibold text-ink">{t("Panel summary")}</h3>
                                                 <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', decisionMeta[result.decision].className)}>
-                                                    {decisionMeta[result.decision].label}
+                                                    {t(decisionMeta[result.decision].label)}
                                                 </span>
                                             </div>
                                             <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-muted">

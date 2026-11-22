@@ -193,7 +193,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                             {option.warnings.map((warning) => (
                                 <li key={warning} className="flex items-start gap-1.5 text-[10.5px] text-warn-ink">
                                     <TriangleAlert className="mt-px size-3 shrink-0" aria-hidden />
-                                    {warningLabel(warning)}
+                                    {t(warningLabel(warning))}
                                 </li>
                             ))}
                         </ul>
@@ -229,7 +229,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     ) : (
                         <WandSparkles className="size-3.5" aria-hidden />
                     )}
-                    {item.regenerating ? t("Generating…") : option ? t("Another suggestion") : 'Get a suggestion'}
+                    {item.regenerating ? t("Generating…") : option ? t("Another suggestion") : t("Get a suggestion")}
                 </button>
                 <button
                     type="button"
@@ -266,7 +266,7 @@ function InlineRow({ item, review, active }: { item: AcademicItem; review: Acade
                         <PriorityBadge item={item} />
                         {!option && <span className="text-[10px] text-ink-subtle">{t("no suggestion yet")}</span>}
                         {item.options.length > 1 && (
-                            <span className="text-[10px] tabular-nums text-ink-subtle">{t("suggestion")}{" "}{item.current + 1}/{item.options.length}</span>
+                            <span className="text-[10px] tabular-nums text-ink-subtle">{t("suggestion {current}/{total}", { current: item.current + 1, total: item.options.length })}</span>
                         )}
                         {option && option.warnings.length > 0 && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-warn-ink">
@@ -285,7 +285,7 @@ function InlineRow({ item, review, active }: { item: AcademicItem; review: Acade
 }
 
 export default function AcademicReviewer({ review }: { review: AcademicReview }) {
-    const { t } = useT();
+    const { t, rich } = useT();
     const [chosen, setChosen] = useState<{ filter: Filter; at: number }>({ filter: 'open', at: 0 });
     const { state } = review;
     const activeKey = useAcademicMarksStore((store) => store.activeKey);
@@ -363,7 +363,7 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                                 type="button"
                                 role="radio"
                                 aria-checked={mode === id}
-                                title={hint}
+                                title={t(hint)}
                                 onClick={() => setMode(id)}
                                 className={cn(
                                     'inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors',
@@ -371,15 +371,18 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                                 )}
                             >
                                 <Icon className="size-3.5" aria-hidden />
-                                {label}
+                                {t(label)}
                             </button>
                         ))}
                     </div>
                 </div>
                 {inline && (
-                    <p className="mt-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-muted">{t("Suggestions appear right in the paper:")}{' '}
-                        <del className="rounded bg-danger-soft px-0.5 text-danger-ink">{t("red, struck-through words")}</del>{" "}{t("are removed,")}{' '}
-                        <ins className="rounded bg-accent-soft px-0.5 text-accent-soft-ink no-underline">{t("green words")}</ins>{" "}{t("are added. Each sentence ends with")}{" "}<b className="font-semibold text-ink">{t("✓ Accept")}</b>, <b className="font-semibold text-ink">{t("↻ Another")}</b>{' '}{t("and")}{" "}<b className="font-semibold text-ink">✕</b>{" "}{t("(skip).")}</p>
+                    <p className="mt-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-muted">
+                        {rich("Suggestions appear right in the paper: <del>red, struck-through words</del> are removed, <ins>green words</ins> are added. Each sentence ends with <b>✓ Accept</b>, <b>↻ Another</b> and <b>✕</b> (skip).", {
+                            del: (chunk) => <del className="rounded bg-danger-soft px-0.5 text-danger-ink">{chunk}</del>,
+                            ins: (chunk) => <ins className="rounded bg-accent-soft px-0.5 text-accent-soft-ink no-underline">{chunk}</ins>,
+                            b: (chunk) => <b className="font-semibold text-ink">{chunk}</b>,
+                        })}</p>
                 )}
                 {!inline && state.items.length > 0 && (
                     <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-lg bg-warn-soft px-2.5 py-1.5 text-[10.5px] text-warn-ink">

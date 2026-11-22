@@ -264,7 +264,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         try {
             await conferenceService.deleteGroup(conference.id, group.id);
             await load();
-            report(`Deleted ${group.name}.`);
+            report(t("Deleted {name}.", { name: group.name }));
         } catch (deleteError) {
             fail(deleteError, t("Could not delete the group."));
         }
@@ -290,7 +290,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         try {
             await conferenceService.removeGroupMember(conference.id, group.id, email);
             await load();
-            report(leaving ? t("You left {name}.", { name: group.name }) : `Removed ${email} from ${group.name}.`);
+            report(leaving ? t("You left {name}.", { name: group.name }) : t("Removed {email} from {name}.", { email, name: group.name }));
         } catch (removeError) {
             fail(removeError, t("Could not update the group."));
         }

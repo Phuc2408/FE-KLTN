@@ -130,7 +130,7 @@ export default function GuidelinePanel({
                             />
                             <MetricCard
                                 label={t("Decision")}
-                                value={decisionLabel[result.decision]}
+                                value={t(decisionLabel[result.decision])}
                                 tone={result.decision === 'eligible' ? 'good' : result.decision === 'needs-review' ? 'warning' : 'danger'}
                             />
                         </div>
@@ -168,7 +168,7 @@ export default function GuidelinePanel({
                                                             <p className="mt-0.5 text-[12px] font-medium text-ink">{rule.requirement}</p>
                                                         </div>
                                                         <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', complianceMeta[rule.status].className)}>
-                                                            {complianceMeta[rule.status].label}
+                                                            {t(complianceMeta[rule.status].label)}
                                                         </span>
                                                     </div>
                                                     <p className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">{rule.evidence}</p>

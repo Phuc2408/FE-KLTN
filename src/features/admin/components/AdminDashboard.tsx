@@ -71,7 +71,7 @@ const auditLabel: Record<AdminAuditLog["action"], string> = {
 };
 
 export function AdminDashboard() {
-    const { t } = useT();
+    const { t, locale } = useT();
     const [view, setView] = useState<View>("accounts");
     const [users, setUsers] = useState<AdminUser[]>([]);
     const [stats, setStats] = useState<AdminStats | null>(null);
@@ -155,7 +155,7 @@ export function AdminDashboard() {
         try {
             await adminService.setAccountStatus(user.id, "active");
             await refreshAfterMutation();
-            setNotice(`Unbanned ${user.email}.`);
+            setNotice(t("Unbanned {email}.", { email: user.email }));
         } catch (actionError) {
             setError(messageFromError(actionError));
         } finally {
@@ -218,7 +218,7 @@ export function AdminDashboard() {
             const email = banTarget.email;
             setBanTarget(null);
             await refreshAfterMutation();
-            setNotice(`Banned ${email}.`);
+            setNotice(t("Banned {email}.", { email }));
         } catch (actionError) {
             setError(messageFromError(actionError));
             throw actionError;
@@ -331,7 +331,7 @@ export function AdminDashboard() {
                                                     <StatusBadge user={user} />
                                                     {user.banReason && <p className="mx-auto mt-1 max-w-40 truncate text-[11px] text-ink-subtle" title={user.banReason}>{user.banReason}</p>}
                                                 </td>
-                                                <td className="whitespace-nowrap px-5 py-4 text-center text-sm text-ink-muted">{formatRelativeTime(user.lastLoginAt)}</td>
+                                                <td className="whitespace-nowrap px-5 py-4 text-center text-sm text-ink-muted">{formatRelativeTime(user.lastLoginAt, locale)}</td>
                                                 <td className="px-5 py-4">
                                                     <div className="flex items-center justify-end gap-1">{actionsFor(user)}</div>
                                                 </td>
@@ -366,7 +366,7 @@ export function AdminDashboard() {
 
                                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                                             <StatusBadge user={user} />
-                                            <span className="text-xs text-ink-subtle">{formatRelativeTime(user.lastLoginAt)}</span>
+                                            <span className="text-xs text-ink-subtle">{formatRelativeTime(user.lastLoginAt, locale)}</span>
                                         </div>
                                         {user.banReason && (
                                             <p className="mt-2 rounded bg-danger-soft px-2.5 py-2 text-xs text-danger-ink">{user.banReason}</p>
@@ -441,8 +441,8 @@ function UserSkeleton() {
 }
 
 function AuditLog({ logs, loading }: { logs: AdminAuditLog[]; loading: boolean }) {
-    const { t } = useT();
-    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">{t("Administration log")}</h2><p className="mt-1 text-[13px] text-ink-muted">{t("Sensitive actions are recorded so they can be traced.")}</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {t(auditLabel[log.action])} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">{t("No administration actions yet.")}</div>}</section>;
+    const { t, locale } = useT();
+    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">{t("Administration log")}</h2><p className="mt-1 text-[13px] text-ink-muted">{t("Sensitive actions are recorded so they can be traced.")}</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {t(auditLabel[log.action])} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt, locale)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">{t("No administration actions yet.")}</div>}</section>;
 }
 
 function BanDialog({ user, busy, onClose, onSubmit }: { user: AdminUser; busy: boolean; onClose: () => void; onSubmit: (reason: string, bannedUntil?: string) => Promise<void> }) {

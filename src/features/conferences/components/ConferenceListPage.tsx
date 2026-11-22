@@ -363,7 +363,7 @@ function ConferenceCardMenu({
         if (!open) return;
         if (event.key === 'Escape' || event.key === 'Tab') {
             close();
-        } else if (['ArrowDown', 'ArrowUp', t("Home"), t("End")].includes(event.key)) {
+        } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
             event.preventDefault();
             const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]') ?? []);
             const current = items.indexOf(document.activeElement as HTMLButtonElement);

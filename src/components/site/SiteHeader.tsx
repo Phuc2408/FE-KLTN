@@ -179,11 +179,12 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
     }, [pathname]);
 
     const activeSection = pinned ? pinned.id : section;
+    // Compared in English (the labels' keys); NavLink translates what it shows.
     const activeLabel =
         pathname === "/"
-            ? SECTION_LABELS.find(([id]) => id === activeSection)?.[1] ?? t("Overview")
+            ? SECTION_LABELS.find(([id]) => id === activeSection)?.[1] ?? "Overview"
             : pathname.startsWith("/dashboard") || pathname.startsWith("/editor")
-                ? t("My projects")
+                ? msg("My projects")
                 : current ?? null;
 
     const followLink = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -334,6 +335,7 @@ function NavLink({
     stacked?: boolean;
     onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+    const { t } = useT();
     // The current section is bold primary over a 2px underline; the rest stay
     // slate until hover. In the row, every entry keeps the underline's box and
     // reserves its bold width with a hidden copy of the label, so moving the
@@ -344,7 +346,7 @@ function NavLink({
             prefetch={prefetch}
             aria-current={active ? "page" : undefined}
             onClick={onClick}
-            data-label={label}
+            data-label={t(label)}
             className={cn(
                 "whitespace-nowrap transition-colors duration-200 hover:text-brand",
                 active ? "font-bold text-brand" : "text-chrome-ink",
@@ -354,7 +356,7 @@ function NavLink({
                 !stacked && (active ? "border-b-brand" : "border-b-transparent")
             )}
         >
-            {label}
+            {t(label)}
         </Link>
     );
 }

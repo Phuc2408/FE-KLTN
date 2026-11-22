@@ -17,7 +17,7 @@ import {
     RunButton,
     SeverityBadge,
 } from './ResearchPanelUi';
-import { msg, useT } from '@/lib/i18n';
+import { msg, useT, type MessageValues } from '@/lib/i18n';
 
 interface AggregatedIssue {
     id: string;
@@ -39,13 +39,14 @@ const buildReport = (
     ai: AiDetectionResult | null,
     plagiarism: PlagiarismResult | null,
     guideline: GuidelineResult | null,
-    references: ReferenceResult | null
+    references: ReferenceResult | null,
+    t: (text: string, values?: MessageValues) => string,
 ): ReportData => {
     const scores: Array<{ module: string; score: number }> = [];
     const issues: AggregatedIssue[] = [];
 
     if (review) {
-        scores.push({ module: msg("Paper Review"), score: review.overallScore });
+        scores.push({ module: t("Paper Review"), score: review.overallScore });
         review.reviewers.forEach((reviewer) => {
             reviewer.findings.forEach((finding) => {
                 if (finding.severity !== 'info') {
@@ -69,8 +70,8 @@ const buildReport = (
             .forEach((unit) => {
                 issues.push({
                     id: `ai-${unit.idx}`,
-                    module: msg("AI Detection"),
-                    title: `Unit ${unit.idx + 1} highlighted by the HMM`,
+                    module: t("AI Detection"),
+                    title: t("Unit {number} highlighted by the HMM", { number: unit.idx + 1 }),
                     detail: ai.text.slice(unit.start, unit.end),
                     severity: 'warning',
                 });
@@ -78,12 +79,12 @@ const buildReport = (
     }
 
     if (plagiarism) {
-        scores.push({ module: msg("Plagiarism"), score: plagiarism.originalityScore });
+        scores.push({ module: t("Plagiarism"), score: plagiarism.originalityScore });
         plagiarism.matches.forEach((match) => {
             issues.push({
                 id: `plagiarism-${match.id}`,
-                module: msg("Plagiarism"),
-                title: `${match.similarity}% similar to a simulated source`,
+                module: t("Plagiarism"),
+                title: t("{similarity}% similar to a simulated source", { similarity: match.similarity }),
                 detail: match.sourceTitle,
                 severity: match.similarity >= 85 ? 'critical' : 'warning',
                 line: match.line,
@@ -92,13 +93,13 @@ const buildReport = (
     }
 
     if (guideline) {
-        scores.push({ module: msg("Guideline"), score: guideline.complianceScore });
+        scores.push({ module: t("Guideline"), score: guideline.complianceScore });
         guideline.rules
             .filter((rule) => rule.status !== 'pass')
             .forEach((rule) => {
                 issues.push({
                     id: `guideline-${rule.id}`,
-                    module: msg("Guideline Compliance"),
+                    module: t("Guideline Compliance"),
                     title: rule.requirement,
                     detail: rule.evidence,
                     severity: rule.status === 'fail' ? 'critical' : 'warning',
@@ -113,15 +114,15 @@ const buildReport = (
                 : Math.round(
                       ((references.verified + references.mismatch * 0.45) / references.total) * 100
                   );
-        scores.push({ module: msg("References"), score: referenceScore });
+        scores.push({ module: t("References"), score: referenceScore });
         references.references
             .filter((reference) => reference.status !== 'verified')
             .forEach((reference) => {
                 issues.push({
                     id: `reference-${reference.id}`,
-                    module: msg("Reference Verification"),
+                    module: t("Reference Verification"),
                     title: reference.citationKey,
-                    detail: reference.issues.join(' ') || msg("The reference could not be verified."),
+                    detail: reference.issues.join(' ') || t("The reference could not be verified."),
                     severity: reference.status === 'not-found' ? 'critical' : 'warning',
                     line: reference.line,
                 });
@@ -188,30 +189,31 @@ export default function ReportPanel({
         aiResult,
         plagiarism.result,
         guideline.result,
-        references.result
+        references.result,
+        t,
     );
     const hasData = data.summary.completedModules > 0;
 
     const exportMarkdown = () => {
         const lines = [
-            '# Research Paper Review Report',
+            `# ${t("Research Paper Review Report")}`,
             '',
-            `- Readiness: **${readinessLabel[data.summary.readiness]}**`,
-            `- Score: **${data.summary.readinessScore}/100**`,
+            t("- Readiness: **{readiness}**", { readiness: t(readinessLabel[data.summary.readiness]) }),
+            t("- Score: **{score}/100**", { score: data.summary.readinessScore }),
             t("- Modules completed: **{completedModules}/{totalModules}**", { completedModules: data.summary.completedModules, totalModules: data.summary.totalModules }),
             t("- Critical issues: **{criticalCount}**", { criticalCount: data.summary.criticalCount }),
-            `- Warnings: **${data.summary.warningCount}**`,
+            t("- Warnings: **{count}**", { count: data.summary.warningCount }),
             '',
-            '## Module scores',
+            `## ${t("Module scores")}`,
             '',
             ...data.scores.map((score) => `- ${score.module}: ${score.score}/100`),
             '',
-            '## Findings',
+            `## ${t("Findings")}`,
             '',
             ...(data.issues.length
                 ? data.issues.map(
                       (issue) =>
-                          `- **[${issue.severity.toUpperCase()}] ${issue.module}: ${issue.title}**${issue.line ? ` (line ${issue.line})` : ''}\n  ${issue.detail}`
+                          `- **[${issue.severity.toUpperCase()}] ${issue.module}: ${issue.title}**${issue.line ? ` (${t("line {line}", { line: issue.line })})` : ''}\n  ${issue.detail}`
                   )
                 : [t("- No notable findings in the modules that ran.")]),
             '',
@@ -274,7 +276,7 @@ export default function ReportPanel({
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Readiness")}</p>
                                     <h3 className="mt-1 text-base font-semibold text-ink">
-                                        {readinessLabel[data.summary.readiness]}
+                                        {t(readinessLabel[data.summary.readiness])}
                                     </h3>
                                     <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">{t("Summarised {completedModules}/{totalModules} modules. Deal with critical findings before submitting.", { completedModules: data.summary.completedModules, totalModules: data.summary.totalModules })}</p>
                                 </div>

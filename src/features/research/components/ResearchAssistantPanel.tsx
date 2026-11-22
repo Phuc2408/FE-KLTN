@@ -207,7 +207,7 @@ export default function ResearchAssistantPanel({
                             type="button"
                             onClick={() => setActiveModule(item.id)}
                             aria-current={activeModule === item.id ? 'page' : undefined}
-                            title={item.label}
+                            title={t(item.label)}
                             className={cn(
                                 'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[11.5px] font-medium transition-colors',
                                 activeModule === item.id
@@ -216,7 +216,7 @@ export default function ResearchAssistantPanel({
                             )}
                         >
                             <Icon className="size-3.5" aria-hidden />
-                            {item.label}
+                            {t(item.label)}
                         </button>
                     );
                 })}

@@ -48,7 +48,7 @@ export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, co
             } else if (event.key === "Tab") {
                 triggerRef.current?.focus();
                 setOpen(false);
-            } else if (["ArrowDown", "ArrowUp", t("Home"), t("End")].includes(event.key)) {
+            } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
                 event.preventDefault();
                 if (!open) {
                     setOpen(true);
