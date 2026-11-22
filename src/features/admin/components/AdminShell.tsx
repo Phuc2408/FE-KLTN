@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { GraduationCap, LayoutDashboard, Loader2, Menu, ShieldCheck } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { clientApi } from "@/lib/api-instance";
 import { hasSession, loginUrlFor } from "@/lib/auth/session";
@@ -132,6 +133,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     </div>
                     {/* The same bell and account menu as the dashboard and conference pages. */}
                     <div className="flex items-center gap-2">
+                        <LanguageSwitcher />
                         <NotificationBell />
                         <AccountMenu user={user} />
                     </div>

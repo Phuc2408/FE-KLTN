@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Globe, KeyRound, LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { KeyRound, LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
 import { getInitials } from "@/lib/format";
 import { ACCOUNT_ROLE_LABELS } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -122,14 +121,6 @@ export function AccountMenu({
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                         >
                             <KeyRound className="size-4" aria-hidden />{t("Change password")}</Link>
-                    </div>
-
-                    {/* The interface language, switched in place: the menu stays open to show the change. */}
-                    <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
-                        <span className="flex items-center gap-2.5 text-[13px] font-medium text-ink-muted">
-                            <Globe className="size-4" aria-hidden />{t("Language")}
-                        </span>
-                        <LanguageSwitcher />
                     </div>
 
                     <div className="border-t border-line p-1.5">

@@ -85,7 +85,12 @@ export function GroupSection({
                     <span className="min-w-0">
                         <span className="block truncate text-sm font-bold text-ink">{group.name}</span>
                         <span className="block text-xs text-ink-muted">
-                            {group.memberEmails.length} {group.memberEmails.length === 1 ? 'member' : 'members'} · {allPapers.length} {allPapers.length === 1 ? 'paper' : 'papers'}
+                            {t("{members} {memberWord} · {papers} {paperWord}", {
+                                members: group.memberEmails.length,
+                                memberWord: group.memberEmails.length === 1 ? t("member") : t("members"),
+                                papers: allPapers.length,
+                                paperWord: allPapers.length === 1 ? t("paper") : t("papers"),
+                            })}
                         </span>
                     </span>
                     <span className="ml-auto hidden pl-2 sm:block">

@@ -694,7 +694,12 @@ export default function CodeEditor({
                     </div>
 
                     <span className="hidden whitespace-nowrap font-mono text-[11px] text-ink-subtle xl:inline">
-                        {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {wordCount} {wordCount === 1 ? 'word' : 'words'}
+                        {t("{lines} {lineWord} · {words} {wordWord}", {
+                            lines: lineCount,
+                            lineWord: lineCount === 1 ? t("line") : t("lines"),
+                            words: wordCount,
+                            wordWord: wordCount === 1 ? t("word") : t("words"),
+                        })}
                     </span>
                 </div>
             </div>

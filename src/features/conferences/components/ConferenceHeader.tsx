@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Logo } from '@/components/Logo';
 import { AccountMenu } from '@/features/auth/components/AccountMenu';
 import { NotificationBell } from './NotificationBell';
@@ -84,6 +85,7 @@ export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderPr
 
                 {/* Same padding and spacing as the dashboard header, so the account sits in the same place. */}
                 <div className="flex shrink-0 items-center gap-2">
+                    <LanguageSwitcher />
                     <NotificationBell />
                     <AccountMenu />
                 </div>

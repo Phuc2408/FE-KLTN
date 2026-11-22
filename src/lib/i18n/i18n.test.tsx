@@ -25,10 +25,13 @@ function sourceMessages() {
                 const source = ts.createSourceFile(full, fs.readFileSync(full, "utf8"), ts.ScriptTarget.Latest, true, name.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
                 const visit = (node: ts.Node) => {
                     if (ts.isCallExpression(node) && /^(t|rich|msg|et)$/.test(node.expression.getText())) {
-                        const first = node.arguments[0];
-                        if (first && (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first))) {
-                            found.set(first.text, `${path.relative(process.cwd(), full)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
-                        }
+                        const where = `${path.relative(process.cwd(), full)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
+                        // t(count === 1 ? "one" : "many") names both messages.
+                        const literals = (e?: ts.Expression): string[] => !e ? []
+                            : ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) ? [e.text]
+                            : ts.isConditionalExpression(e) ? [...literals(e.whenTrue), ...literals(e.whenFalse)]
+                            : ts.isParenthesizedExpression(e) ? literals(e.expression) : [];
+                        for (const text of literals(node.arguments[0])) found.set(text, where);
                     }
                     ts.forEachChild(node, visit);
                 };

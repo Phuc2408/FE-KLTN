@@ -10,7 +10,7 @@ import { msg, useT } from '@/lib/i18n';
 
 const errors: Record<string, string> = {
     FTISU_ACCESS_DENIED: msg("You cancelled or declined the FTISU sign-in."),
-    FTISU_STATE_INVALID: 'The sign-in session expired. Please try again.',
+    FTISU_STATE_INVALID: msg("The sign-in session expired. Please try again."),
     FTISU_ACCOUNT_LINK_REQUIRED: msg("This email already has a local account. Sign in to it, open Profile and choose Link FTISU to keep your projects."),
     FTISU_LINK_EMAIL_MISMATCH: msg("Choose the FTISU account whose verified email matches your local account."),
     FTISU_NOT_CONFIGURED: msg("FTISU sign-in is not available yet."),

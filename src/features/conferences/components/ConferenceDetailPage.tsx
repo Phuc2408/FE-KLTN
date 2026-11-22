@@ -646,7 +646,7 @@ function AdvisorGroups({
     renderGroup: (group: ConferenceGroup, papers: Paper[], isOpen: boolean, toggle: () => void) => React.ReactNode;
     onCreateGroup?: () => void;
 }) {
-    const { t } = useT();
+    const { t, rich } = useT();
     const term = normalizeForSearch(query);
     const narrowing = filter !== 'all' || term.length > 0;
     const allPapers = [...papersByGroup.values()].flat();
@@ -685,7 +685,12 @@ function AdvisorGroups({
         <section className="min-w-0">
             <div className="flex flex-col gap-3">
                 <p className="shrink-0 text-[13px] text-ink-muted">
-                    <strong className="text-ink">{groups.length}</strong> {groups.length === 1 ? 'group' : 'groups'} · <strong className="text-ink">{paperCount}</strong> {paperCount === 1 ? 'paper' : 'papers'}
+                    {rich("<b>{groups}</b> {groupWord} · <b>{papers}</b> {paperWord}", { b: (chunk) => <strong className="text-ink">{chunk}</strong> }, {
+                        groups: groups.length,
+                        groupWord: groups.length === 1 ? t("group") : t("groups"),
+                        papers: paperCount,
+                        paperWord: paperCount === 1 ? t("paper") : t("papers"),
+                    })}
                     {pending > 0 && <> · <strong className="text-accent-soft-ink">{t("{pending} awaiting review", { pending })}</strong></>}
                 </p>
                 <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-md">

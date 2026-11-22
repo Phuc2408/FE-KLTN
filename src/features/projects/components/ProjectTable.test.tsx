@@ -5,7 +5,8 @@ import type { PaperLink } from "@/features/conferences/types/conference.type";
 import type { IProject, ProjectView } from "../types/project.type";
 import { ProjectTable } from "./ProjectTable";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const ACCENT_BAR = "group-hover:shadow-[inset_3px_0_0_var(--brand)]";
 
@@ -123,6 +124,19 @@ describe("ProjectTable", () => {
         const items = [...document.querySelectorAll("[role=menuitem]")].map((item) => item.textContent);
         expect(items).toEqual(["Open in the editor", "Duplicate", "Rename", "Archive", "Move to the trash"]);
         expect(items.some((item) => item?.includes("Luận văn"))).toBe(false);
+    });
+
+    it("opens the menu without opening the project, and runs an item without opening it either", async () => {
+        const onRename = vi.fn();
+        push.mockClear();
+        await act(async () => root.render(createElement(ProjectTable, {
+            projects: [{ id: "1", title: "Luận văn" } as IProject], loading: false, canManage: true,
+            onDelete: () => {}, onRename, onClone: () => {}, onArchive: () => {}, onTrash: () => {}, onRestore: () => {}, view: "all",
+        })));
+        await act(async () => row()!.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click());
+        await act(async () => [...document.querySelectorAll<HTMLButtonElement>("[role=menuitem]")].find((item) => item.textContent === "Archive")!.click());
+
+        expect(push).not.toHaveBeenCalled();
     });
 
     it("offers restoring and deleting for good in the trash", async () => {

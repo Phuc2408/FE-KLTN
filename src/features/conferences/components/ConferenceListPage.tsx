@@ -38,7 +38,7 @@ import { useT } from '@/lib/i18n';
 const CONFERENCES_PER_PAGE = 12;
 
 export default function ConferenceListPage() {
-    const { t } = useT();
+    const { t, rich } = useT();
     const { administration } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
     const canCreate = canCreateConference(user);
@@ -171,7 +171,7 @@ export default function ConferenceListPage() {
                             className="w-full sm:max-w-lg"
                         />
                         {!loading && matches.length > 0 && (
-                            <span className="text-xs font-medium text-ink-muted shrink-0">{t("Showing")}{" "}<strong>{matches.length}</strong> {matches.length === 1 ? 'conference' : 'conferences'}
+                            <span className="text-xs font-medium text-ink-muted shrink-0">{rich(matches.length === 1 ? "Showing <b>{count}</b> conference" : "Showing <b>{count}</b> conferences", { b: (chunk) => <strong>{chunk}</strong> }, { count: matches.length })}
                             </span>
                         )}
                     </div>

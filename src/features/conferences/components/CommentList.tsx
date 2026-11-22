@@ -81,7 +81,12 @@ export function CommentList({
     return (
         <div className="bg-slate-50/70 pb-3">
             <p className="px-4 py-3 text-xs text-ink-muted">
-                {threads.length} {threads.length === 1 ? 'comment' : 'comments'} · {comments.length - threads.length} {comments.length - threads.length === 1 ? 'reply' : 'replies'}
+                {t("{comments} {commentWord} · {replies} {replyWord}", {
+                    comments: threads.length,
+                    commentWord: threads.length === 1 ? t("comment") : t("comments"),
+                    replies: comments.length - threads.length,
+                    replyWord: comments.length - threads.length === 1 ? t("reply") : t("replies"),
+                })}
             </p>
             <ul className="space-y-3 px-3">
                 {threads.map(({ root, replies }, index) => {
@@ -183,7 +188,7 @@ export function CommentList({
                                         onClick={() => onSelect(root.id)}
                                         className="mt-2 text-xs font-semibold text-brand"
                                     >
-                                        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                                        {replies.length === 1 ? t("1 reply") : t("{count} replies", { count: replies.length })}
                                     </button>
                                 )}
                                 {onReply && !expanded && (

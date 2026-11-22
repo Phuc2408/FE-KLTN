@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Archive, FolderOpen, GraduationCap, Menu, Trash2, Users } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { AccountMenu } from "@/features/auth/components/AccountMenu";
@@ -83,6 +84,8 @@ export const DashboardHeader = ({
                 <CreateProjectMenu compact onCreateBlank={onCreateProject} onImportZip={onImportZip} busy={creating} />
             </div>
 
+            {/* The interface language sits in every header, beside the notifications. */}
+            <LanguageSwitcher />
             <NotificationBell />
 
             <AccountMenu user={user ?? undefined} onSignOut={onSignOut} />

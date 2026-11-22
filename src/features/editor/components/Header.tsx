@@ -19,6 +19,7 @@ import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
 import { pdfFileName } from '@/lib/format';
 import type { CollaborationPeer, CollaborationStatus } from '@/features/collaboration';
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useT } from '@/lib/i18n';
 
 interface HeaderProps {
@@ -223,6 +224,8 @@ function Header({
                         )}
                     </div>
                 )}
+
+                <LanguageSwitcher />
 
                 {canOpenSharing && onOpenSharing && (
                     <button

@@ -186,7 +186,8 @@ export const ProjectTable = ({
                                   </td>
 
                                   <td className="px-6 py-4">
-                                      <div className="flex items-center justify-end">
+                                      {/* The row opens the project on a click; the menu and its items must not. */}
+                                      <div className="flex items-center justify-end" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                                           {/* One menu per row, its items named for what they do, not for the project. */}
                                           <ActionsMenu
                                               label={t("Options for {title}", { title: project.title })}

@@ -36,9 +36,10 @@ export function ActionsMenu({ label, actions }: { label: string; actions: MenuAc
         if (!open || !trigger || !menu) return;
 
         const anchor = trigger.getBoundingClientRect();
-        const height = menu.getBoundingClientRect().height;
+        // As wide as its longest item (labels run longer in some languages), never narrower than the default.
+        const { height, width } = menu.getBoundingClientRect();
         const fitsBelow = anchor.bottom + 4 + height <= window.innerHeight - MARGIN;
-        menu.style.left = `${Math.max(MARGIN, Math.min(anchor.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - MARGIN))}px`;
+        menu.style.left = `${Math.max(MARGIN, Math.min(anchor.right - width, window.innerWidth - width - MARGIN))}px`;
         menu.style.top = `${fitsBelow ? anchor.bottom + 4 : Math.max(MARGIN, anchor.top - 4 - height)}px`;
     }, [open]);
 
@@ -110,7 +111,7 @@ export function ActionsMenu({ label, actions }: { label: string; actions: MenuAc
                     role="menu"
                     aria-label={label}
                     onKeyDown={onKeyDown}
-                    style={{ width: MENU_WIDTH }}
+                    style={{ minWidth: MENU_WIDTH, maxWidth: `calc(100vw - ${2 * MARGIN}px)` }}
                     className="fixed z-[var(--z-dropdown)] animate-fade-in rounded-lg border border-line-strong bg-surface-raised p-1 shadow-pop"
                 >
                     {actions.map(({ label: itemLabel, icon: Icon, onSelect, tone = 'default', disabledReason }) => (
@@ -125,7 +126,7 @@ export function ActionsMenu({ label, actions }: { label: string; actions: MenuAc
                                 onSelect();
                             }}
                             className={cn(
-                                'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] font-medium outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+                                'flex w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-md px-2.5 py-2 text-left text-[13px] font-medium outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-45',
                                 tone === 'danger'
                                     ? 'text-danger-ink enabled:hover:bg-danger-soft focus-visible:bg-danger-soft'
                                     : 'text-ink enabled:hover:bg-canvas-accent enabled:hover:text-brand focus-visible:bg-canvas-accent focus-visible:text-brand'

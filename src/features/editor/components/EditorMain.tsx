@@ -750,7 +750,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const deleteLater = fileUndo.deleteLater;
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
-        const label = node.type === 'folder' ? 'folder' : 'file';
+        const label = node.type === 'folder' ? t('folder') : t('file');
 
         // Leave a file that is open in the editor, also when it sits inside a deleted folder.
         const openId = selectedNodeIdRef.current;

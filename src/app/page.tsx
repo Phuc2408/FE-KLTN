@@ -50,7 +50,7 @@ const JSON_LD = {
 const FEATURES = [
     {
         icon: Zap,
-        title: "Server-side compilation",
+        title: msg("Server-side compilation"),
         body: msg("Press build and the PDF refreshes beside your source. No local TeX Live, no missing packages, no four-gigabyte install."),
     },
     {
@@ -65,7 +65,7 @@ const FEATURES = [
     },
     {
         icon: FileText,
-        title: "Multi-file projects",
+        title: msg("Multi-file projects"),
         body: msg("Chapters, figures and bibliography files are first class, so a full dissertation stays organised end to end."),
     },
 ] as const;
@@ -193,9 +193,9 @@ export default async function Home() {
 
                                 <div className="min-w-0 bg-viewer p-5">
                                     <div className="mx-auto flex h-full w-full max-w-[260px] flex-col items-center bg-white px-6 py-8 text-center shadow-sm">
-                                        <p className="font-serif text-[15px] font-semibold leading-snug text-black">{t("On Compiling TeX in the Browser")}</p>
-                                        <p className="mt-2 font-serif text-[10px] text-neutral-600">{t("FTISU Research Lab")}</p>
-                                        <p className="mt-6 self-start font-serif text-[11px] font-bold text-black">{t("1 Introduction")}</p>
+                                        <p className="font-serif text-[15px] font-semibold leading-snug text-black">On Compiling TeX in the Browser</p>
+                                        <p className="mt-2 font-serif text-[10px] text-neutral-600">FTISU Research Lab</p>
+                                        <p className="mt-6 self-start font-serif text-[11px] font-bold text-black">1 Introduction</p>
                                         <div className="mt-2 w-full space-y-1.5" aria-hidden>
                                             <span className="block h-1.5 w-full bg-neutral-200" />
                                             <span className="block h-1.5 w-[92%] bg-neutral-200" />

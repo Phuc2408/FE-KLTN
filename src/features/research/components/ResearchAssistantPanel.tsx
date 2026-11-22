@@ -24,7 +24,7 @@ import { msg, useT } from '@/lib/i18n';
 
 const navigation: Array<{ id: ResearchModule; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'overview', label: msg("Overview"), icon: LayoutDashboard },
-    { id: 'review', label: msg("Review"), icon: ClipboardCheck },
+    { id: 'review', label: msg("Reviewers"), icon: ClipboardCheck },
     { id: 'ai', label: 'AI', icon: Sparkles },
     { id: 'guideline', label: msg("Guideline"), icon: FileCheck2 },
     { id: 'references', label: msg("Reference"), icon: BookCheck },

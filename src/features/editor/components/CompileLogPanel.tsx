@@ -40,9 +40,9 @@ function CompileLogPanel({
                     <AlertCircle className="size-4 text-danger" aria-hidden />{t("Compile failed")}</span>
 
                 <span className="flex items-center gap-2 text-[11px] text-ink-muted">
-                    {counts.error > 0 && <Badge tone="error">{counts.error} {counts.error === 1 ? 'error' : 'errors'}</Badge>}
-                    {counts.warning > 0 && <Badge tone="warning">{counts.warning} {counts.warning === 1 ? 'warning' : 'warnings'}</Badge>}
-                    {counts.info > 0 && <Badge tone="info">{counts.info} {counts.info === 1 ? 'note' : 'notes'}</Badge>}
+                    {counts.error > 0 && <Badge tone="error">{counts.error === 1 ? t("1 error") : t("{count} errors", { count: counts.error })}</Badge>}
+                    {counts.warning > 0 && <Badge tone="warning">{counts.warning === 1 ? t("1 warning") : t("{count} warnings", { count: counts.warning })}</Badge>}
+                    {counts.info > 0 && <Badge tone="info">{counts.info === 1 ? t("1 note") : t("{count} notes", { count: counts.info })}</Badge>}
                 </span>
 
                 <div className="ml-auto flex items-center gap-1">
