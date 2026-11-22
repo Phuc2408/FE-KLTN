@@ -50,16 +50,7 @@ export const finalFileName = (conferenceName: string, paper: Paper, versionNumbe
         .map((part) => part.trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, ''))
         .join('_')}_v${versionNumber}.pdf`;
 
-export const saveBlob = (blob: Blob, fileName: string) => {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+export { saveBlob } from '@/lib/download';
 
 export const formatDateTime = (value: string) =>
     new Date(value).toLocaleString('en-GB', {

@@ -808,6 +808,26 @@ export const mockStore = {
         };
     },
 
+    /** The project's folders, files and assets as a ZIP, laid out as in the editor. */
+    async exportZip(projectId: string) {
+        const { strToU8, zipSync } = await import("fflate");
+        const nodes = load().nodes.filter((node) => node.projectId === projectId);
+        const byId = new Map(nodes.map((node) => [node.id, node]));
+        const pathOf = (node: MockNode): string => {
+            const parent = byId.get(node.parentId);
+            return parent && parent.type !== "project" ? `${pathOf(parent)}/${node.name}` : node.name;
+        };
+        const entries: Record<string, Uint8Array | Record<string, never>> = {};
+        for (const node of nodes) {
+            if (node.type === "folder") entries[pathOf(node)] = {};
+            if (node.type === "file") entries[pathOf(node)] = strToU8(node.content);
+            if (node.type === "asset" && node.assetDataUrl) {
+                entries[pathOf(node)] = Uint8Array.from(atob(node.assetDataUrl.split(",")[1] ?? ""), (char) => char.charCodeAt(0));
+            }
+        }
+        return new Blob([zipSync(entries).slice()], { type: "application/zip" });
+    },
+
     getAsset(nodeId: string) {
         const node = load().nodes.find((item) => item.id === nodeId);
         if (!node?.assetDataUrl) {

@@ -59,10 +59,10 @@ export const normalizeForSearch = (value: string) =>
         .trim();
 
 /**
- * A download name for a project's PDF: the title as shown, accents and spaces
- * kept, without the characters Windows refuses in a file name.
+ * A download name made from a project's title: the title as shown, accents and
+ * spaces kept, without the characters Windows refuses in a file name.
  */
-export const pdfFileName = (title?: string | null) => {
+const downloadName = (title: string | null | undefined, fallback: string, extension: string) => {
     const name = (title ?? "")
         .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
         .replace(/\s+/g, " ")
@@ -70,8 +70,14 @@ export const pdfFileName = (title?: string | null) => {
         // Windows drops a trailing dot or space, which would change the extension.
         .replace(/[. ]+$/, "");
 
-    return `${name || "document"}.pdf`;
+    return `${name || fallback}.${extension}`;
 };
+
+/** A download name for a project's PDF. */
+export const pdfFileName = (title?: string | null) => downloadName(title, "document", "pdf");
+
+/** A download name for a project's sources as a ZIP. */
+export const zipFileName = (title?: string | null) => downloadName(title, "project", "zip");
 
 /** Up to two uppercase initials for avatar chips. */
 export const getInitials = (...parts: Array<string | undefined | null>) => {

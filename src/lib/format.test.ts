@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeForSearch, pdfFileName } from "./format";
+import { normalizeForSearch, pdfFileName, zipFileName } from "./format";
 
 describe("normalizeForSearch", () => {
     it("drops Vietnamese accents and case", () => {
@@ -33,5 +33,10 @@ describe("pdfFileName", () => {
         expect(pdfFileName("")).toBe("document.pdf");
         expect(pdfFileName(" ?*: ")).toBe("document.pdf");
         expect(pdfFileName(undefined)).toBe("document.pdf");
+    });
+
+    it("names a project's ZIP the same way", () => {
+        expect(zipFileName("Luận văn: bản 2")).toBe("Luận văn bản 2.zip");
+        expect(zipFileName("")).toBe("project.zip");
     });
 });

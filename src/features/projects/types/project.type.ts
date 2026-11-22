@@ -29,4 +29,7 @@ export interface ISingleProjectRes {
     rootNodeId: string;
     createdAt: string;
     updatedAt: string;
+    currentUserRole?: ProjectRole;
+    /** The latest successful build's PDF; absent before the first one. */
+    pdfUrl?: string;
 }

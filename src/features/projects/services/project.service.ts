@@ -29,6 +29,11 @@ export const projectService = {
         );
     },
 
+    /** Every folder, file and asset of the project in one ZIP. */
+    downloadZip: (projectId: string) => {
+        return clientApi.get<void, Blob>(`/projects/${projectId}/zip`, { responseType: "blob" });
+    },
+
     clone: (projectId: string) => {
         return clientApi.post<void, ICreateProjectRes>(`/projects/${projectId}/clone`);
     },
