@@ -121,11 +121,11 @@ export const ProjectViewTabs = ({
                     aria-current={activeView === id ? "page" : undefined}
                     className={tabClass(activeView === id)}
                 >
-                    <Icon className="size-4" aria-hidden /> {label}
+                    <Icon className="size-4" aria-hidden /> {t(label)}
                 </button>
             ) : (
                 <Link key={id} href={dashboardViewHref(id)} className={tabClass(false)}>
-                    <Icon className="size-4" aria-hidden /> {label}
+                    <Icon className="size-4" aria-hidden /> {t(label)}
                 </Link>
             ))}
             <Link href="/conferences" className={tabClass(false)}>

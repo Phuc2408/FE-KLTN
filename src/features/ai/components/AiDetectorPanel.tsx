@@ -122,7 +122,7 @@ export default function AiDetectorPanel({
                             {scannedSelection ? ' · selection' : ''}
                             {result.input.filename ? ` · ${result.input.filename}` : result.input.format === 'latex' ? t(" · extracted from the current LaTeX file") : ''}
                         </p>
-                        {result.warnings.map((warning, index) => <p key={index} className="rounded border-l-2 border-warn-line bg-warn-soft p-2 text-xs leading-relaxed text-warn-ink">{warning}</p>)}
+                        {result.warnings.map((warning, index) => <p key={index} className="rounded border-l-2 border-warn-line bg-warn-soft p-2 text-xs leading-relaxed text-warn-ink">{t(warning)}</p>)}
                         <section>
                             <h3 className="text-xs font-semibold text-ink">{t("Analysed text")}</h3>
                             <p className="mb-2 mt-1 text-[11px] leading-relaxed text-ink-muted">{t("{n_flagged_units}/{n_units} units highlighted by the HMM. The highlights only suggest where to look again and are independent of the whole-text test.", { n_flagged_units: result.n_flagged_units, n_units: result.n_units })}</p>

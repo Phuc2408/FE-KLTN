@@ -45,9 +45,9 @@ export function PasswordCard({
             className="scroll-mt-[calc(var(--sticky-header,0px)+1.5rem)] rounded-xl border border-line-strong bg-surface p-5 shadow-sm sm:p-7"
         >
             <h2 id={`${PASSWORD_SECTION_ID}-title`} className="flex items-center gap-2 text-lg font-semibold text-ink">
-                <KeyRound className="size-5 text-brand" aria-hidden /> {title}
+                <KeyRound className="size-5 text-brand" aria-hidden /> {t(title)}
             </h2>
-            <p className="mt-1 text-[13px] text-ink-muted">{description}</p>
+            <p className="mt-1 text-[13px] text-ink-muted">{t(description)}</p>
 
             <form onSubmit={onSubmit} className="mt-5">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -56,7 +56,7 @@ export function PasswordCard({
                     <Input name="confirm_password" label={t("Confirm the new password")} type="password" autoComplete="new-password" minLength={8} required />
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Button type="submit" loading={saving}>{submitLabel}</Button>
+                    <Button type="submit" loading={saving}>{t(submitLabel)}</Button>
                     {forgot}
                 </div>
             </form>

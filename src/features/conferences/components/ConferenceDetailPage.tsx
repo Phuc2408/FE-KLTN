@@ -46,6 +46,7 @@ import {
     conferenceErrorMessage,
     deleteConferenceConfirmation,
     finalFileName,
+    deadlineSummary,
     formatDeadline,
     PAPER_STATUS_META,
     saveBlob,
@@ -361,8 +362,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
                             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-ink-muted">
                                 <span className={cn('inline-flex items-center gap-1.5 font-medium', deadline.overdue && 'text-danger-ink')}>
-                                    <CalendarClock className="size-4 text-ink-subtle" aria-hidden />{t("Deadline: {label}", { label: deadline.label })}{deadline.daysLeft !== null &&
-                                        (deadline.overdue ? ' · passed' : ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`)}
+                                    <CalendarClock className="size-4 text-ink-subtle" aria-hidden />{deadlineSummary(deadline, t)}
                                 </span>
                                 <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
                                     <UserRound className="size-4 shrink-0 text-ink-subtle" aria-hidden />
@@ -719,7 +719,7 @@ function AdvisorGroups({
                                 : 'border border-slate-200 bg-surface text-slate-600 hover:border-slate-300 hover:text-slate-900'
                         )}
                     >
-                        {value === 'all' ? `All (${allPapers.length})` : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
+                        {value === 'all' ? t("All ({count})", { count: allPapers.length }) : t("{status} ({count})", { status: t(PAPER_STATUS_META[value].label), count: counts[value] })}
                     </button>
                 ))}
             </div>
@@ -859,7 +859,7 @@ function MembersPanel({
                     {!busy && <UserRoundPlus className="size-4" aria-hidden />}
                 </Button>
             </form>
-            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
+            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{t(error)}</p>}
 
             <ul className="mt-4 max-h-96 divide-y divide-slate-100 overflow-y-auto pr-1">
                 {conference.memberEmails.map((email) => (

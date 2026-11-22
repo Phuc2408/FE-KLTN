@@ -25,7 +25,7 @@ export function StatusSummary({ papers }: { papers: Paper[] }) {
         <span className="flex flex-wrap items-center gap-1">
             {counts.map(({ status, count }) => (
                 <span key={status} className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold', PAPER_STATUS_META[status].className)}>
-                    {count} {PAPER_STATUS_META[status].label.toLowerCase()}
+                    {count} {t(PAPER_STATUS_META[status].label).toLowerCase()}
                 </span>
             ))}
         </span>

@@ -76,7 +76,7 @@ export function AccountMenu({
                     </span>
                     {user && (
                         <span className="block truncate text-[11px] text-ink-muted">
-                            {ACCOUNT_ROLE_LABELS[user.role]}
+                            {t(ACCOUNT_ROLE_LABELS[user.role])}
                         </span>
                     )}
                 </span>

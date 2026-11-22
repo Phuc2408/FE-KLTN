@@ -55,7 +55,7 @@ const viewFromAddress = (): ProjectView => {
 };
 
 export default function DashboardPage() {
-    const { t } = useT();
+    const { t, rich } = useT();
     const [query, setQuery] = useState("");
     const [activeView, setActiveView] = useState<ProjectView>(viewFromAddress);
     const [sharingProject, setSharingProject] = useState<IProject | null>(null);
@@ -136,29 +136,28 @@ export default function DashboardPage() {
                 contentRef={contentRef}
             >
                 <DashboardHeading
-                    title={currentView.title}
+                    title={t(currentView.title)}
                     query={query}
                     onQueryChange={changeQuery}
-                    searchPlaceholder={currentView.searchPlaceholder}
+                    searchPlaceholder={t(currentView.searchPlaceholder)}
                     activeView={activeView}
                     onViewChange={changeView}
                 />
 
                 {MOCK_MODE && (
-                    <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">{t("Running in")}{" "}<strong>{t("mock mode")}</strong>: data stays in this browser
-                        and the backend is never called.
-                    </p>
+                    <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">
+                        {rich("Running in <b>mock mode</b>: data stays in this browser and the backend is never called.", { b: (chunk) => <strong>{chunk}</strong> })}</p>
                 )}
 
                 {creationStatus && (
                     <p role="status" className="mb-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-2.5 text-[13px] text-brand-soft-ink">
-                        {creationStatus}
+                        {t(creationStatus)}
                     </p>
                 )}
 
                 {error && (
                     <p role="alert" className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
-                        {error}
+                        {t(error)}
                     </p>
                 )}
 
@@ -177,8 +176,8 @@ export default function DashboardPage() {
                     isFiltered={query.trim().length > 0}
                     view={activeView}
                     paperLinks={paperLinks}
-                    emptyTitle={currentView.empty}
-                    emptyDescription={currentView.description}
+                    emptyTitle={t(currentView.empty)}
+                    emptyDescription={t(currentView.description)}
                     footer={!loading && (
                         <TablePagination
                             page={currentPage}
@@ -187,7 +186,7 @@ export default function DashboardPage() {
                             pageSize={pageSize}
                             onPageSizeChange={changePageSize}
                             summary={visibleProjects.length
-                                ? `Showing ${firstShown}–${lastShown} of ${visibleProjects.length} ${visibleProjects.length === 1 ? "project" : "projects"}`
+                                ? t(visibleProjects.length === 1 ? "Showing {first}–{last} of {total} project" : "Showing {first}–{last} of {total} projects", { first: firstShown, last: lastShown, total: visibleProjects.length })
                                 : t("No projects to show")}
                         />
                     )}

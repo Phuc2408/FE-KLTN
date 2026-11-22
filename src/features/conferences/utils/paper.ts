@@ -1,5 +1,9 @@
 import type { Conference, Paper, PaperComment, PaperStatus } from '../types/conference.type';
-import { msg } from '@/lib/i18n';
+import { msg, translate, type MessageValues } from '@/lib/i18n';
+
+/** A component's t(); these helpers default to English, as their tests read them. */
+type Translate = (text: string, values?: MessageValues) => string;
+const english: Translate = (text, values) => translate('en', text, values);
 
 export const PAPER_STATUS_META: Record<PaperStatus, { label: string; className: string }> = {
     draft: { label: msg("Draft"), className: 'bg-surface-muted text-ink-muted' },
@@ -73,7 +77,8 @@ export const formatDateTime = (value: string) =>
 export const submissionChecks = (
     conference: Pick<Conference, 'deadline' | 'maxPages'>,
     pageCount: number | null | undefined,
-    now = Date.now()
+    now = Date.now(),
+    t: Translate = english,
 ) => {
     const deadline = formatDeadline(conference.deadline, now);
     return [
@@ -82,22 +87,24 @@ export const submissionChecks = (
             ok: !deadline.overdue,
             label: conference.deadline
                 ? deadline.overdue
-                    ? `The deadline ${deadline.label} has passed`
-                    : `Deadline ${deadline.label} (${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left)`
-                : msg("No deadline"),
+                    ? t("The deadline {date} has passed", { date: deadline.label })
+                    : deadline.daysLeft === 1
+                      ? t("Deadline {date} (1 day left)", { date: deadline.label })
+                      : t("Deadline {date} ({days} days left)", { date: deadline.label, days: deadline.daysLeft })
+                : t("No deadline"),
         },
         {
             id: 'pages',
             ok: !conference.maxPages || pageCount == null || pageCount <= conference.maxPages,
             label: conference.maxPages
                 ? pageCount === undefined
-                    ? `At most ${conference.maxPages} pages`
+                    ? t("At most {max} pages", { max: conference.maxPages })
                     : pageCount === null
-                      ? `At most ${conference.maxPages} pages (counting…)`
-                      : `${pageCount}/${conference.maxPages} pages`
+                      ? t("At most {max} pages (counting…)", { max: conference.maxPages })
+                      : t("{count}/{max} pages", { count: pageCount, max: conference.maxPages })
                 : pageCount == null
-                  ? msg("No page limit")
-                  : `${pageCount} pages, no limit`,
+                  ? t("No page limit")
+                  : t("{count} pages, no limit", { count: pageCount }),
         },
     ];
 };
@@ -115,3 +122,16 @@ export const formatDeadline = (deadline: string | null, now = Date.now()) => {
         daysLeft,
     };
 };
+
+/** "Deadline: 09/12/2026 · 20 days left", that it passed, or that there is none. */
+export const deadlineSummary = (deadline: ReturnType<typeof formatDeadline>, t: Translate = english) => {
+    if (deadline.daysLeft === null) return t(deadline.label);
+    if (deadline.overdue) return t("Deadline: {date} · passed", { date: deadline.label });
+    return deadline.daysLeft === 1
+        ? t("Deadline: {date} · 1 day left", { date: deadline.label })
+        : t("Deadline: {date} · {days} days left", { date: deadline.label, days: deadline.daysLeft });
+};
+
+/** "20 days left", or nothing once the deadline passed or when there is none. */
+export const daysLeftText = (deadline: ReturnType<typeof formatDeadline>, t: Translate = english) =>
+    deadline.daysLeft === null || deadline.overdue ? '' : deadline.daysLeft === 1 ? t("1 day left") : t("{days} days left", { days: deadline.daysLeft });

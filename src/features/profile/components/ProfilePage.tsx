@@ -89,7 +89,7 @@ export default function ProfilePage() {
                     <p className="mt-3 font-semibold text-ink">{fullName}</p>
                     <p className="mt-1 break-all text-sm text-ink-muted">{user?.email}</p>
                     <div className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted">
-                        <ShieldCheck className="size-4 text-brand" aria-hidden /> {ACCOUNT_ROLE_LABELS[user?.role ?? "user"]}
+                        <ShieldCheck className="size-4 text-brand" aria-hidden /> {t(ACCOUNT_ROLE_LABELS[user?.role ?? "user"])}
                     </div>
                 </aside>
             </div>

@@ -78,7 +78,7 @@ export const Input = ({
 
             {error && (
                 <p id={errorId} className="text-xs font-medium text-danger-ink">
-                    {error}
+                    {t(error)}
                 </p>
             )}
         </div>

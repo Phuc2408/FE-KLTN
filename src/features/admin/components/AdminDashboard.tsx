@@ -52,9 +52,9 @@ const ROLE_FILTERS: SelectOption<AccountRole | "all">[] = [
 ];
 
 const BAN_DURATIONS: SelectOption<string>[] = [
-    { value: "1", label: "1 day" },
-    { value: "7", label: "7 days" },
-    { value: "30", label: "30 days" },
+    { value: "1", label: msg("1 day") },
+    { value: "7", label: msg("7 days") },
+    { value: "30", label: msg("30 days") },
     { value: "permanent", label: msg("Indefinitely") },
 ];
 
@@ -255,13 +255,13 @@ export function AdminDashboard() {
 
             {error && (
                 <div role="alert" className="mt-5 flex items-start justify-between gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">
-                    <span>{error}</span>
+                    <span>{t(error)}</span>
                     <button type="button" onClick={() => setError(null)} aria-label={t("Dismiss the error")}><X className="size-4" /></button>
                 </div>
             )}
             {notice && (
                 <div role="status" className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm font-medium text-brand-soft-ink">
-                    <span className="flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden />{notice}</span>
+                    <span className="flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden />{t(notice)}</span>
                     <button type="button" onClick={() => setNotice(null)} aria-label={t("Dismiss")}><X className="size-4" /></button>
                 </div>
             )}
@@ -282,8 +282,8 @@ export function AdminDashboard() {
                                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
                                 <input type="search" value={query} onChange={(event) => changeQuery(event.target.value)} placeholder={t("Search by name or email…")} className="h-10 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none transition-colors hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand-line" />
                             </label>
-                            <Select value={statusFilter} onChange={changeStatus} options={STATUS_FILTERS} label={t("Filter by status")} className="w-full sm:w-44" />
-                            <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS} label={t("Filter by role")} className="w-full sm:w-40" />
+                            <Select value={statusFilter} onChange={changeStatus} options={STATUS_FILTERS.map((option) => ({ ...option, label: t(option.label) }))} label={t("Filter by status")} className="w-full sm:w-44" />
+                            <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS.map((option) => ({ ...option, label: t(option.label) }))} label={t("Filter by role")} className="w-full sm:w-40" />
                         </div>
 
                         {/* With no accounts to list, the heading band and its rule stay, without the column names;
@@ -387,7 +387,9 @@ export function AdminDashboard() {
                                 pageSize={pageSize}
                                 onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
                                 summary={filteredUsers.length
-                                    ? <>{t("Showing {firstShown}–{lastShown} of {filteredUsersCount}", { firstShown, lastShown, filteredUsersCount: filteredUsers.length })}{filteredUsers.length !== users.length && t(" ({usersCount} in total)", { usersCount: users.length })}{" "}{t("accounts")}</>
+                                    ? filteredUsers.length !== users.length
+                                        ? t("Showing {first}–{last} of {total} ({all} in total) accounts", { first: firstShown, last: lastShown, total: filteredUsers.length, all: users.length })
+                                        : t("Showing {first}–{last} of {total} accounts", { first: firstShown, last: lastShown, total: filteredUsers.length })
                                     : t("No accounts to show")}
                             />
                         )}
@@ -420,7 +422,8 @@ function ViewButton({ active, icon: Icon, onClick, children }: { active: boolean
 }
 
 function RoleBadge({ role }: { role: AccountRole }) {
-    return <span className={cn("inline-flex whitespace-nowrap rounded px-2 py-1 text-xs font-semibold", role === "admin" ? "bg-brand-soft text-brand-soft-ink" : "bg-canvas-accent text-ink-muted")}>{ACCOUNT_ROLE_LABELS[role]}</span>;
+    const { t } = useT();
+    return <span className={cn("inline-flex whitespace-nowrap rounded px-2 py-1 text-xs font-semibold", role === "admin" ? "bg-brand-soft text-brand-soft-ink" : "bg-canvas-accent text-ink-muted")}>{t(ACCOUNT_ROLE_LABELS[role])}</span>;
 }
 
 function StatusBadge({ user }: { user: AdminUser }) {
@@ -439,7 +442,7 @@ function UserSkeleton() {
 
 function AuditLog({ logs, loading }: { logs: AdminAuditLog[]; loading: boolean }) {
     const { t } = useT();
-    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">{t("Administration log")}</h2><p className="mt-1 text-[13px] text-ink-muted">{t("Sensitive actions are recorded so they can be traced.")}</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {auditLabel[log.action]} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">{t("No administration actions yet.")}</div>}</section>;
+    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">{t("Administration log")}</h2><p className="mt-1 text-[13px] text-ink-muted">{t("Sensitive actions are recorded so they can be traced.")}</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {t(auditLabel[log.action])} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">{t("No administration actions yet.")}</div>}</section>;
 }
 
 function BanDialog({ user, busy, onClose, onSubmit }: { user: AdminUser; busy: boolean; onClose: () => void; onSubmit: (reason: string, bannedUntil?: string) => Promise<void> }) {
@@ -455,5 +458,5 @@ function BanDialog({ user, busy, onClose, onSubmit }: { user: AdminUser; busy: b
         setLocalError(null);
         try { await onSubmit(reason.trim(), bannedUntil); } catch (error) { setLocalError(messageFromError(error)); }
     };
-    return <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-title" className="w-full max-w-md rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"><div className="flex items-start justify-between"><div><h2 id="ban-title" className="text-lg font-bold text-ink">{t("Ban account")}</h2><p className="mt-1 text-sm text-ink-muted">{user.firstName} {user.lastName} · {user.email}</p></div><button type="button" disabled={busy} onClick={onClose} aria-label={t("Close")}><X className="size-5 text-ink-subtle" /></button></div><label className="mt-5 block text-sm font-semibold text-ink">{t("Reason")}<textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder={t("Describe why the account is banned…")} className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" /></label><div className="mt-4"><p className="text-sm font-semibold text-ink">{t("Duration")}</p><Select value={duration} onChange={setDuration} options={BAN_DURATIONS} label={t("Ban duration")} className="mt-1.5" /></div>{localError && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{localError}</p>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{t("Cancel")}</Button><Button type="submit" variant="danger" loading={busy}><Ban className="size-4" />{t("Ban account")}</Button></div></form></div>;
+    return <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-title" className="w-full max-w-md rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"><div className="flex items-start justify-between"><div><h2 id="ban-title" className="text-lg font-bold text-ink">{t("Ban account")}</h2><p className="mt-1 text-sm text-ink-muted">{user.firstName} {user.lastName} · {user.email}</p></div><button type="button" disabled={busy} onClick={onClose} aria-label={t("Close")}><X className="size-5 text-ink-subtle" /></button></div><label className="mt-5 block text-sm font-semibold text-ink">{t("Reason")}<textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder={t("Describe why the account is banned…")} className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" /></label><div className="mt-4"><p className="text-sm font-semibold text-ink">{t("Duration")}</p><Select value={duration} onChange={setDuration} options={BAN_DURATIONS.map((option) => ({ ...option, label: t(option.label) }))} label={t("Ban duration")} className="mt-1.5" /></div>{localError && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{t(localError)}</p>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{t("Cancel")}</Button><Button type="submit" variant="danger" loading={busy}><Ban className="size-4" />{t("Ban account")}</Button></div></form></div>;
 }

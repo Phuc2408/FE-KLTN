@@ -45,7 +45,7 @@ export default function RegisterForm() {
                         name="email_kind"
                         value={form.email_kind}
                         onChange={setEmailKind}
-                        options={configuration.uit_email_enabled ? EMAIL_KINDS : EMAIL_KINDS.filter((kind) => kind.value === 'PERSONAL')}
+                        options={(configuration.uit_email_enabled ? EMAIL_KINDS : EMAIL_KINDS.filter((kind) => kind.value === 'PERSONAL')).map((option) => ({ ...option, label: t(option.label) }))}
                         label={t("Email type")}
                         size="xl"
                     />

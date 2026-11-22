@@ -38,7 +38,7 @@ export function AddPaperDialog({
   onClose: () => void;
   onCreated: () => void;
 }) {
-  const { t } = useT();
+  const { t, rich } = useT();
   const router = useRouter();
   const hasTemplate = Boolean(conference.templateContent);
   const [mode, setMode] = useState<Source>(
@@ -277,7 +277,7 @@ export function AddPaperDialog({
             aria-live="polite"
             className="text-sm text-ink-muted"
           >
-            {progress}
+            {t(progress)}
           </p>
         )}
         <StatusMessage
@@ -288,12 +288,10 @@ export function AddPaperDialog({
           prepared &&
           prepared.mode === mode &&
           (mode !== "zip" || prepared.file === zipFile) && (
-            <p className="text-xs text-ink-muted">{t("The project is saved in your dashboard. Try adding the paper again or")}{" "}
-              <Link
-                href={`/editor/${prepared.id}`}
-                className="font-semibold text-brand underline"
-              >{t("open the project")}</Link>
-              .
+            <p className="text-xs text-ink-muted">
+              {rich("The project is saved in your dashboard. Try adding the paper again or <link>open the project</link>.", {
+                link: (chunk) => <Link href={`/editor/${prepared.id}`} className="font-semibold text-brand underline">{chunk}</Link>,
+              })}
             </p>
           )}
         <div className="flex justify-end gap-2">

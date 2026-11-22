@@ -162,7 +162,7 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
 
             {error && (
                 <p role="alert" className="mt-1.5 text-xs text-danger-ink">
-                    {error}
+                    {t(error)}
                 </p>
             )}
 

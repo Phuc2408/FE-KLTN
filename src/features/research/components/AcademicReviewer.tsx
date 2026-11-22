@@ -100,7 +100,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     <p className="text-[11px] font-semibold text-ink">{t("Applied to the paper ·")}{" "}<LineButton item={item} onReveal={onReveal} />
                     </p>
                     <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">{item.applied}</p>
-                    {item.note && <p className="mt-1 text-[11px] text-danger-ink">{item.note}</p>}
+                    {item.note && <p className="mt-1 text-[11px] text-danger-ink">{t(item.note)}</p>}
                 </div>
                 <button
                     type="button"
@@ -203,7 +203,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                 <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-2 text-[11.5px] leading-relaxed text-ink-muted">{t("This sentence may not be academic enough, but the model has no rewrite that keeps your meaning yet. Ask for a suggestion or edit it yourself.")}</p>
             )}
 
-            {item.note && <p className="mt-2 text-[11px] leading-relaxed text-danger-ink">{item.note}</p>}
+            {item.note && <p className="mt-2 text-[11px] leading-relaxed text-danger-ink">{t(item.note)}</p>}
 
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 {option && (
@@ -279,7 +279,7 @@ function InlineRow({ item, review, active }: { item: AcademicItem; review: Acade
                     </span>
                 </span>
             </button>
-            {item.note && <p className="px-3.5 pb-2.5 text-[11px] leading-relaxed text-danger-ink">{item.note}</p>}
+            {item.note && <p className="px-3.5 pb-2.5 text-[11px] leading-relaxed text-danger-ink">{t(item.note)}</p>}
         </li>
     );
 }
@@ -378,7 +378,7 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                 </div>
                 {inline && (
                     <p className="mt-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-muted">{t("Suggestions appear right in the paper:")}{' '}
-                        <del className="rounded bg-danger-soft px-0.5 text-danger-ink">red, struck-through words</del>{" "}{t("are removed,")}{' '}
+                        <del className="rounded bg-danger-soft px-0.5 text-danger-ink">{t("red, struck-through words")}</del>{" "}{t("are removed,")}{' '}
                         <ins className="rounded bg-accent-soft px-0.5 text-accent-soft-ink no-underline">{t("green words")}</ins>{" "}{t("are added. Each sentence ends with")}{" "}<b className="font-semibold text-ink">{t("✓ Accept")}</b>, <b className="font-semibold text-ink">{t("↻ Another")}</b>{' '}{t("and")}{" "}<b className="font-semibold text-ink">✕</b>{" "}{t("(skip).")}</p>
                 )}
                 {!inline && state.items.length > 0 && (

@@ -1,6 +1,7 @@
 import { cn } from '@/lib/cn';
 import type { PaperStatus } from '../types/conference.type';
 import { PAPER_STATUS_META } from '../utils/paper';
+import { useT } from '@/lib/i18n';
 
 const STATUS_DOT_CLASS: Record<PaperStatus, string> = {
     draft: 'bg-ink-muted/60',
@@ -11,6 +12,7 @@ const STATUS_DOT_CLASS: Record<PaperStatus, string> = {
 };
 
 export function PaperStatusBadge({ status, className }: { status: PaperStatus; className?: string }) {
+    const { t } = useT();
     const meta = PAPER_STATUS_META[status];
     const dotClass = STATUS_DOT_CLASS[status] ?? 'bg-ink-muted';
 
@@ -23,7 +25,7 @@ export function PaperStatusBadge({ status, className }: { status: PaperStatus; c
             )}
         >
             <span className={cn('size-1.5 shrink-0 rounded-full', dotClass)} aria-hidden />
-            {meta.label}
+            {t(meta.label)}
         </span>
     );
 }

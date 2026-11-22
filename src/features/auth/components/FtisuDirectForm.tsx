@@ -58,7 +58,7 @@ export function FtisuDirectForm() {
                 <Input label={t("Full name")} name="full_name" required />
                 <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-semibold text-ink-muted" aria-hidden>{t("Email type")}</span>
-                    <Select name="email_kind" value={personal ? 'PERSONAL' : 'UIT'} onChange={kind => setPersonal(kind === 'PERSONAL')} options={EMAIL_KINDS} label={t("Email type")} size="xl" />
+                    <Select name="email_kind" value={personal ? 'PERSONAL' : 'UIT'} onChange={kind => setPersonal(kind === 'PERSONAL')} options={EMAIL_KINDS.map((option) => ({ ...option, label: t(option.label) }))} label={t("Email type")} size="xl" />
                 </div>
                 {personal && <Input label={t("Personal email")} type="email" name="personal_email" required />}
             </> : <Input label={t("Email FTISU")} name="email" type="email" autoComplete="email" required />}
@@ -67,7 +67,7 @@ export function FtisuDirectForm() {
             <Button type="submit" loading={busy} fullWidth>{register ? t("Sign up with FTISU") : t("Sign in with FTISU")}</Button>
             <Button type="button" variant="secondary" fullWidth onClick={() => setRegister(!register)}>{register ? t("I already have an account") : t("Create an FTISU account")}</Button>
         </form>}
-        {message && <p role="status" className="my-3 text-sm">{message}</p>}
+        {message && <p role="status" className="my-3 text-sm">{t(message)}</p>}
         <Link href={withNext('/auth/login', next)} className="mt-4 block text-brand underline">{t("Back to sign in")}</Link>
     </div>;
 }

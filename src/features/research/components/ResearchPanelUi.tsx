@@ -51,11 +51,13 @@ export function PanelHeader({
     description: string;
     action?: React.ReactNode;
 }) {
+    // Shared panels translate what they are given, so callers can pass message constants as they are.
+    const { t } = useT();
     return (
         <div className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold text-ink">{title}</h2>
-                <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">{description}</p>
+                <h2 className="text-sm font-semibold text-ink">{t(title)}</h2>
+                <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">{t(description)}</p>
             </div>
             {action}
         </div>
@@ -95,12 +97,13 @@ export function RunButton({
 }
 
 export function ErrorBanner({ message }: { message: string | null }) {
+    const { t } = useT();
     if (!message) {
         return null;
     }
     return (
         <div className="m-3 rounded-lg border border-danger-line bg-danger-soft px-3 py-2.5 text-[12px] text-danger-ink">
-            {message}
+            {t(message)}
         </div>
     );
 }
@@ -114,24 +117,26 @@ export function EmptyPanel({
     title: string;
     description: string;
 }) {
+    const { t } = useT();
     return (
         <div className="flex flex-col items-center px-8 py-14 text-center">
             <span className="grid size-14 place-items-center rounded-xl border border-line bg-canvas-accent text-ink-subtle">
                 <Icon className="size-6" aria-hidden />
             </span>
-            <p className="mt-4 text-sm font-semibold text-ink">{title}</p>
+            <p className="mt-4 text-sm font-semibold text-ink">{t(title)}</p>
             <p className="mt-1.5 max-w-[280px] text-[12.5px] leading-relaxed text-ink-muted">
-                {description}
+                {t(description)}
             </p>
         </div>
     );
 }
 
 export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
+    const { t } = useT();
     const meta = severityMeta[severity];
     return (
         <span className={cn('inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold', meta.className)}>
-            {meta.label}
+            {t(meta.label)}
         </span>
     );
 }
@@ -151,11 +156,12 @@ export function MetricCard({
         warning: 'text-warn-ink',
         danger: 'text-danger-ink',
     }[tone];
+    const { t } = useT();
 
     return (
         <div className="rounded-xl border border-line bg-surface p-3 shadow-soft">
             <p className={cn('text-xl font-semibold tabular-nums', toneClass)}>{value}</p>
-            <p className="mt-1 text-[10.5px] font-medium uppercase tracking-wide text-ink-subtle">{label}</p>
+            <p className="mt-1 text-[10.5px] font-medium uppercase tracking-wide text-ink-subtle">{t(label)}</p>
         </div>
     );
 }

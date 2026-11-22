@@ -27,7 +27,7 @@ import { canCreateConference } from '@/lib/permissions';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
 import type { ConferenceSummary } from '../types/conference.type';
-import { conferenceErrorMessage, deleteConferenceConfirmation, formatDeadline } from '../utils/paper';
+import { conferenceErrorMessage, deadlineSummary, deleteConferenceConfirmation, formatDeadline } from '../utils/paper';
 import { ConferenceContent, ConferencePage } from './ConferenceHeader';
 import { ConferenceSettingsDialog } from './ConferenceSettingsDialog';
 import { ReviewerList } from './ReviewerList';
@@ -293,8 +293,7 @@ function ConferenceCard({
                 )}
             >
                 <CalendarClock className="size-3.5 shrink-0" aria-hidden />
-                <span>{t("Deadline: {label}", { label: deadline.label })}{deadline.daysLeft !== null &&
-                        (deadline.overdue ? ' · passed' : ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`)}
+                <span>{deadlineSummary(deadline, t)}
                 </span>
             </p>
 

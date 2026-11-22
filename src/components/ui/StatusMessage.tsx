@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 interface StatusMessageProps {
     type: "success" | "error" | null;
@@ -8,6 +9,8 @@ interface StatusMessageProps {
 }
 
 export const StatusMessage = ({ type, text, className }: StatusMessageProps) => {
+    // Messages often come from the server or a constant in English; they are filed under that wording.
+    const { t } = useT();
     if (!text || !type) {
         return null;
     }
@@ -27,7 +30,7 @@ export const StatusMessage = ({ type, text, className }: StatusMessageProps) => 
             )}
         >
             <Icon className="mt-px size-4 shrink-0" aria-hidden />
-            <span className="leading-snug">{text}</span>
+            <span className="leading-snug">{t(text)}</span>
         </div>
     );
 };

@@ -49,7 +49,7 @@ export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
                     )}
                 >
                     <Icon className="size-4 shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1 leading-snug">{notice.text}</span>
+                    <span className="min-w-0 flex-1 leading-snug">{t(notice.text)}</span>
 
                     {notice.action && (
                         <button
@@ -60,7 +60,7 @@ export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
                             }}
                             className="shrink-0 cursor-pointer rounded px-2 py-1 font-semibold text-brand transition-colors hover:bg-brand-soft"
                         >
-                            {notice.action.label}
+                            {t(notice.action.label)}
                             {notice.undoable && (
                                 <kbd className="ml-1.5 font-sans text-[11px] font-normal text-ink-subtle">Ctrl+Z</kbd>
                             )}

@@ -153,7 +153,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                                         <FileCode2 className="size-3.5 text-ink-subtle" aria-hidden />
                                         {option.label}
                                     </span>
-                                    <span className="block text-xs text-ink-muted">{option.hint}</span>
+                                    <span className="block text-xs text-ink-muted">{t(option.hint)}</span>
                                 </span>
                             </label>
                         ))}
@@ -174,7 +174,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                         className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-brand hover:underline"
                     >
                         <Upload className="size-3.5" aria-hidden />{t("Import the conference’s .tex file")}</button>
-                    <p className="mt-1 text-xs text-ink-subtle">{t("New group projects start from this template. Use")}{" "}{'{{TITLE}}'}{" "}{t("to insert the paper title.")}</p>
+                    <p className="mt-1 text-xs text-ink-subtle">{t("New group projects start from this template. Use {placeholder} to insert the paper title.", { placeholder: '{{TITLE}}' })}</p>
                 </fieldset>
 
                 <div className="grid gap-4 sm:grid-cols-2">

@@ -388,7 +388,7 @@ function AdvisorActions({
                         onClick={() => void markSubmitted()}
                     >{t("Mark v{number} as submitted", { number: approved.number })}</Button>
                 )}
-                {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
+                {error && <p className="mt-2 text-xs font-medium text-danger-ink">{t(error)}</p>}
             </div>
         );
     }
@@ -430,7 +430,7 @@ function AdvisorActions({
                 <Button onClick={() => void decide('approved')} loading={busy === 'approved'} disabled={busy !== null}>
                     {busy !== 'approved' && <CheckCircle2 className="size-4" aria-hidden />}{t("Approve v{number}", { number: latest?.number })}</Button>
             </div>
-            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
+            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{t(error)}</p>}
         </div>
     );
 }
@@ -495,6 +495,7 @@ const EVENT_DOT: Record<PaperEventType, string> = {
 };
 
 function HistoryList({ paper }: { paper: Paper }) {
+    const { t } = useT();
     return (
         <ol className="relative px-5 py-4">
             {[...paper.history].reverse().map((event) => (
@@ -507,7 +508,7 @@ function HistoryList({ paper }: { paper: Paper }) {
                         aria-hidden
                     />
                     <p className="text-[13px] font-semibold text-ink">
-                        {EVENT_LABEL[event.type]}
+                        {t(EVENT_LABEL[event.type])}
                         {event.versionNumber !== null && ` · v${event.versionNumber}`}
                     </p>
                     <p className="text-[11.5px] text-ink-subtle">

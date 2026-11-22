@@ -67,7 +67,8 @@ export const Sidebar = ({
             </div>
 
             <nav aria-label={t("Projects")} className={cn("flex-1 space-y-0.5", collapsed ? "px-2.5" : "px-3")}>
-                {NAV_ITEMS.map(({ id, icon: Icon, label }) => {
+                {NAV_ITEMS.map(({ id, icon: Icon, label: labelKey }) => {
+                    const label = t(labelKey);
                     const active = activeView === id;
                     const content = (
                         <>

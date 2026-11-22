@@ -9,7 +9,7 @@ import { StatusMessage } from '@/components/ui/StatusMessage';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { conferenceService } from '../services/conference.service';
 import type { ConferenceInvite } from '../types/conference.type';
-import { conferenceErrorMessage, formatDeadline } from '../utils/paper';
+import { conferenceErrorMessage, deadlineSummary, formatDeadline } from '../utils/paper';
 import ConferenceListPage from './ConferenceListPage';
 import { Modal } from './Modal';
 import { useT } from '@/lib/i18n';
@@ -77,7 +77,7 @@ export default function ConferenceJoinPage({ code }: { code: string }) {
                             <span className="inline-flex items-center gap-1.5">
                                 <UserRound className="size-4" aria-hidden />{" "}{t("Organiser: {advisorName}", { advisorName: invite.advisorName })}</span>
                             <span className="inline-flex items-center gap-1.5">
-                                <CalendarClock className="size-4" aria-hidden />{" "}{t("Deadline: {label}", { label: deadline.label })}</span>
+                                <CalendarClock className="size-4" aria-hidden />{" "}{deadlineSummary(deadline, t)}</span>
                         </div>
 
                         {invite.alreadyMember ? (

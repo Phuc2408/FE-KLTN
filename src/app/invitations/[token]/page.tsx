@@ -10,7 +10,7 @@ import { sharingService } from "@/features/sharing";
 import type { InvitationDetails } from "@/features/sharing";
 import { clientApi } from "@/lib/api-instance";
 import type { IUserProfileRes } from "@/types/user.type";
-import { msg, useT } from "@/lib/i18n";
+import { DATE_LOCALES, msg, useT } from "@/lib/i18n";
 
 const messageFromError = (error: unknown) =>
     typeof error === "object" && error !== null && "message" in error
@@ -18,7 +18,7 @@ const messageFromError = (error: unknown) =>
         : msg("Could not process the invitation.");
 
 export default function InvitationPage() {
-    const { t } = useT();
+    const { t, rich, locale } = useT();
     const { token } = useParams<{ token: string }>();
     const router = useRouter();
     const [invitation, setInvitation] = useState<InvitationDetails | null>(null);
@@ -108,7 +108,7 @@ export default function InvitationPage() {
                             <div className="space-y-5">
                                 <div>
                                     <p className="text-sm text-ink-muted">
-                                        <strong className="text-ink">{invitation.inviterName}</strong>{" "}{t("invited you to join")}</p>
+                                        {rich("<b>{name}</b> invited you to join", { b: (chunk) => <strong className="text-ink">{chunk}</strong> }, { name: invitation.inviterName })}</p>
                                     <p className="mt-2 text-xl font-bold text-ink">{invitation.projectTitle}</p>
                                     <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
                                         <span className="inline-flex items-center gap-1.5 rounded bg-brand-soft px-2.5 py-1.5 text-brand-soft-ink">
@@ -116,13 +116,13 @@ export default function InvitationPage() {
                                             {invitation.role === "editor" ? t("Can edit") : t("Can view")}
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 rounded bg-canvas-accent px-2.5 py-1.5 text-ink-muted">
-                                            <Clock3 className="size-3.5" aria-hidden />{t("Expires {value}", { value: new Date(invitation.expiresAt).toLocaleDateString("en-GB") })}</span>
+                                            <Clock3 className="size-3.5" aria-hidden />{t("Expires {date}", { date: new Date(invitation.expiresAt).toLocaleDateString(DATE_LOCALES[locale]) })}</span>
                                     </div>
                                 </div>
 
                                 {error && (
                                     <div role="alert" className="rounded-lg border border-danger-line bg-danger-soft px-3.5 py-3 text-[13px] font-medium text-danger-ink">
-                                        {error}
+                                        {t(error)}
                                     </div>
                                 )}
 
@@ -141,15 +141,15 @@ export default function InvitationPage() {
                                         )}
                                     </div>
                                 ) : !actionable ? (
-                                    <div className="rounded-lg border border-line bg-canvas-accent px-4 py-3 text-sm text-ink-muted">{t("This invitation is")}{" "}<strong>{invitation.status}</strong>{" "}{t("and can no longer be used.")}</div>
+                                    <div className="rounded-lg border border-line bg-canvas-accent px-4 py-3 text-sm text-ink-muted">{rich("This invitation is <b>{status}</b> and can no longer be used.", { b: (chunk) => <strong>{chunk}</strong> }, { status: t(invitation.status) })}</div>
                                 ) : !signedInEmail ? (
                                     <div className="rounded-lg border border-line bg-canvas-accent p-4">
-                                        <p className="text-sm text-ink-muted">{t("Sign in as")}{" "}<strong className="text-ink">{invitation.email}</strong>{" "}{t("to respond.")}</p>
+                                        <p className="text-sm text-ink-muted">{rich("Sign in as <b>{email}</b> to respond.", { b: (chunk) => <strong className="text-ink">{chunk}</strong> }, { email: invitation.email })}</p>
                                         <Link href={signInUrl} className="mt-3 inline-flex h-10 items-center gap-2 rounded bg-brand px-4 text-sm font-medium text-brand-ink hover:opacity-90">
                                             <LogIn className="size-4" aria-hidden />{" "}{t("Sign in")}</Link>
                                     </div>
                                 ) : !emailMatches ? (
-                                    <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">{t("You are signed in as")}{" "}<strong>{signedInEmail}</strong>{t(", but this invitation is for")}{" "}<strong>{invitation.email}</strong>.
+                                    <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">{rich("You are signed in as <b>{signedIn}</b>, but this invitation is for <b>{invited}</b>.", { b: (chunk) => <strong>{chunk}</strong> }, { signedIn: signedInEmail, invited: invitation.email })}
                                         <button
                                             type="button"
                                             onClick={() => {

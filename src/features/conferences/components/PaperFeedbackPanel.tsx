@@ -32,6 +32,7 @@ import type {
 import { fillTemplate } from '../templates';
 import {
     conferenceErrorMessage,
+    daysLeftText,
     formatDeadline,
     latestVersion,
     saveBlob,
@@ -153,8 +154,8 @@ export default function PaperFeedbackPanel({
                         <p className="mt-0.5 truncate text-sm font-bold text-ink">{paper.title}</p>
                         <p className={cn('mt-0.5 flex items-center gap-1 text-[12px]', deadline.overdue ? 'text-danger-ink' : 'text-ink-subtle')}>
                             <CalendarClock className="size-3.5" aria-hidden />
-                            {deadline.label}
-                            {deadline.daysLeft !== null && !deadline.overdue && ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`}
+                            {t(deadline.label)}
+                            {daysLeftText(deadline, t) && ` · ${daysLeftText(deadline, t)}`}
                         </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
@@ -307,7 +308,7 @@ function SubmitVersion({
         };
     }, [pdfUrl]);
 
-    const checks = submissionChecks(conference, pdfUrl ? pageCount : undefined);
+    const checks = submissionChecks(conference, pdfUrl ? pageCount : undefined, Date.now(), t);
     const blocked = checks.some((check) => !check.ok);
 
     const submit = async () => {
@@ -395,7 +396,7 @@ function AttachPaper({
     projectName: string;
     onAttached: () => void;
 }) {
-    const { t } = useT();
+    const { t, rich } = useT();
     const [conferences, setConferences] = useState<ConferenceSummary[] | null>(null);
     const [conferenceId, setConferenceId] = useState('');
     const [title, setTitle] = useState('');
@@ -442,8 +443,10 @@ function AttachPaper({
             {conferences === null ? (
                 <Loader2 className="mt-5 size-5 animate-spin text-brand" aria-hidden />
             ) : conferences.length === 0 ? (
-                <p className="mt-5 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-ink-muted">{t("An administrator has not added you to any conference yet. Ask them to create one on the")}{' '}
-                    <Link href="/conferences" className="font-semibold text-brand hover:underline">{t("Conferences")}</Link>{' '}{t("page and add your email.")}</p>
+                <p className="mt-5 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-ink-muted">
+                    {rich("An administrator has not added you to any conference yet. Ask them to create one on the <link>Conferences</link> page and add your email.", {
+                        link: (chunk) => <Link href="/conferences" className="font-semibold text-brand hover:underline">{chunk}</Link>,
+                    })}</p>
             ) : (
                 <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
                     {selected?.templateContent && (
@@ -478,7 +481,7 @@ function AttachPaper({
                         className="h-10"
                     />
                     <p className="text-xs text-ink-muted">{t("The paper belongs to your group in the conference. Each conference uses its own project; to submit to another conference, make a copy and bring over what you need.")}</p>
-                    {error && <p className="text-xs font-medium text-danger-ink">{error}</p>}
+                    {error && <p className="text-xs font-medium text-danger-ink">{t(error)}</p>}
                     <Button type="submit" loading={submitting} disabled={!conferenceId}>{t("Attach to conference")}</Button>
                 </form>
             )}

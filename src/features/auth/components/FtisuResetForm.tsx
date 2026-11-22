@@ -30,7 +30,7 @@ export function FtisuResetForm({ token }: { token: string }) {
         <Input label={t("New password")} name="new_password" type="password" autoComplete="new-password" minLength={8} required />
         <Input label={t("Confirm the new password")} name="confirm_password" type="password" autoComplete="new-password" minLength={8} required />
         <Button type="submit" loading={busy} disabled={!token}>{t("Reset the FTISU password")}</Button>
-        {message && <p role="status">{message}</p>}
+        {message && <p role="status">{t(message)}</p>}
         <Link href="/auth/login" className="block text-brand underline">{t("Back to sign in")}</Link>
     </form>;
 }

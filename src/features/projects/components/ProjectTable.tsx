@@ -293,14 +293,14 @@ export const ProjectTable = ({
                     </span>
 
                     <p className="mt-4 text-sm font-semibold text-ink">
-                        {isFiltered ? t("No projects match") : emptyTitle}
+                        {isFiltered ? t("No projects match") : t(emptyTitle)}
                     </p>
                     {/* Two lines reserved: the views' descriptions wrap differently, and the box
                         should be the same height on every empty tab. */}
                     <p className="mt-1.5 min-h-[2lh] max-w-xs text-[13px] leading-relaxed text-ink-muted">
                         {isFiltered
                             ? t("Try another search, or clear it to see them all.")
-                            : emptyDescription}
+                            : t(emptyDescription)}
                     </p>
 
                 </div>

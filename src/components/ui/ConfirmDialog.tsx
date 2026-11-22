@@ -102,7 +102,7 @@ function ConfirmDialog({
 
                     <div className="min-w-0 flex-1">
                         <h2 id={titleId} className="font-display text-lg font-bold text-ink">
-                            {title}
+                            {t(title)}
                         </h2>
                         <div id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                             {subject && (
@@ -110,7 +110,7 @@ function ConfirmDialog({
                                     {subject}
                                 </p>
                             )}
-                            <p>{description}</p>
+                            <p>{t(description)}</p>
                         </div>
                     </div>
                 </div>
@@ -118,7 +118,7 @@ function ConfirmDialog({
                 <div className="mt-6 flex justify-end gap-2">
                     <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>{t("Cancel")}</Button>
                     <Button ref={confirmRef} type="button" variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm}>
-                        {confirmLabel}
+                        {t(confirmLabel)}
                     </Button>
                 </div>
             </div>

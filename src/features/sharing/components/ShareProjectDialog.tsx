@@ -262,7 +262,7 @@ export function ShareProjectDialog({
                                         <Select
                                             value={role}
                                             onChange={setRole}
-                                            options={ROLE_OPTIONS}
+                                            options={ROLE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
                                             label={t("Role of the invited person")}
                                             className="shrink-0 sm:w-32"
                                         />
@@ -276,7 +276,7 @@ export function ShareProjectDialog({
 
                             {error && (
                                 <div role="alert" className="rounded-lg border border-danger-line bg-danger-soft px-3.5 py-3 text-[13px] font-medium text-danger-ink">
-                                    {error}
+                                    {t(error)}
                                 </div>
                             )}
 
@@ -303,7 +303,7 @@ export function ShareProjectDialog({
                                                             value={member.role as InviteRole}
                                                             disabled={busyId === member.id}
                                                             onChange={(next) => void updateRole(member.id, next)}
-                                                            options={ROLE_OPTIONS}
+                                                            options={ROLE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
                                                             label={t("Role of {name}", { name: member.name })}
                                                             size="sm"
                                                             className="w-28"
@@ -322,7 +322,7 @@ export function ShareProjectDialog({
                                                 ) : (
                                                     <span className="flex items-center gap-1 text-xs font-medium text-ink-muted">
                                                         {isOwner && <ShieldCheck className="size-3.5 text-brand" aria-hidden />}
-                                                        {roleLabel[member.role]}
+                                                        {t(roleLabel[member.role])}
                                                     </span>
                                                 )}
                                             </div>
@@ -342,7 +342,7 @@ export function ShareProjectDialog({
                                                 </span>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
-                                                    <p className="text-xs text-ink-muted">{t("{value} · pending", { value: roleLabel[invitation.role] })}</p>
+                                                    <p className="text-xs text-ink-muted">{t("{role} · pending", { role: t(roleLabel[invitation.role]) })}</p>
                                                 </div>
                                                 {invitation.inviteUrl && (
                                                     <button

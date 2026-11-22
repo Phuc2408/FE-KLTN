@@ -43,7 +43,7 @@ export function ReviewProgress({ conference, paper }: { conference: Conference; 
                         <li key={reviewer.email} className="flex justify-between gap-2">
                             <span className="truncate" title={reviewer.email}>{reviewer.name || reviewer.email}</span>
                             <span className={cn('shrink-0', decision === 'approved' && 'text-brand', decision === 'changes_requested' && 'text-warn-ink')}>
-                                {decision ? DECISION_LABEL[decision] : t("Pending")}
+                                {decision ? t(DECISION_LABEL[decision]) : t("Pending")}
                             </span>
                         </li>
                     );

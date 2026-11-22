@@ -69,7 +69,7 @@ export function FtisuAccountPanel({ roles }: { roles: string[] }) {
             )}
         >
             <h3 className="text-sm font-semibold text-ink">{t("FTISU account")}</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{t("Roles:")}{" "}{roles.join(', ') || 'none'}{t(". Your name and email are synced from FTISU LMS.")}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{t("Roles: {roles}. Your name and email are synced from FTISU LMS.", { roles: roles.join(', ') || t("none") })}</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button type="button" size="sm" variant="secondary" loading={checking} onClick={() => void verify()}>{t("Check the FTISU session")}</Button>
                 {accountUrl && <a href={accountUrl} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-brand hover:underline">{t("Open FTISU LMS")}</a>}

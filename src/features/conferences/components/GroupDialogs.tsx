@@ -307,12 +307,16 @@ export function AddGroupMembersDialog({
                             onChange={(event) => setInviteToProjects(event.target.checked)}
                             className="mt-0.5 shrink-0 accent-[var(--color-brand)]"
                         />
-                        <span>{t("Invite them as editors to the group’s {ownedPapersCount}", { ownedPapersCount: ownedPapers.length })}{" "}{ownedPapers.length === 1 ? 'project' : 'projects'}{" "}{t("that you own")}<span className="block text-xs text-ink-muted">{t("So the new members can open the paper in the editor.")}</span>
+                        <span>{ownedPapers.length === 1
+                            ? t("Invite them as editors to the group’s {count} project that you own", { count: ownedPapers.length })
+                            : t("Invite them as editors to the group’s {count} projects that you own", { count: ownedPapers.length })}<span className="block text-xs text-ink-muted">{t("So the new members can open the paper in the editor.")}</span>
                         </span>
                     </label>
                 )}
                 {!isAdvisor && selected.length > 0 && ownedPapers !== null && notOwned > 0 && (
-                    <p className="text-xs text-ink-muted">{t("{notOwned} other", { notOwned })}{" "}{notOwned === 1 ? t("project of the group is") : t("projects of the group are")}{" "}{t("owned by someone else: ask them to invite through “Share project”.")}</p>
+                    <p className="text-xs text-ink-muted">{notOwned === 1
+                        ? t("{count} other project of the group is owned by someone else: ask them to invite through “Share project”.", { count: notOwned })
+                        : t("{count} other projects of the group are owned by someone else: ask them to invite through “Share project”.", { count: notOwned })}</p>
                 )}
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />

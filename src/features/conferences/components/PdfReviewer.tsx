@@ -279,7 +279,7 @@ export default function PdfReviewer({
                                 onClick={(event) => clickPage(page, event)}
                                 className={cn(
                                     'relative isolate scroll-mt-16 bg-white shadow-card',
-                                    pointMode && t("cursor-crosshair select-none [&_.textLayer]:pointer-events-none"),
+                                    pointMode && "cursor-crosshair select-none [&_.textLayer]:pointer-events-none",
                                 )}
                             >
                                 <Page pageNumber={page} width={width} renderTextLayer renderAnnotationLayer={false} />
@@ -326,7 +326,7 @@ export default function PdfReviewer({
                                             }}
                                             onClick={() => onSelectComment(comment.id)}
                                             title={comment.text || t("Comment with images")}
-                                            aria-label={t("Comment {value}: {value2}", { value: numberOf.get(comment.id), value2: comment.text || t("attached images") })}
+                                            aria-label={t("Comment {number}: {text}", { number: numberOf.get(comment.id), text: comment.text || t("attached images") })}
                                             style={{
                                                 left: comment.selection ? 'calc(100% + 4px)' : `${comment.x * 100}%`,
                                                 top: `${comment.y * 100}%`,
