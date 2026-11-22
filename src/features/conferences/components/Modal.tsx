@@ -2,6 +2,7 @@
 
 import { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 interface ModalProps {
     title: string;
@@ -14,6 +15,7 @@ interface ModalProps {
 
 /** Dialog frame matching ShareProjectDialog: Escape / backdrop click closes it. */
 export function Modal({ title, subtitle, icon, onClose, busy = false, children }: ModalProps) {
+    const { t } = useT();
     const titleId = useId();
 
     useEffect(() => {
@@ -59,7 +61,7 @@ export function Modal({ title, subtitle, icon, onClose, busy = false, children }
                         type="button"
                         onClick={onClose}
                         disabled={busy}
-                        aria-label="Close"
+                        aria-label={t("Close")}
                         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-canvas-accent hover:text-ink disabled:cursor-wait disabled:opacity-50"
                     >
                         <X className="size-4" aria-hidden />

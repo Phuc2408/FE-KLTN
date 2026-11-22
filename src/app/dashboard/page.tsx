@@ -12,33 +12,34 @@ import { SHARING_ENABLED, SUPPORTS_PROJECT_ACTIONS, MOCK_MODE } from "@/lib/capa
 import { ShareProjectDialog } from "@/features/sharing";
 import type { ProjectView } from "@/features/projects/types/project.type";
 import type { IProject } from "@/features/projects/types/project.type";
+import { msg, useT } from "@/lib/i18n";
 
 const PROJECTS_PER_PAGE = 10;
 
 const VIEW_COPY: Record<ProjectView, { title: string; searchPlaceholder: string; empty: string; description: string }> = {
     all: {
-        title: "All projects",
-        searchPlaceholder: "Search all projects…",
-        empty: "No projects yet",
-        description: "Choose “New project” to start from a blank project or import a ZIP file.",
+        title: msg("All projects"),
+        searchPlaceholder: msg("Search all projects…"),
+        empty: msg("No projects yet"),
+        description: msg("Choose “New project” to start from a blank project or import a ZIP file."),
     },
     shared: {
-        title: "Shared with you",
-        searchPlaceholder: "Search projects shared with you…",
-        empty: "No shared projects yet",
-        description: "Projects others share with you will appear here.",
+        title: msg("Shared with you"),
+        searchPlaceholder: msg("Search projects shared with you…"),
+        empty: msg("No shared projects yet"),
+        description: msg("Projects others share with you will appear here."),
     },
     archived: {
-        title: "Archived projects",
-        searchPlaceholder: "Search archived projects…",
-        empty: "No archived projects",
-        description: "Projects you archive will appear here.",
+        title: msg("Archived projects"),
+        searchPlaceholder: msg("Search archived projects…"),
+        empty: msg("No archived projects"),
+        description: msg("Projects you archive will appear here."),
     },
     trashed: {
-        title: "Trash",
-        searchPlaceholder: "Search the trash…",
-        empty: "The trash is empty",
-        description: "Projects you move to the trash will appear here.",
+        title: msg("Trash"),
+        searchPlaceholder: msg("Search the trash…"),
+        empty: msg("The trash is empty"),
+        description: msg("Projects you move to the trash will appear here."),
     },
 };
 
@@ -54,6 +55,7 @@ const viewFromAddress = (): ProjectView => {
 };
 
 export default function DashboardPage() {
+    const { t } = useT();
     const [query, setQuery] = useState("");
     const [activeView, setActiveView] = useState<ProjectView>(viewFromAddress);
     const [sharingProject, setSharingProject] = useState<IProject | null>(null);
@@ -143,8 +145,7 @@ export default function DashboardPage() {
                 />
 
                 {MOCK_MODE && (
-                    <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">
-                        Running in <strong>mock mode</strong>: data stays in this browser
+                    <p className="mb-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink">{t("Running in")}{" "}<strong>{t("mock mode")}</strong>: data stays in this browser
                         and the backend is never called.
                     </p>
                 )}
@@ -187,7 +188,7 @@ export default function DashboardPage() {
                             onPageSizeChange={changePageSize}
                             summary={visibleProjects.length
                                 ? `Showing ${firstShown}–${lastShown} of ${visibleProjects.length} ${visibleProjects.length === 1 ? "project" : "projects"}`
-                                : "No projects to show"}
+                                : t("No projects to show")}
                         />
                     )}
                 />

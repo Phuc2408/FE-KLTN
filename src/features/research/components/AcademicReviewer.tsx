@@ -25,12 +25,13 @@ import type { AcademicReview } from '../hooks/useAcademicReview';
 import { AcademicItem, AcademicOption } from '../types/academic.type';
 import { warningLabel } from '../utils/academicWarnings';
 import { EmptyPanel, ErrorBanner } from './ResearchPanelUi';
+import { msg, useT } from '@/lib/i18n';
 
 type Filter = 'open' | 'accepted' | 'dismissed';
 
 const VIEW_MODES: Array<{ id: AcademicViewMode; label: string; icon: typeof LayoutList; hint: string }> = [
-    { id: 'cards', label: 'Cards', icon: LayoutList, hint: 'Each suggestion is a card in this panel' },
-    { id: 'inline', label: 'Inline', icon: PenLine, hint: 'Suggestions appear in the editor, like Track Changes' },
+    { id: 'cards', label: msg("Cards"), icon: LayoutList, hint: msg("Each suggestion is a card in this panel") },
+    { id: 'inline', label: msg("Inline"), icon: PenLine, hint: msg("Suggestions appear in the editor, like Track Changes") },
 ];
 
 /** The original with removed words struck through, or the suggestion with added words highlighted. */
@@ -59,6 +60,7 @@ function DiffText({ option, side }: { option: AcademicOption; side: 'original' |
 }
 
 function PriorityBadge({ item }: { item: AcademicItem }) {
+    const { t } = useT();
     const strong = item.flagged === true;
     return (
         <span
@@ -66,27 +68,27 @@ function PriorityBadge({ item }: { item: AcademicItem }) {
                 'rounded-full px-2 py-0.5 text-[10px] font-semibold',
                 strong ? 'bg-warn-soft text-warn-ink' : 'bg-surface-muted text-ink-subtle',
             )}
-            title={item.pRevise === null ? undefined : `Estimated need for revision: ${Math.round(item.pRevise * 100)}%`}
+            title={item.pRevise === null ? undefined : t("Estimated need for revision: {value}%", { value: Math.round(item.pRevise * 100) })}
         >
-            {strong ? 'Not academic enough' : 'Could read better'}
+            {strong ? t("Not academic enough") : t("Could read better")}
         </span>
     );
 }
 
 function LineButton({ item, onReveal }: { item: AcademicItem; onReveal: (key: string) => void }) {
+    const { t } = useT();
     return (
         <button
             type="button"
             onClick={() => onReveal(item.key)}
             className="cursor-pointer rounded-md font-mono text-[10.5px] font-medium text-brand hover:underline"
-            title="Select this sentence in the editor"
-        >
-            line {item.line}
-        </button>
+            title={t("Select this sentence in the editor")}
+        >{t("line {line}", { line: item.line })}</button>
     );
 }
 
 function SuggestionCard({ item, review, active }: { item: AcademicItem; review: AcademicReview; active: boolean }) {
+    const { t } = useT();
     const option = item.options[item.current];
     const onReveal = review.reveal;
 
@@ -95,8 +97,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
             <li className="flex items-start gap-2.5 p-3">
                 <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
                 <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-ink">
-                        Applied to the paper · <LineButton item={item} onReveal={onReveal} />
+                    <p className="text-[11px] font-semibold text-ink">{t("Applied to the paper ·")}{" "}<LineButton item={item} onReveal={onReveal} />
                     </p>
                     <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">{item.applied}</p>
                     {item.note && <p className="mt-1 text-[11px] text-danger-ink">{item.note}</p>}
@@ -106,9 +107,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     onClick={() => review.undo(item.key)}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-[10.5px] font-medium text-ink-muted hover:bg-surface-muted"
                 >
-                    <CornerUpLeft className="size-3" aria-hidden />
-                    Undo
-                </button>
+                    <CornerUpLeft className="size-3" aria-hidden />{t("Undo")}</button>
             </li>
         );
     }
@@ -125,9 +124,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     onClick={() => review.restore(item.key)}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-[10.5px] font-medium text-ink-muted hover:bg-surface-muted"
                 >
-                    <Eye className="size-3" aria-hidden />
-                    Restore
-                </button>
+                    <Eye className="size-3" aria-hidden />{t("Restore")}</button>
             </li>
         );
     }
@@ -137,7 +134,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
         <li
             id={`academic-card-${item.key}`}
             className={cn('scroll-mt-2 p-3.5 transition-colors', active && 'bg-brand-soft/40 shadow-[inset_3px_0_0_var(--brand)]')}
-            aria-label={`Suggestion for line ${item.line}`}
+            aria-label={t("Suggestion for line {line}", { line: item.line })}
             aria-current={active || undefined}
         >
             <div className="flex items-center justify-between gap-2">
@@ -149,7 +146,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     <div className="flex shrink-0 items-center gap-0.5 text-[10.5px] text-ink-subtle">
                         <button
                             type="button"
-                            aria-label="Previous suggestion"
+                            aria-label={t("Previous suggestion")}
                             disabled={item.current === 0}
                             onClick={() => review.select(item.key, item.current - 1)}
                             className="cursor-pointer rounded p-0.5 hover:bg-surface-muted disabled:cursor-default disabled:opacity-40"
@@ -161,7 +158,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                         </span>
                         <button
                             type="button"
-                            aria-label="Next suggestion"
+                            aria-label={t("Next suggestion")}
                             disabled={item.current === item.options.length - 1}
                             onClick={() => review.select(item.key, item.current + 1)}
                             className="cursor-pointer rounded p-0.5 hover:bg-surface-muted disabled:cursor-default disabled:opacity-40"
@@ -176,11 +173,9 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                 type="button"
                 onClick={() => onReveal(item.key)}
                 className="mt-2 block w-full cursor-pointer rounded-lg border-l-2 border-warn bg-surface-muted px-3 py-2 text-left hover:bg-warn-soft"
-                title="Select this sentence in the editor"
+                title={t("Select this sentence in the editor")}
             >
-                <span className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-                    Original
-                    <span className="font-normal normal-case tracking-normal text-brand">show in the paper ↗</span>
+                <span className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Original")}<span className="font-normal normal-case tracking-normal text-brand">{t("show in the paper ↗")}</span>
                 </span>
                 <span className="mt-0.5 block text-[12px] leading-relaxed text-ink-muted">
                     {option ? <DiffText option={option} side="original" /> : item.original}
@@ -189,7 +184,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
 
             {option ? (
                 <div className="mt-2 rounded-lg border border-line bg-canvas-accent px-3 py-2">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Suggestion</span>
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Suggestion")}</span>
                     <p className="mt-0.5 text-[12px] leading-relaxed text-ink" aria-live="polite">
                         <DiffText option={option} side="suggestion" />
                     </p>
@@ -205,9 +200,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     )}
                 </div>
             ) : (
-                <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-2 text-[11.5px] leading-relaxed text-ink-muted">
-                    This sentence may not be academic enough, but the model has no rewrite that keeps your meaning yet. Ask for a suggestion or edit it yourself.
-                </p>
+                <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-2 text-[11.5px] leading-relaxed text-ink-muted">{t("This sentence may not be academic enough, but the model has no rewrite that keeps your meaning yet. Ask for a suggestion or edit it yourself.")}</p>
             )}
 
             {item.note && <p className="mt-2 text-[11px] leading-relaxed text-danger-ink">{item.note}</p>}
@@ -220,15 +213,13 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                         disabled={item.regenerating}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-brand px-2.5 py-1.5 text-[11px] font-semibold text-brand-ink hover:bg-brand-hover disabled:cursor-default disabled:opacity-50"
                     >
-                        <Check className="size-3.5" aria-hidden />
-                        Accept
-                    </button>
+                        <Check className="size-3.5" aria-hidden />{t("Accept")}</button>
                 )}
                 <button
                     type="button"
                     onClick={() => void review.regenerate(item.key)}
                     disabled={item.regenerating || !canRegenerate}
-                    title={canRegenerate ? 'Get another suggestion for this sentence' : 'This sentence has the most suggestions allowed'}
+                    title={canRegenerate ? t("Get another suggestion for this sentence") : t("This sentence has the most suggestions allowed")}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-muted disabled:cursor-default disabled:opacity-50"
                 >
                     {item.regenerating ? (
@@ -238,7 +229,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     ) : (
                         <WandSparkles className="size-3.5" aria-hidden />
                     )}
-                    {item.regenerating ? 'Generating…' : option ? 'Another suggestion' : 'Get a suggestion'}
+                    {item.regenerating ? t("Generating…") : option ? t("Another suggestion") : 'Get a suggestion'}
                 </button>
                 <button
                     type="button"
@@ -246,9 +237,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
                     disabled={item.regenerating}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium text-ink-subtle hover:bg-surface-muted hover:text-ink disabled:cursor-default disabled:opacity-50"
                 >
-                    <X className="size-3.5" aria-hidden />
-                    Skip
-                </button>
+                    <X className="size-3.5" aria-hidden />{t("Skip")}</button>
             </div>
         </li>
     );
@@ -256,6 +245,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
 
 /** An open sentence in the inline view: the suggestion is in the editor, this row only finds it there. */
 function InlineRow({ item, review, active }: { item: AcademicItem; review: AcademicReview; active: boolean }) {
+    const { t } = useT();
     const option = item.options[item.current];
     return (
         <li
@@ -267,28 +257,24 @@ function InlineRow({ item, review, active }: { item: AcademicItem; review: Acade
                 type="button"
                 onClick={() => review.reveal(item.key)}
                 className="flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-2.5 text-left hover:bg-surface-muted"
-                title="Go to this sentence in the paper"
+                title={t("Go to this sentence in the paper")}
             >
-                <span className="mt-px shrink-0 font-mono text-[10.5px] font-medium text-brand">line {item.line}</span>
+                <span className="mt-px shrink-0 font-mono text-[10.5px] font-medium text-brand">{t("line {line}", { line: item.line })}</span>
                 <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-[11.5px] leading-relaxed text-ink-muted">{item.original}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-1.5">
                         <PriorityBadge item={item} />
-                        {!option && <span className="text-[10px] text-ink-subtle">no suggestion yet</span>}
+                        {!option && <span className="text-[10px] text-ink-subtle">{t("no suggestion yet")}</span>}
                         {item.options.length > 1 && (
-                            <span className="text-[10px] tabular-nums text-ink-subtle">suggestion {item.current + 1}/{item.options.length}</span>
+                            <span className="text-[10px] tabular-nums text-ink-subtle">{t("suggestion")}{" "}{item.current + 1}/{item.options.length}</span>
                         )}
                         {option && option.warnings.length > 0 && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-warn-ink">
-                                <TriangleAlert className="size-3" aria-hidden />
-                                read carefully
-                            </span>
+                                <TriangleAlert className="size-3" aria-hidden />{t("read carefully")}</span>
                         )}
                         {item.regenerating && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-ink-subtle">
-                                <Loader2 className="size-3 animate-spin" aria-hidden />
-                                generating
-                            </span>
+                                <Loader2 className="size-3 animate-spin" aria-hidden />{t("generating")}</span>
                         )}
                     </span>
                 </span>
@@ -299,6 +285,7 @@ function InlineRow({ item, review, active }: { item: AcademicItem; review: Acade
 }
 
 export default function AcademicReviewer({ review }: { review: AcademicReview }) {
+    const { t } = useT();
     const [chosen, setChosen] = useState<{ filter: Filter; at: number }>({ filter: 'open', at: 0 });
     const { state } = review;
     const activeKey = useAcademicMarksStore((store) => store.activeKey);
@@ -339,17 +326,13 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
     };
 
     return (
-        <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-soft" aria-label="Academic reviewer">
+        <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-soft" aria-label={t("Academic reviewer")}>
             <div className="border-b border-line px-3.5 py-3">
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
-                            <GraduationCap className="size-4 text-brand" aria-hidden />
-                            Academic style
-                        </h3>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-ink-subtle">
-                            Finds sentences that are unclear, wordy or informal and suggests rewrites that keep your meaning. Grammar is left to the Grammar reviewer.
-                        </p>
+                            <GraduationCap className="size-4 text-brand" aria-hidden />{t("Academic style")}</h3>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-ink-subtle">{t("Finds sentences that are unclear, wordy or informal and suggests rewrites that keep your meaning. Grammar is left to the Grammar reviewer.")}</p>
                     </div>
                     {running ? (
                         <button
@@ -357,9 +340,7 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                             onClick={review.cancel}
                             className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong px-2.5 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-muted"
                         >
-                            <Square className="size-3" aria-hidden />
-                            Stop
-                        </button>
+                            <Square className="size-3" aria-hidden />{t("Stop")}</button>
                     ) : (
                         <button
                             type="button"
@@ -367,17 +348,15 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                             className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-2.5 py-1.5 text-[11px] font-semibold text-brand-ink hover:bg-brand-hover"
                         >
                             <WandSparkles className="size-3.5" aria-hidden />
-                            {state.status === 'idle' ? 'Analyze' : 'Analyze again'}
+                            {state.status === 'idle' ? t("Analyze") : t("Analyze again")}
                         </button>
                     )}
                 </div>
                 <p className="mt-2 flex items-center gap-1.5 text-[10.5px] text-ink-subtle">
-                    <ShieldCheck className="size-3.5 shrink-0 text-brand" aria-hidden />
-                    The paper changes only when you choose Accept, and every change can be undone.
-                </p>
+                    <ShieldCheck className="size-3.5 shrink-0 text-brand" aria-hidden />{t("The paper changes only when you choose Accept, and every change can be undone.")}</p>
                 <div className="mt-2 flex items-center gap-2">
-                    <span className="text-[10.5px] text-ink-subtle">View</span>
-                    <div role="radiogroup" aria-label="Suggestion view" className="inline-flex rounded-lg border border-line bg-surface-muted p-0.5">
+                    <span className="text-[10.5px] text-ink-subtle">{t("View")}</span>
+                    <div role="radiogroup" aria-label={t("Suggestion view")} className="inline-flex rounded-lg border border-line bg-surface-muted p-0.5">
                         {VIEW_MODES.map(({ id, label, icon: Icon, hint }) => (
                             <button
                                 key={id}
@@ -398,13 +377,9 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                     </div>
                 </div>
                 {inline && (
-                    <p className="mt-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-muted">
-                        Suggestions appear right in the paper:{' '}
-                        <del className="rounded bg-danger-soft px-0.5 text-danger-ink">red, struck-through words</del> are removed,{' '}
-                        <ins className="rounded bg-accent-soft px-0.5 text-accent-soft-ink no-underline">green words</ins> are added.
-                        Each sentence ends with <b className="font-semibold text-ink">✓ Accept</b>, <b className="font-semibold text-ink">↻ Another</b>{' '}
-                        and <b className="font-semibold text-ink">✕</b> (skip).
-                    </p>
+                    <p className="mt-2 rounded-lg bg-surface-muted px-2.5 py-1.5 text-[10.5px] leading-relaxed text-ink-muted">{t("Suggestions appear right in the paper:")}{' '}
+                        <del className="rounded bg-danger-soft px-0.5 text-danger-ink">red, struck-through words</del>{" "}{t("are removed,")}{' '}
+                        <ins className="rounded bg-accent-soft px-0.5 text-accent-soft-ink no-underline">{t("green words")}</ins>{" "}{t("are added. Each sentence ends with")}{" "}<b className="font-semibold text-ink">{t("✓ Accept")}</b>, <b className="font-semibold text-ink">{t("↻ Another")}</b>{' '}{t("and")}{" "}<b className="font-semibold text-ink">✕</b>{" "}{t("(skip).")}</p>
                 )}
                 {!inline && state.items.length > 0 && (
                     <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-lg bg-warn-soft px-2.5 py-1.5 text-[10.5px] text-warn-ink">
@@ -415,7 +390,7 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                             className="size-3.5 cursor-pointer accent-[var(--brand)]"
                         />
                         <Highlighter className="size-3.5 shrink-0" aria-hidden />
-                        <span>Highlight the sentences to review in the paper. Click a highlighted sentence to open its suggestion.</span>
+                        <span>{t("Highlight the sentences to review in the paper. Click a highlighted sentence to open its suggestion.")}</span>
                     </label>
                 )}
             </div>
@@ -425,9 +400,9 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                     <div className="flex items-center justify-between text-[11px] text-ink-muted">
                         <span className="inline-flex items-center gap-1.5">
                             <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                            {state.total ? `Read ${state.done}/${state.total} sentences` : 'Preparing the paper…'}
+                            {state.total ? `Read ${state.done}/${state.total} sentences` : t("Preparing the paper…")}
                         </span>
-                        <span>{state.items.length} to review</span>
+                        <span>{t("{itemsCount} to review", { itemsCount: state.items.length })}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
                         <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${progress}%` }} />
@@ -439,22 +414,20 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
 
             {review.isStale && (
                 <div className="flex items-center gap-1.5 border-b border-warn-line bg-warn-soft px-3.5 py-1.5 text-[10.5px] text-warn-ink">
-                    <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-                    The file changed after the analysis; positions and suggestions may be out of date.
-                </div>
+                    <TriangleAlert className="size-3.5 shrink-0" aria-hidden />{t("The file changed after the analysis; positions and suggestions may be out of date.")}</div>
             )}
 
             {state.status === 'idle' && (
                 <EmptyPanel
                     icon={GraduationCap}
-                    title="No style review yet"
-                    description="Choose Analyze to find the sentences in the open file that are not academic enough, then go through each suggestion: accept it, ask for another or skip it."
+                    title={t("No style review yet")}
+                    description={t("Choose Analyze to find the sentences in the open file that are not academic enough, then go through each suggestion: accept it, ask for another or skip it.")}
                 />
             )}
 
             {state.items.length > 0 && (
-                <div className="flex gap-1 border-b border-line px-3 py-2" role="tablist" aria-label="Filter suggestions">
-                    {([['open', 'To review'], ['accepted', 'Applied'], ['dismissed', 'Dismissed']] as const).map(([id, label]) => (
+                <div className="flex gap-1 border-b border-line px-3 py-2" role="tablist" aria-label={t("Filter suggestions")}>
+                    {([['open', t("To review")], ['accepted', t("Applied")], ['dismissed', t("Dismissed")]] as const).map(([id, label]) => (
                         <button
                             key={id}
                             type="button"
@@ -475,16 +448,16 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
             {state.status === 'complete' && state.items.length === 0 && (
                 <EmptyPanel
                     icon={Check}
-                    title="Nothing to revise"
-                    description={`Read ${state.total} sentences; the model found none that needs an academic style revision.`}
+                    title={t("Nothing to revise")}
+                    description={t("Read {total} sentences; the model found none that needs an academic style revision.", { total: state.total })}
                 />
             )}
 
             {state.items.length > 0 && visible.length === 0 && (
                 <p className="px-3.5 py-6 text-center text-[11.5px] text-ink-subtle">
                     {filter === 'open'
-                        ? running ? 'Looking for more sentences to review…' : 'You have handled every suggestion.'
-                        : 'Nothing here yet.'}
+                        ? running ? t("Looking for more sentences to review…") : t("You have handled every suggestion.")
+                        : t("Nothing here yet.")}
                 </p>
             )}
 
@@ -495,19 +468,15 @@ export default function AcademicReviewer({ review }: { review: AcademicReview })
                         onClick={() => step(-1)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted"
                     >
-                        <ChevronLeft className="size-3.5" aria-hidden />
-                        Previous sentence
-                    </button>
+                        <ChevronLeft className="size-3.5" aria-hidden />{t("Previous sentence")}</button>
                     <span className="text-[11px] tabular-nums text-ink-subtle" aria-live="polite">
-                        {position >= 0 ? `Sentence ${position + 1}/${open.length}` : `${open.length} to review`}
+                        {position >= 0 ? `Sentence ${position + 1}/${open.length}` : t("{openCount} to review", { openCount: open.length })}
                     </span>
                     <button
                         type="button"
                         onClick={() => step(1)}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink hover:bg-surface-muted"
-                    >
-                        Next sentence
-                        <ChevronRight className="size-3.5" aria-hidden />
+                    >{t("Next sentence")}<ChevronRight className="size-3.5" aria-hidden />
                     </button>
                 </div>
             )}

@@ -11,12 +11,13 @@ import { cn } from "@/lib/cn";
 import type { ProjectView } from "../types/project.type";
 import { CreateProjectMenu } from "./CreateProjectMenu";
 import { dashboardViewHref } from "./Sidebar";
+import { msg, useT } from "@/lib/i18n";
 
 const MOBILE_VIEWS = [
-    { id: "all", label: "All", icon: FolderOpen },
-    { id: "shared", label: "Shared", icon: Users },
-    { id: "archived", label: "Archived", icon: Archive },
-    { id: "trashed", label: "Trash", icon: Trash2 },
+    { id: "all", label: msg("All"), icon: FolderOpen },
+    { id: "shared", label: msg("Shared"), icon: Users },
+    { id: "archived", label: msg("Archived"), icon: Archive },
+    { id: "trashed", label: msg("Trash"), icon: Trash2 },
 ] satisfies Array<{ id: ProjectView; label: string; icon: typeof FolderOpen }>;
 
 interface DashboardHeaderProps {
@@ -45,13 +46,15 @@ export const DashboardHeader = ({
     creating,
     sidebarCollapsed = false,
     onToggleSidebar,
-}: DashboardHeaderProps) => (
+}: DashboardHeaderProps) => {
+    const { t } = useT();
+    return (
     <header className="flex h-full items-center justify-between gap-4">
         <div className="lg:hidden">
             <Link
                 href="/"
-                aria-label="LaTeX Studio home"
-                title="Home"
+                aria-label={t("LaTeX Studio home")}
+                title={t("Home")}
                 className="block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line"
             >
                 <Logo size="sm" />
@@ -65,14 +68,14 @@ export const DashboardHeader = ({
                     onClick={onToggleSidebar}
                     aria-controls="dashboard-sidebar"
                     aria-expanded={!sidebarCollapsed}
-                    aria-label={sidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-                    title={sidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+                    aria-label={sidebarCollapsed ? t("Expand the sidebar") : t("Collapse the sidebar")}
+                    title={sidebarCollapsed ? t("Expand the sidebar") : t("Collapse the sidebar")}
                     className="-ml-2 grid size-9 cursor-pointer place-items-center rounded text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                 >
                     <Menu className="size-5" aria-hidden />
                 </button>
             )}
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab · LaTeX Studio</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("FTISU Research Lab · LaTeX Studio")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -86,6 +89,7 @@ export const DashboardHeader = ({
         </div>
     </header>
 );
+};
 
 const tabClass = (active: boolean) => cn(
     "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
@@ -104,8 +108,10 @@ export const ProjectViewTabs = ({
 }: {
     activeView?: ProjectView;
     onViewChange?: (view: ProjectView) => void;
-}) => (
-    <nav aria-label="Project views" className="-mx-1 overflow-x-auto px-1 lg:hidden">
+}) => {
+    const { t } = useT();
+    return (
+    <nav aria-label={t("Project views")} className="-mx-1 overflow-x-auto px-1 lg:hidden">
         <div className="flex min-w-max gap-2">
             {MOBILE_VIEWS.map(({ id, label, icon: Icon }) => onViewChange ? (
                 <button
@@ -123,11 +129,11 @@ export const ProjectViewTabs = ({
                 </Link>
             ))}
             <Link href="/conferences" className={tabClass(false)}>
-                <GraduationCap className="size-4" aria-hidden /> Conferences
-            </Link>
+                <GraduationCap className="size-4" aria-hidden />{" "}{t("Conferences")}</Link>
         </div>
     </nav>
 );
+};
 
 interface DashboardHeadingProps {
     title: string;
@@ -146,7 +152,9 @@ export const DashboardHeading = ({
     searchPlaceholder,
     activeView,
     onViewChange,
-}: DashboardHeadingProps) => (
+}: DashboardHeadingProps) => {
+    const { t } = useT();
+    return (
     <div className="mb-5 flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="font-display text-[22px] font-bold tracking-tight text-ink">{title}</h1>
@@ -154,7 +162,7 @@ export const DashboardHeading = ({
                 value={query}
                 onChange={onQueryChange}
                 placeholder={searchPlaceholder}
-                label="Search projects"
+                label={t("Search projects")}
                 className="sm:max-w-md"
             />
         </div>
@@ -162,3 +170,4 @@ export const DashboardHeading = ({
         <ProjectViewTabs activeView={activeView} onViewChange={onViewChange} />
     </div>
 );
+};

@@ -41,6 +41,7 @@ import { CommentList } from './CommentList';
 import { textareaClass } from './Modal';
 import { PaperStatusBadge } from './PaperStatusBadge';
 import { ReviewProgress } from './ReviewProgress';
+import { useT } from '@/lib/i18n';
 
 interface PaperFeedbackPanelProps {
     projectId: string;
@@ -60,6 +61,7 @@ export default function PaperFeedbackPanel({
     isCompiling,
     active,
 }: PaperFeedbackPanelProps) {
+    const { t } = useT();
     const { user } = useAuthStore();
     const [conference, setConference] = useState<Conference | null>(null);
     const [paper, setPaper] = useState<Paper | null>(null);
@@ -77,12 +79,12 @@ export default function PaperFeedbackPanel({
             setRole(result.currentUserRole);
             setError(null);
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Could not load the review.'));
+            setError(conferenceErrorMessage(loadError, t("Could not load the review.")));
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [projectId]);
+    }, [projectId, t]);
 
     useEffect(() => {
         if (active) {
@@ -113,7 +115,7 @@ export default function PaperFeedbackPanel({
         return (
             <div className="grid h-full place-items-center bg-surface" role="status">
                 <Loader2 className="size-6 animate-spin text-brand" aria-hidden />
-                <span className="sr-only">Loading</span>
+                <span className="sr-only">{t("Loading")}</span>
             </div>
         );
     }
@@ -160,8 +162,8 @@ export default function PaperFeedbackPanel({
                         <button
                             type="button"
                             onClick={() => void load()}
-                            aria-label="Reload"
-                            title="Reload"
+                            aria-label={t("Reload")}
+                            title={t("Reload")}
                             className="grid size-7 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                         >
                             <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
@@ -185,8 +187,8 @@ export default function PaperFeedbackPanel({
                                 <TriangleAlert className="size-3.5" aria-hidden />
                             )}
                             {lastDecision.type === 'approved'
-                                ? `Your lecturers approved v${lastDecision.versionNumber}`
-                                : `Your lecturers requested changes to v${lastDecision.versionNumber}`}
+                                ? t("Your lecturers approved v{versionNumber}", { versionNumber: lastDecision.versionNumber })
+                                : t("Your lecturers requested changes to v{versionNumber}", { versionNumber: lastDecision.versionNumber })}
                             <span className="font-normal opacity-75">· {formatRelativeTime(lastDecision.at)}</span>
                         </p>
                         {lastDecision.note && (
@@ -197,9 +199,7 @@ export default function PaperFeedbackPanel({
 
                 {role === 'student' && paper.status === 'completed' && (
                     <p className="mt-3 flex items-center gap-1.5 text-[12.5px] font-medium text-brand">
-                        <CheckCircle2 className="size-3.5" aria-hidden />
-                        A lecturer confirmed the FINAL version was submitted. A new PDF would need to be approved again.
-                    </p>
+                        <CheckCircle2 className="size-3.5" aria-hidden />{t("A lecturer confirmed the FINAL version was submitted. A new PDF would need to be approved again.")}</p>
                 )}
 
                 {role === 'student' && (
@@ -217,16 +217,14 @@ export default function PaperFeedbackPanel({
             <ReviewProgress conference={conference} paper={paper} />
 
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
-                <p className="text-[12.5px] font-semibold text-ink">
-                    Comments {latest ? `on v${latest.number}` : ''}
+                <p className="text-[12.5px] font-semibold text-ink">{t("Comments")}{" "}{latest ? `on v${latest.number}` : ''}
                 </p>
                 {latest && (
                     <Link
                         href={reviewHref}
                         target="_blank"
                         className="inline-flex items-center gap-1 text-[12px] font-medium text-brand hover:underline"
-                    >
-                        View on the PDF <ExternalLink className="size-3" aria-hidden />
+                    >{t("View on the PDF")}{" "}<ExternalLink className="size-3" aria-hidden />
                     </Link>
                 )}
             </div>
@@ -243,7 +241,7 @@ export default function PaperFeedbackPanel({
                             await conferenceService.deleteComment(paper.id,comment.id);
                             setPaper(current => current && {...current,comments:current.comments.filter(item=>item.id!==comment.id)
                                 .map(item=>item.parentId===comment.id?{...item,parentId:null}:item)});
-                        } catch (failure) { setError(conferenceErrorMessage(failure,'Could not delete the comment.')); }
+                        } catch (failure) { setError(conferenceErrorMessage(failure,t("Could not delete the comment."))); }
                     })()}
                     onReply={role === 'student' ? async (comment, text) => {
                         const reply = await conferenceService.addComment(paper.id, {
@@ -255,8 +253,8 @@ export default function PaperFeedbackPanel({
                     currentUserId={user?.id ?? null}
                     emptyText={
                         latest
-                            ? 'No comments on this version yet.'
-                            : 'Compile the paper, then click “Submit for review” to get comments.'
+                            ? t("No comments on this version yet.")
+                            : t("Compile the paper, then click “Submit for review” to get comments.")
                     }
                 />
             </div>
@@ -277,6 +275,7 @@ function SubmitVersion({
     isCompiling: boolean;
     onSubmitted: (paper: Paper) => void;
 }) {
+    const { t } = useT();
     const [note, setNote] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [result, setResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -314,7 +313,7 @@ function SubmitVersion({
     const submit = async () => {
         if (!pdfUrl || blocked) return;
         if (paper.status === 'approved' &&
-            !window.confirm('The paper is approved. Submitting a new version cancels the approval and the lecturers must review it again. Continue?')) {
+            !window.confirm(t("The paper is approved. Submitting a new version cancels the approval and the lecturers must review it again. Continue?"))) {
             return;
         }
 
@@ -331,9 +330,9 @@ function SubmitVersion({
             );
             onSubmitted(updated);
             setNote('');
-            setResult({ type: 'success', text: `Submitted v${nextNumber} for review.` });
+            setResult({ type: 'success', text: t("Submitted v{nextNumber} for review.", { nextNumber }) });
         } catch (submitError) {
-            setResult({ type: 'error', text: conferenceErrorMessage(submitError, 'Could not submit the paper.') });
+            setResult({ type: 'error', text: conferenceErrorMessage(submitError, t("Could not submit the paper.")) });
         } finally {
             setSubmitting(false);
         }
@@ -345,8 +344,8 @@ function SubmitVersion({
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder={latest ? 'Note for your lecturers: what changed…' : 'Message for your lecturers (optional)'}
-                aria-label="Submission note"
+                placeholder={latest ? t("Note for your lecturers: what changed…") : t("Message for your lecturers (optional)")}
+                aria-label={t("Submission note")}
                 className={cn(textareaClass, 'text-[13px]')}
             />
             <ul className="mt-2 space-y-1">
@@ -374,15 +373,13 @@ function SubmitVersion({
                 loading={submitting}
                 disabled={!pdfUrl || isCompiling || blocked}
             >
-                {!submitting && <Send className="size-4" aria-hidden />}
-                Submit for review (v{nextNumber})
-            </Button>
+                {!submitting && <Send className="size-4" aria-hidden />}{t("Submit for review (v{nextNumber})", { nextNumber })}</Button>
             <p className="mt-1.5 text-[11.5px] text-ink-subtle">
                 {!pdfUrl
-                    ? 'No PDF yet. Compile before submitting.'
+                    ? t("No PDF yet. Compile before submitting.")
                     : blocked
-                      ? 'The conference requirements are not met. Revise the paper or ask your lecturers to adjust them.'
-                      : 'The PDF shown is the one submitted. Remember to compile again after editing.'}
+                      ? t("The conference requirements are not met. Revise the paper or ask your lecturers to adjust them.")
+                      : t("The PDF shown is the one submitted. Remember to compile again after editing.")}
             </p>
             {result && <StatusMessage type={result.type} text={result.text} className="mt-2" />}
         </div>
@@ -398,6 +395,7 @@ function AttachPaper({
     projectName: string;
     onAttached: () => void;
 }) {
+    const { t } = useT();
     const [conferences, setConferences] = useState<ConferenceSummary[] | null>(null);
     const [conferenceId, setConferenceId] = useState('');
     const [title, setTitle] = useState('');
@@ -414,9 +412,9 @@ function AttachPaper({
             })
             .catch((loadError) => {
                 setConferences([]);
-                setError(conferenceErrorMessage(loadError, 'Could not load the conferences.'));
+                setError(conferenceErrorMessage(loadError, t("Could not load the conferences.")));
             });
-    }, []);
+    }, [t]);
 
     const selected = conferences?.find((item) => item.id === conferenceId);
 
@@ -428,7 +426,7 @@ function AttachPaper({
             await conferenceService.createPaper(conferenceId, { projectId, title: title || projectName });
             onAttached();
         } catch (attachError) {
-            setError(conferenceErrorMessage(attachError, 'Could not attach the paper.'));
+            setError(conferenceErrorMessage(attachError, t("Could not attach the paper.")));
             setSubmitting(false);
         }
     };
@@ -438,21 +436,14 @@ function AttachPaper({
             <span className="grid size-12 place-items-center rounded-xl border border-line bg-canvas-accent text-brand">
                 <GraduationCap className="size-5" aria-hidden />
             </span>
-            <p className="mt-3 text-sm font-semibold text-ink">This project is not attached to a conference</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
-                Attach it to a conference to submit it for review and get comments right on the PDF.
-            </p>
+            <p className="mt-3 text-sm font-semibold text-ink">{t("This project is not attached to a conference")}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{t("Attach it to a conference to submit it for review and get comments right on the PDF.")}</p>
 
             {conferences === null ? (
                 <Loader2 className="mt-5 size-5 animate-spin text-brand" aria-hidden />
             ) : conferences.length === 0 ? (
-                <p className="mt-5 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-ink-muted">
-                    An administrator has not added you to any conference yet. Ask them to create one on the{' '}
-                    <Link href="/conferences" className="font-semibold text-brand hover:underline">
-                        Conferences
-                    </Link>{' '}
-                    page and add your email.
-                </p>
+                <p className="mt-5 rounded-lg border border-line bg-surface-muted px-3 py-2.5 text-[13px] text-ink-muted">{t("An administrator has not added you to any conference yet. Ask them to create one on the")}{' '}
+                    <Link href="/conferences" className="font-semibold text-brand hover:underline">{t("Conferences")}</Link>{' '}{t("page and add your email.")}</p>
             ) : (
                 <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
                     {selected?.templateContent && (
@@ -468,31 +459,27 @@ function AttachPaper({
                             }
                             className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-brand hover:underline"
                         >
-                            <Download className="size-3.5" aria-hidden />
-                            Download the {selected.templateName} template to copy into main.tex
-                        </button>
+                            <Download className="size-3.5" aria-hidden />{t("Download the {templateName} template to copy into main.tex", { templateName: selected.templateName })}</button>
                     )}
                     <div className="flex flex-col gap-1.5">
-                        <span className="text-sm font-semibold text-ink-muted" aria-hidden>Conference</span>
+                        <span className="text-sm font-semibold text-ink-muted" aria-hidden>{t("Conference")}</span>
                         <Select
                             value={conferenceId}
                             onChange={setConferenceId}
                             options={conferences.map((item) => ({ value: item.id, label: item.name }))}
-                            label="Conference"
+                            label={t("Conference")}
                         />
                     </div>
                     <Input
-                        label="Paper title"
+                        label={t("Paper title")}
                         value={title}
                         onChange={(event) => setTitle(event.target.value)}
                         placeholder={projectName}
                         className="h-10"
                     />
-                    <p className="text-xs text-ink-muted">The paper belongs to your group in the conference. Each conference uses its own project; to submit to another conference, make a copy and bring over what you need.</p>
+                    <p className="text-xs text-ink-muted">{t("The paper belongs to your group in the conference. Each conference uses its own project; to submit to another conference, make a copy and bring over what you need.")}</p>
                     {error && <p className="text-xs font-medium text-danger-ink">{error}</p>}
-                    <Button type="submit" loading={submitting} disabled={!conferenceId}>
-                        Attach to conference
-                    </Button>
+                    <Button type="submit" loading={submitting} disabled={!conferenceId}>{t("Attach to conference")}</Button>
                 </form>
             )}
         </div>

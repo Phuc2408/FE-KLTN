@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { COMMENT_IMAGE_TYPES, MAX_COMMENT_IMAGE_BYTES, MAX_COMMENT_IMAGES } from '../types/conference.type';
+import { useT } from '@/lib/i18n';
 
 interface CommentComposerProps {
     onSave: (text: string, images: File[]) => Promise<void>;
@@ -18,6 +19,7 @@ interface CommentComposerProps {
  * pasted screenshot (Ctrl+V) or from a drop onto the box.
  */
 export function CommentComposer({ onSave, onCancel, className, quote, page }: CommentComposerProps) {
+    const { t } = useT();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [text, setText] = useState('');
     const [images, setImages] = useState<File[]>([]);
@@ -33,20 +35,20 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
         const picked = files.filter((file) => COMMENT_IMAGE_TYPES.includes(file.type));
         if (picked.length === 0) {
             if (files.some((file) => file.type.startsWith('image/'))) {
-                setError('Only PNG, JPEG, GIF or WebP images can be attached.');
+                setError(t("Only PNG, JPEG, GIF or WebP images can be attached."));
             }
             return;
         }
 
         const tooLarge = picked.find((file) => file.size > MAX_COMMENT_IMAGE_BYTES);
         if (tooLarge) {
-            setError(`"${tooLarge.name}" is larger than ${MAX_COMMENT_IMAGE_BYTES / 1024 / 1024} MB.`);
+            setError(t("\"{name}\" is larger than {value} MB.", { name: tooLarge.name, value: MAX_COMMENT_IMAGE_BYTES / 1024 / 1024 }));
             return;
         }
 
         const room = MAX_COMMENT_IMAGES - images.length;
         if (picked.length > room) {
-            setError(`A comment can have at most ${MAX_COMMENT_IMAGES} images.`);
+            setError(t("A comment can have at most {MAX_COMMENT_IMAGES} images.", { MAX_COMMENT_IMAGES }));
         } else {
             setError(null);
         }
@@ -72,7 +74,7 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
         try {
             await onSave(text.trim(), images);
         } catch (saveError) {
-            setError(saveError instanceof Error ? saveError.message : 'Could not save the comment.');
+            setError(saveError instanceof Error ? saveError.message : t("Could not save the comment."));
             setIsSaving(false);
             savingRef.current = false;
         }
@@ -97,8 +99,8 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
             )}
         >
             <div className="mb-3 flex items-center justify-between gap-2 text-[13px] font-semibold text-ink">
-                <span>New comment</span>
-                {page && <span className="text-xs font-normal text-ink-muted">Page {page}</span>}
+                <span>{t("New comment")}</span>
+                {page && <span className="text-xs font-normal text-ink-muted">{t("Page {page}", { page })}</span>}
             </div>
             {quote && (
                 <blockquote
@@ -128,8 +130,8 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
                     }
                 }}
                 rows={3}
-                placeholder="Comment on this passage… (paste images with Ctrl+V)"
-                aria-label="Comment text"
+                placeholder={t("Comment on this passage… (paste images with Ctrl+V)")}
+                aria-label={t("Comment text")}
                 className="w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
             />
 
@@ -148,7 +150,7 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
                                     setImages((current) => current.filter((_, position) => position !== index))
                                 }
                                 disabled={isSaving}
-                                aria-label={`Remove image ${image.name}`}
+                                aria-label={t("Remove image {name}", { name: image.name })}
                                 className="absolute right-0.5 top-0.5 grid size-5 cursor-pointer place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
                             >
                                 <X className="size-3" aria-hidden />
@@ -182,21 +184,17 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isSaving || images.length >= MAX_COMMENT_IMAGES}
-                    title={`Attach images (up to ${MAX_COMMENT_IMAGES})`}
-                    aria-label="Attach images"
+                    title={t("Attach images (up to {MAX_COMMENT_IMAGES})", { MAX_COMMENT_IMAGES })}
+                    aria-label={t("Attach images")}
                     className="mr-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded px-2 text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand disabled:opacity-45"
                 >
-                    <ImagePlus className="size-4" aria-hidden />
-                    Image
-                </button>
+                    <ImagePlus className="size-4" aria-hidden />{t("Image")}</button>
                 <button
                     type="button"
                     onClick={onCancel}
                     disabled={isSaving}
                     className="h-8 cursor-pointer rounded px-3 text-[13px] font-medium text-ink-muted hover:bg-canvas-accent"
-                >
-                    Cancel
-                </button>
+                >{t("Cancel")}</button>
                 <button
                     type="button"
                     onClick={() => void save()}
@@ -204,9 +202,7 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
                     title="Ctrl+Enter"
                     className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded bg-brand px-3 text-[13px] font-medium text-brand-ink hover:opacity-90 disabled:opacity-55"
                 >
-                    {isSaving && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-                    Post comment
-                </button>
+                    {isSaving && <Loader2 className="size-3.5 animate-spin" aria-hidden />}{t("Post comment")}</button>
             </div>
         </div>
     );

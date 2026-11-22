@@ -19,6 +19,7 @@ import { EmptyTableHeader } from "@/components/ui/EmptyTableHeader";
 import { formatRelativeTime } from "@/lib/format";
 import type { PaperLink } from "@/features/conferences/types/conference.type";
 import { IProject, ProjectView } from "../types/project.type";
+import { msg, useT } from "@/lib/i18n";
 
 interface ProjectTableProps {
     projects: IProject[];
@@ -54,12 +55,13 @@ export const ProjectTable = ({
     onRestore,
     onShare,
     isFiltered = false,
-    emptyTitle = "No projects yet",
-    emptyDescription = "Create your first document and it will appear here.",
+    emptyTitle = msg("No projects yet"),
+    emptyDescription = msg("Create your first document and it will appear here."),
     view,
     paperLinks,
     footer,
 }: ProjectTableProps) => {
+    const { t } = useT();
     const router = useRouter();
     const [renamingId, setRenamingId] = useState<string | null>(null);
 
@@ -79,19 +81,19 @@ export const ProjectTable = ({
                     <tr className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-wider text-chrome-ink">
                         {/* The title takes whatever is left; fixed inner widths keep the other
                             columns from shifting between pages of different content. */}
-                        <th scope="col" className="w-full px-6 py-3.5">Name</th>
+                        <th scope="col" className="w-full px-6 py-3.5">{t("Name")}</th>
                         <th scope="col" className="hidden px-6 py-3.5 @4xl:table-cell">
-                            <span className="block w-28">Owner</span>
+                            <span className="block w-28">{t("Owner")}</span>
                         </th>
                         <th scope="col" className="hidden px-6 py-3.5 @2xl:table-cell">
-                            <span className="block w-28">Last modified</span>
+                            <span className="block w-28">{t("Last modified")}</span>
                         </th>
                         {/* Sized for the most buttons any view shows (six 32px buttons, 4px gaps).
                             Sized to its content, it would be wider on "All" than on the other tabs
                             and shift every column when switching. */}
                         <th scope="col" className="px-6 py-3.5 text-right">
                             <span className="block w-53">
-                                <span className="sr-only">Actions</span>
+                                <span className="sr-only">{t("Actions")}</span>
                             </span>
                         </th>
                     </tr>
@@ -120,7 +122,7 @@ export const ProjectTable = ({
                               const isOwner = project.access !== 'shared';
                               const canManageProject = canManage && isOwner;
                               const canOpen = view !== 'trashed';
-                              const owner = project.ownerName || (project.access === 'shared' ? 'Someone else' : 'You');
+                              const owner = project.ownerName || (project.access === 'shared' ? t("Someone else") : t("You"));
                               const modified = formatRelativeTime(project.lastModified);
                               const paper = paperLinks?.get(project.id);
 
@@ -154,11 +156,11 @@ export const ProjectTable = ({
                                                           title={project.title}
                                                           className="truncate text-sm font-medium text-ink transition-colors group-hover:text-brand"
                                                       >
-                                                          {project.title || "Untitled document"}
+                                                          {project.title || t("Untitled document")}
                                                       </p>
                                                       {paper && (
                                                           <p
-                                                              title={`Paper of ${paper.groupName} at ${paper.conferenceName}`}
+                                                              title={t("Paper of {groupName} at {conferenceName}", { groupName: paper.groupName, conferenceName: paper.conferenceName })}
                                                               className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink-subtle"
                                                           >
                                                               <GraduationCap className="size-3.5 shrink-0" aria-hidden />
@@ -193,8 +195,8 @@ export const ProjectTable = ({
                                                   event.stopPropagation();
                                                   openProject(project.id);
                                               }}
-                                              aria-label={`Open ${project.title}`}
-                                              title="Open in the editor"
+                                              aria-label={t("Open {title}", { title: project.title })}
+                                              title={t("Open in the editor")}
                                               className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
                                           >
                                               <ArrowUpRight className="size-[18px]" aria-hidden />
@@ -203,7 +205,7 @@ export const ProjectTable = ({
 
                                           {isOwner && view === 'all' && onShare && (
                                               <ActionButton
-                                                  label={`Share ${project.title}`}
+                                                  label={t("Share {title}", { title: project.title })}
                                                   icon={UserRoundPlus}
                                                   onClick={() => onShare(project)}
                                               />
@@ -211,7 +213,7 @@ export const ProjectTable = ({
 
                                           {canManage && view === 'all' && (
                                               <ActionButton
-                                                  label={`Duplicate ${project.title}`}
+                                                  label={t("Duplicate {title}", { title: project.title })}
                                                   icon={Copy}
                                                   onClick={() => onClone(project.id)}
                                               />
@@ -220,17 +222,17 @@ export const ProjectTable = ({
                                           {canManageProject && view === 'all' && (
                                               <>
                                                   <ActionButton
-                                                      label={`Rename ${project.title}`}
+                                                      label={t("Rename {title}", { title: project.title })}
                                                       icon={Pencil}
                                                       onClick={() => setRenamingId(project.id)}
                                                   />
                                                   <ActionButton
-                                                      label={`Archive ${project.title}`}
+                                                      label={t("Archive {title}", { title: project.title })}
                                                       icon={Archive}
                                                       onClick={() => onArchive(project.id)}
                                                   />
                                                   <ActionButton
-                                                      label={`Move ${project.title} to the trash`}
+                                                      label={t("Move {title} to the trash", { title: project.title })}
                                                       icon={Trash2}
                                                       tone="danger"
                                                       onClick={() => onTrash(project.id)}
@@ -241,12 +243,12 @@ export const ProjectTable = ({
                                           {canManageProject && view === 'archived' && (
                                               <>
                                                   <ActionButton
-                                                      label={`Restore ${project.title}`}
+                                                      label={t("Restore {title}", { title: project.title })}
                                                       icon={RotateCcw}
                                                       onClick={() => onRestore(project.id)}
                                                   />
                                                   <ActionButton
-                                                      label={`Move ${project.title} to the trash`}
+                                                      label={t("Move {title} to the trash", { title: project.title })}
                                                       icon={Trash2}
                                                       tone="danger"
                                                       onClick={() => onTrash(project.id)}
@@ -257,12 +259,12 @@ export const ProjectTable = ({
                                           {canManageProject && view === 'trashed' && (
                                               <>
                                                   <ActionButton
-                                                      label={`Restore ${project.title}`}
+                                                      label={t("Restore {title}", { title: project.title })}
                                                       icon={RotateCcw}
                                                       onClick={() => onRestore(project.id)}
                                                   />
                                                   <ActionButton
-                                                      label={`Delete ${project.title} permanently`}
+                                                      label={t("Delete {title} permanently", { title: project.title })}
                                                       icon={Trash2}
                                                       tone="danger"
                                                       onClick={() => onDelete(project.id)}
@@ -291,13 +293,13 @@ export const ProjectTable = ({
                     </span>
 
                     <p className="mt-4 text-sm font-semibold text-ink">
-                        {isFiltered ? "No projects match" : emptyTitle}
+                        {isFiltered ? t("No projects match") : emptyTitle}
                     </p>
                     {/* Two lines reserved: the views' descriptions wrap differently, and the box
                         should be the same height on every empty tab. */}
                     <p className="mt-1.5 min-h-[2lh] max-w-xs text-[13px] leading-relaxed text-ink-muted">
                         {isFiltered
-                            ? "Try another search, or clear it to see them all."
+                            ? t("Try another search, or clear it to see them all.")
                             : emptyDescription}
                     </p>
 

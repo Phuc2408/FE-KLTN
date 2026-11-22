@@ -1,40 +1,42 @@
 import { FlaskConical, Loader2, LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AnalysisStatus, ComplianceStatus, FindingSeverity } from '../types/research.type';
+import { msg, useT } from '@/lib/i18n';
 
 export const severityMeta: Record<
     FindingSeverity,
     { label: string; className: string; dot: string }
 > = {
     info: {
-        label: 'Suggestion',
+        label: msg("Suggestion"),
         className: 'bg-accent-soft text-accent-soft-ink',
         dot: 'bg-accent',
     },
     warning: {
-        label: 'Check',
+        label: msg("Check"),
         className: 'bg-warn-soft text-warn-ink',
         dot: 'bg-warn',
     },
     critical: {
-        label: 'Critical',
+        label: msg("Critical"),
         className: 'bg-danger-soft text-danger-ink',
         dot: 'bg-[var(--danger)]',
     },
 };
 
 export const complianceMeta: Record<ComplianceStatus, { label: string; className: string }> = {
-    pass: { label: 'Pass', className: 'bg-brand-soft text-brand-soft-ink' },
-    warning: { label: 'Check', className: 'bg-warn-soft text-warn-ink' },
-    fail: { label: 'Fail', className: 'bg-danger-soft text-danger-ink' },
+    pass: { label: msg("Pass"), className: 'bg-brand-soft text-brand-soft-ink' },
+    warning: { label: msg("Check"), className: 'bg-warn-soft text-warn-ink' },
+    fail: { label: msg("Fail"), className: 'bg-danger-soft text-danger-ink' },
 };
 
 export function MockNotice({ children }: { children?: React.ReactNode }) {
+    const { t } = useT();
     return (
         <div className="flex items-start gap-2 border-b border-warn-line bg-warn-soft px-3 py-2 text-[11px] leading-relaxed text-warn-ink">
             <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
-                {children ?? 'Mock mode: results are generated locally to simulate the flow, not scientific conclusions.'}
+                {children ?? t("Mock mode: results are generated locally to simulate the flow, not scientific conclusions.")}
             </span>
         </div>
     );
@@ -73,6 +75,7 @@ export function RunButton({
     disabled?: boolean;
     icon?: LucideIcon;
 }) {
+    const { t } = useT();
     const isRunning = status === 'running';
     return (
         <button
@@ -86,7 +89,7 @@ export function RunButton({
             ) : Icon ? (
                 <Icon className="size-3.5" aria-hidden />
             ) : null}
-            {isRunning ? 'Running…' : children}
+            {isRunning ? t("Running…") : children}
         </button>
     );
 }

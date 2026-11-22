@@ -7,17 +7,19 @@ import type { ConferenceGroup, Paper, PaperStatus } from '../types/conference.ty
 import { PAPER_STATUS_META } from '../utils/paper';
 import { PaperActionsMenu } from './PaperActionsMenu';
 import { PaperTable } from './PaperTable';
+import { useT } from '@/lib/i18n';
 
 /** Most pressing first: what waits for the advisor, then what waits for the group. */
 const SUMMARY_ORDER: PaperStatus[] = ['submitted', 'changes_requested', 'approved', 'completed', 'draft'];
 
 export function StatusSummary({ papers }: { papers: Paper[] }) {
+    const { t } = useT();
     const counts = SUMMARY_ORDER
         .map((status) => ({ status, count: papers.filter((paper) => paper.status === status).length }))
         .filter(({ count }) => count > 0);
 
     if (counts.length === 0) {
-        return <span className="text-xs text-ink-subtle">No papers</span>;
+        return <span className="text-xs text-ink-subtle">{t("No papers")}</span>;
     }
     return (
         <span className="flex flex-wrap items-center gap-1">
@@ -66,6 +68,7 @@ export function GroupSection({
     table,
     canManage = false,
 }: GroupSectionProps) {
+    const { t } = useT();
     const bodyId = `group-${group.id}`;
 
     return (
@@ -91,28 +94,26 @@ export function GroupSection({
                 </button>
 
                 {canManage && <div className="flex shrink-0 items-center gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={onCopyLink} title="Copy the invite link for this group" className="shadow-xs">
-                        <Link2 className="size-3.5" aria-hidden />
-                        Group link
-                    </Button>
+                    <Button size="sm" variant="secondary" onClick={onCopyLink} title={t("Copy the invite link for this group")} className="shadow-xs">
+                        <Link2 className="size-3.5" aria-hidden />{t("Group link")}</Button>
                     <PaperActionsMenu
-                        label={`Options for ${group.name}`}
+                        label={t("Options for {name}", { name: group.name })}
                         actions={[
-                            { label: 'Add members', icon: UserRoundPlus, onSelect: onAddMembers },
-                            { label: 'Rename group', icon: PencilLine, onSelect: onRename },
+                            { label: t("Add members"), icon: UserRoundPlus, onSelect: onAddMembers },
+                            { label: t("Rename group"), icon: PencilLine, onSelect: onRename },
                             {
-                                label: 'Remind group',
+                                label: t("Remind group"),
                                 icon: BellRing,
                                 onSelect: onRemind,
-                                disabledReason: group.memberEmails.length === 0 ? 'The group has no members yet.' : undefined,
+                                disabledReason: group.memberEmails.length === 0 ? t("The group has no members yet.") : undefined,
                             },
-                            { label: 'New group link', icon: RefreshCw, onSelect: onRegenerateLink },
+                            { label: t("New group link"), icon: RefreshCw, onSelect: onRegenerateLink },
                             {
-                                label: 'Delete group',
+                                label: t("Delete group"),
                                 icon: Trash2,
                                 tone: 'danger',
                                 onSelect: onDelete,
-                                disabledReason: allPapers.length > 0 ? 'Remove the group’s papers before deleting it.' : undefined,
+                                disabledReason: allPapers.length > 0 ? t("Remove the group’s papers before deleting it.") : undefined,
                             },
                         ]}
                     />
@@ -123,7 +124,7 @@ export function GroupSection({
                 <div id={bodyId} className="border-t border-line bg-surface">
                     <div className="flex flex-wrap items-center gap-1.5 px-5 py-3">
                         {group.memberEmails.length === 0 ? (
-                            <span className="text-xs text-ink-subtle">No members yet. Send students the “Group link”.</span>
+                            <span className="text-xs text-ink-subtle">{t("No members yet. Send students the “Group link”.")}</span>
                         ) : (
                             group.memberEmails.map((email) => (
                                 <span key={email} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs font-medium text-ink shadow-2xs">
@@ -131,8 +132,8 @@ export function GroupSection({
                                     {canManage && <button
                                         type="button"
                                         onClick={() => onRemoveMember(email)}
-                                        aria-label={`Remove ${email} from ${group.name}`}
-                                        title="Remove from group"
+                                        aria-label={t("Remove {email} from {name}", { email, name: group.name })}
+                                        title={t("Remove from group")}
                                         className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink"
                                     >
                                         <X className="size-3" aria-hidden />
@@ -148,7 +149,7 @@ export function GroupSection({
                         </div>
                     ) : (
                         <p className="border-t border-line px-5 py-5 text-[13px] text-ink-muted">
-                            {allPapers.length === 0 ? 'The group has no papers yet.' : 'None of the group’s papers have this status.'}
+                            {allPapers.length === 0 ? t("The group has no papers yet.") : t("None of the group’s papers have this status.")}
                         </p>
                     )}
                 </div>

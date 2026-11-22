@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { msg, useT } from "@/lib/i18n";
 
 export interface ConfirmOptions {
     title: string;
@@ -24,12 +25,13 @@ function ConfirmDialog({
     title,
     subject,
     description,
-    confirmLabel = "Delete",
+    confirmLabel = msg("Delete"),
     tone = "danger",
     icon: Icon = Trash2,
     onConfirm,
     onCancel,
 }: ConfirmOptions & { onConfirm: () => void; onCancel: () => void }) {
+    const { t } = useT();
     const titleId = useId();
     const descriptionId = useId();
     const cancelRef = useRef<HTMLButtonElement>(null);
@@ -114,9 +116,7 @@ function ConfirmDialog({
                 </div>
 
                 <div className="mt-6 flex justify-end gap-2">
-                    <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>
-                        Cancel
-                    </Button>
+                    <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>{t("Cancel")}</Button>
                     <Button ref={confirmRef} type="button" variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm}>
                         {confirmLabel}
                     </Button>

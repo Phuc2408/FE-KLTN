@@ -7,6 +7,7 @@ import { AccountMenu } from '@/features/auth/components/AccountMenu';
 import { NotificationBell } from './NotificationBell';
 import { cn } from '@/lib/cn';
 import { useConferenceWorkspace } from './ConferenceWorkspace';
+import { msg } from '@/lib/i18n';
 
 /** Where the back button leads, and how it is announced since it has no text. */
 interface BackLink {
@@ -14,8 +15,8 @@ interface BackLink {
     label: string;
 }
 
-export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Back to projects' };
-export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Back to conferences' };
+export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: msg("Back to projects") };
+export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: msg("Back to conferences") };
 
 interface ConferenceHeaderProps {
     back?: BackLink;

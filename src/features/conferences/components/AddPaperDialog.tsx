@@ -16,6 +16,7 @@ import type { Conference, ConferenceGroup } from "../types/conference.type";
 import { conferenceErrorMessage } from "../utils/paper";
 import { createProjectFromTemplate } from "../utils/project";
 import { Modal } from "./Modal";
+import { useT } from "@/lib/i18n";
 
 type Source = "template" | "zip" | "existing";
 interface PreparedProject {
@@ -37,6 +38,7 @@ export function AddPaperDialog({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const { t } = useT();
   const router = useRouter();
   const hasTemplate = Boolean(conference.templateContent);
   const [mode, setMode] = useState<Source>(
@@ -71,13 +73,13 @@ export function AddPaperDialog({
       .catch(() => {
         if (active) {
           setProjects([]);
-          setError("Could not load your projects.");
+          setError(t("Could not load your projects."));
         }
       });
     return () => {
       active = false;
     };
-  }, [attachedProjectIds, mode, projects]);
+  }, [attachedProjectIds, mode, projects, t]);
 
   const canSubmit =
     mode === "existing"
@@ -101,7 +103,7 @@ export function AddPaperDialog({
           targetProjectId = prepared.id;
         } else {
           if (mode === "zip") {
-            setProgress("Reading the ZIP file…");
+            setProgress(t("Reading the ZIP file…"));
             const { importProjectZip } =
               await import("@/features/projects/services/project-import.service");
             targetProjectId = (await importProjectZip(zipFile!, setProgress))
@@ -119,7 +121,7 @@ export function AddPaperDialog({
           });
         }
       }
-      setProgress("Adding the paper to the group…");
+      setProgress(t("Adding the paper to the group…"));
       await conferenceService.createPaper(conference.id, {
         projectId: targetProjectId,
         title:
@@ -132,7 +134,7 @@ export function AddPaperDialog({
       if (mode === "existing") onCreated();
       else router.push(`/editor/${targetProjectId}`);
     } catch (createError) {
-      setError(conferenceErrorMessage(createError, "Could not add the paper."));
+      setError(conferenceErrorMessage(createError, t("Could not add the paper.")));
     } finally {
       creationLock.current = false;
       setSubmitting(false);
@@ -145,26 +147,26 @@ export function AddPaperDialog({
       ? [
           {
             value: "template" as const,
-            label: "New project from the template",
-            description: `Uses the conference’s ${conference.templateName} template.`,
+            label: t("New project from the template"),
+            description: t("Uses the conference’s {templateName} template.", { templateName: conference.templateName }),
           },
         ]
       : []),
     {
       value: "zip",
       label: "Import a ZIP",
-      description: "Brings a LaTeX project from your computer into the group and opens the editor.",
+      description: t("Brings a LaTeX project from your computer into the group and opens the editor."),
     },
     {
       value: "existing",
-      label: "Use an existing project",
-      description: "Pick one of the projects in your dashboard.",
+      label: t("Use an existing project"),
+      description: t("Pick one of the projects in your dashboard."),
     },
   ];
 
   return (
     <Modal
-      title="Add a group paper"
+      title={t("Add a group paper")}
       subtitle={`${group.name} · ${conference.name}`}
       icon={<FilePlus2 className="size-[18px]" aria-hidden />}
       onClose={onClose}
@@ -179,7 +181,7 @@ export function AddPaperDialog({
           disabled={submitting}
           className="grid gap-2 disabled:opacity-60"
         >
-          <legend className="sr-only">Project source</legend>
+          <legend className="sr-only">{t("Project source")}</legend>
           {choices.map((choice) => (
             <label
               key={choice.value}
@@ -215,7 +217,7 @@ export function AddPaperDialog({
         {mode === "zip" && (
           <div className="flex flex-col gap-1.5">
             <Input
-              label="ZIP file"
+              label={t("ZIP file")}
               type="file"
               accept=".zip,application/zip,application/x-zip-compressed"
               required={!zipFile}
@@ -226,47 +228,35 @@ export function AddPaperDialog({
               }}
               className="h-auto p-2 text-xs file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:font-semibold file:text-brand-soft-ink"
             />
-            <p className="text-xs text-ink-muted">
-              A ZIP of LaTeX sources (.tex), at most 20 MB. The imported project
-              is saved in your dashboard too.
-            </p>
+            <p className="text-xs text-ink-muted">{t("A ZIP of LaTeX sources (.tex), at most 20 MB. The imported project is saved in your dashboard too.")}</p>
             {zipFile && (
-              <p className="break-all text-xs text-ink-muted">
-                Selected: {zipFile.name}
-              </p>
+              <p className="break-all text-xs text-ink-muted">{t("Selected: {name}", { name: zipFile.name })}</p>
             )}
           </div>
         )}
 
         {mode === "existing" && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink-muted" aria-hidden>
-              Project from your dashboard <span className="text-danger-ink">*</span>
+            <span className="text-sm font-semibold text-ink-muted" aria-hidden>{t("Project from your dashboard")}{" "}<span className="text-danger-ink">*</span>
             </span>
             <Select
               value={projectId}
               onChange={setProjectId}
               options={(projects ?? []).map((project) => ({ value: project.id, label: project.title }))}
-              placeholder={projects ? "Choose a project" : "Loading…"}
+              placeholder={projects ? "Choose a project" : t("Loading…")}
               disabled={submitting || !projects || projects.length === 0}
-              label="Project from your dashboard"
+              label={t("Project from your dashboard")}
               size="xl"
             />
             {projects?.length === 0 && (
-              <span className="text-xs text-ink-subtle">
-                No projects are left to attach.
-              </span>
+              <span className="text-xs text-ink-subtle">{t("No projects are left to attach.")}</span>
             )}
-            <span className="text-xs text-ink-muted">
-              Choose an active project you can edit. Each conference uses its
-              own project; make a copy if the project is already used by
-              another conference.
-            </span>
+            <span className="text-xs text-ink-muted">{t("Choose an active project you can edit. Each conference uses its own project; make a copy if the project is already used by another conference.")}</span>
           </div>
         )}
 
         <Input
-          label="Paper title"
+          label={t("Paper title")}
           required={mode === "template"}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -274,16 +264,13 @@ export function AddPaperDialog({
           maxLength={200}
           placeholder={
             mode === "template"
-              ? "E.g. Vietnamese AI-Text Detection"
+              ? t("E.g. Vietnamese AI-Text Detection")
               : mode === "zip"
-                ? "Defaults to the ZIP file name"
-                : "Defaults to the project name"
+                ? t("Defaults to the ZIP file name")
+                : t("Defaults to the project name")
           }
         />
-        <p className="text-xs text-ink-subtle">
-          The paper belongs to {group.name} and the whole group sees it. Share
-          the project with your group so they can edit it too.
-        </p>
+        <p className="text-xs text-ink-subtle">{t("The paper belongs to {name} and the whole group sees it. Share the project with your group so they can edit it too.", { name: group.name })}</p>
         {progress && (
           <p
             role="status"
@@ -301,14 +288,11 @@ export function AddPaperDialog({
           prepared &&
           prepared.mode === mode &&
           (mode !== "zip" || prepared.file === zipFile) && (
-            <p className="text-xs text-ink-muted">
-              The project is saved in your dashboard. Try adding the paper again or{" "}
+            <p className="text-xs text-ink-muted">{t("The project is saved in your dashboard. Try adding the paper again or")}{" "}
               <Link
                 href={`/editor/${prepared.id}`}
                 className="font-semibold text-brand underline"
-              >
-                open the project
-              </Link>
+              >{t("open the project")}</Link>
               .
             </p>
           )}
@@ -318,15 +302,13 @@ export function AddPaperDialog({
             variant="ghost"
             disabled={submitting}
             onClick={onClose}
-          >
-            Cancel
-          </Button>
+          >{t("Cancel")}</Button>
           <Button type="submit" loading={submitting} disabled={!canSubmit}>
             {mode === "template"
-              ? "Create and open the editor"
+              ? t("Create and open the editor")
               : mode === "zip"
-                ? "Import and open the editor"
-                : "Add paper"}
+                ? t("Import and open the editor")
+                : t("Add paper")}
           </Button>
         </div>
       </form>

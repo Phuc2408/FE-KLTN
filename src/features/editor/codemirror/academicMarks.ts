@@ -1,5 +1,6 @@
 import { RangeSetBuilder, StateEffect, StateField, type EditorState, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { msg } from '@/lib/i18n';
 
 /**
  * Highlights the sentences the academic reviewer found, in the editor itself, so the writer sees
@@ -54,7 +55,7 @@ interface MarksValue {
 
 const markOf = (key: string, active: boolean) => Decoration.mark({
     class: active ? 'cm-academic-mark cm-academic-mark-active' : 'cm-academic-mark',
-    attributes: { 'data-academic-key': key, title: 'Academic style suggestion: click to see it' },
+    attributes: { 'data-academic-key': key, title: msg("Academic style suggestion: click to see it") },
     key,
 });
 
@@ -184,7 +185,7 @@ class AddedWords extends WidgetType {
         const words = document.createElement('span');
         words.className = 'cm-ac-ins';
         words.textContent = this.text;
-        words.title = 'Added if you accept';
+        words.title = msg("Added if you accept");
         if (this.after) outer.append(' ', words);
         else outer.append(words, ' ');
         return outer;
@@ -244,26 +245,26 @@ class SentenceActions extends WidgetType {
         if (detail.regenerating) {
             const busy = document.createElement('span');
             busy.className = 'cm-ac-busy';
-            busy.textContent = 'Generating…';
+            busy.textContent = msg("Generating…");
             box.append(busy);
         }
         if (detail.position) {
-            button('prev', '‹', 'Previous suggestion', 'cm-ac-btn-quiet');
+            button('prev', '‹', msg("Previous suggestion"), 'cm-ac-btn-quiet');
             const position = document.createElement('span');
             position.className = 'cm-ac-position';
             position.textContent = detail.position;
             box.append(position);
-            button('next', '›', 'Next suggestion', 'cm-ac-btn-quiet');
+            button('next', '›', msg("Next suggestion"), 'cm-ac-btn-quiet');
         }
         if (detail.diff) {
-            button('accept', '✓ Accept', 'Accept: replace the sentence in the paper with the suggestion', 'cm-ac-btn-accept');
-            button('regenerate', '↻ Another', detail.canRegenerate ? 'Get another suggestion' : 'This sentence has the most suggestions allowed', '',
+            button('accept', '✓ Accept', msg("Accept: replace the sentence in the paper with the suggestion"), 'cm-ac-btn-accept');
+            button('regenerate', '↻ Another', detail.canRegenerate ? msg("Get another suggestion") : msg("This sentence has the most suggestions allowed"), '',
                 !detail.canRegenerate);
         } else {
-            button('regenerate', 'Get a suggestion', detail.canRegenerate ? 'Ask the model for a suggestion for this sentence' : 'This sentence has the most suggestions allowed',
+            button('regenerate', 'Get a suggestion', detail.canRegenerate ? msg("Ask the model for a suggestion for this sentence") : msg("This sentence has the most suggestions allowed"),
                 '', !detail.canRegenerate);
         }
-        button('dismiss', '✕', 'Skip this sentence', 'cm-ac-btn-quiet');
+        button('dismiss', '✕', msg("Skip this sentence"), 'cm-ac-btn-quiet');
         return box;
     }
 
@@ -272,7 +273,7 @@ class SentenceActions extends WidgetType {
     }
 }
 
-const removedWords = Decoration.mark({ class: 'cm-ac-del', attributes: { title: 'Removed if you accept' } });
+const removedWords = Decoration.mark({ class: 'cm-ac-del', attributes: { title: msg("Removed if you accept") } });
 
 const inlineSentence = (key: string, active: boolean) => Decoration.mark({
     class: active ? 'cm-academic-inline cm-academic-inline-active' : 'cm-academic-inline',

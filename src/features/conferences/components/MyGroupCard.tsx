@@ -6,6 +6,7 @@ import type { ConferenceGroup, Paper } from '../types/conference.type';
 import { PaperActionsMenu } from './PaperActionsMenu';
 import { PaperTable } from './PaperTable';
 import { StatusSummary } from './GroupSection';
+import { useT } from '@/lib/i18n';
 
 interface MyGroupCardProps {
     group: ConferenceGroup;
@@ -20,13 +21,12 @@ interface MyGroupCardProps {
 
 /** A student's view of their group: who is in it and the papers they share. */
 export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, table }: MyGroupCardProps) {
+    const { t } = useT();
     return (
         <section className="overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line bg-surface px-6 py-5">
                 <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-ink">
-                        Your group
-                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-ink">{t("Your group")}</span>
                     <h2 className="mt-2 flex items-center gap-2.5 text-xl font-bold text-ink">
                         <Users className="size-5 shrink-0 text-brand" aria-hidden />
                         <span className="min-w-0 [overflow-wrap:anywhere]">{group.name}</span>
@@ -36,16 +36,16 @@ export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, tab
                             <span key={email} className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-ink shadow-2xs">
                                 <span className="size-1.5 rounded-full bg-ink-subtle/50" aria-hidden />
                                 <span className="truncate">{email}</span>
-                                {email === selfEmail && <span className="text-[11px] font-semibold text-brand"> (you)</span>}
+                                {email === selfEmail && <span className="text-[11px] font-semibold text-brand">{" "}{t("(you)")}</span>}
                             </span>
                         ))}
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
                     <PaperActionsMenu
-                        label={`Options for ${group.name}`}
+                        label={t("Options for {name}", { name: group.name })}
                         actions={[
-                            { label: 'Leave group', icon: LogOut, tone: 'danger', onSelect: onLeave },
+                            { label: t("Leave group"), icon: LogOut, tone: 'danger', onSelect: onLeave },
                         ]}
                     />
                 </div>
@@ -53,13 +53,11 @@ export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, tab
 
             <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-6 py-4">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h3 className="text-sm font-bold text-ink">Group papers ({papers.length})</h3>
+                    <h3 className="text-sm font-bold text-ink">{t("Group papers ({papersCount})", { papersCount: papers.length })}</h3>
                     <StatusSummary papers={papers} />
                 </div>
                 <Button size="sm" onClick={onAddPaper} className="shadow-xs">
-                    <FilePlus2 className="size-3.5" aria-hidden />
-                    Add paper
-                </Button>
+                    <FilePlus2 className="size-3.5" aria-hidden />{t("Add paper")}</Button>
             </div>
 
             {papers.length > 0 ? (
@@ -71,14 +69,10 @@ export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, tab
                     <div className="mx-auto grid size-12 place-items-center rounded-2xl border border-line bg-surface-muted text-ink-subtle">
                         <FilePlus2 className="size-6 text-brand" aria-hidden />
                     </div>
-                    <p className="mt-3 text-sm font-medium text-ink">The group has no papers yet</p>
-                    <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">
-                        Click “Add paper” to start from the conference template, import a ZIP or pick one of your projects.
-                    </p>
+                    <p className="mt-3 text-sm font-medium text-ink">{t("The group has no papers yet")}</p>
+                    <p className="mx-auto mt-1 max-w-md text-[13px] text-ink-muted">{t("Click “Add paper” to start from the conference template, import a ZIP or pick one of your projects.")}</p>
                     <Button size="sm" onClick={onAddPaper} className="mt-4 shadow-xs">
-                        <FilePlus2 className="size-3.5" aria-hidden />
-                        Add a paper
-                    </Button>
+                        <FilePlus2 className="size-3.5" aria-hidden />{t("Add a paper")}</Button>
                 </div>
             )}
         </section>

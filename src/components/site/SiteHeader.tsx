@@ -7,6 +7,7 @@ import { LayoutDashboard, Menu, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/cn";
 import { hasSession as browserHasSession } from "@/lib/auth/session";
+import { msg, useT } from "@/lib/i18n";
 
 /**
  * The lab's page chrome: an 80px white bar with the mark on the left, a row of
@@ -15,17 +16,17 @@ import { hasSession as browserHasSession } from "@/lib/auth/session";
  * carried by the shape, not by cross-links.
  */
 const NAV_ITEMS = [
-    { label: "Overview", href: "/", prefetch: undefined },
-    { label: "Editor", href: "/#editor", prefetch: undefined },
-    { label: "Research tools", href: "/#research-tools", prefetch: undefined },
-    { label: "How it works", href: "/#how-it-works", prefetch: undefined },
+    { label: msg("Overview"), href: "/", prefetch: undefined },
+    { label: msg("Editor"), href: "/#editor", prefetch: undefined },
+    { label: msg("Research tools"), href: "/#research-tools", prefetch: undefined },
+    { label: msg("How it works"), href: "/#how-it-works", prefetch: undefined },
 ] as const;
 
 /** Landing sections the hash links point at, in document order. */
 const SECTION_LABELS: ReadonlyArray<readonly [string, string]> = [
-    ["editor", "Editor"],
-    ["research-tools", "Research tools"],
-    ["how-it-works", "How it works"],
+    ["editor", msg("Editor")],
+    ["research-tools", msg("Research tools")],
+    ["how-it-works", msg("How it works")],
 ];
 
 /** Clears the 80px sticky bar the same way `scroll-mt-24` does. */
@@ -85,6 +86,7 @@ interface SiteHeaderProps {
 }
 
 export const SiteHeader = ({ current }: SiteHeaderProps) => {
+    const { t } = useT();
     const [menuOpen, setMenuOpen] = useState(false);
     const pathname = usePathname();
     const [section, setSection] = useState<string | null>(null);
@@ -179,9 +181,9 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
     const activeSection = pinned ? pinned.id : section;
     const activeLabel =
         pathname === "/"
-            ? SECTION_LABELS.find(([id]) => id === activeSection)?.[1] ?? "Overview"
+            ? SECTION_LABELS.find(([id]) => id === activeSection)?.[1] ?? t("Overview")
             : pathname.startsWith("/dashboard") || pathname.startsWith("/editor")
-                ? "My projects"
+                ? t("My projects")
                 : current ?? null;
 
     const followLink = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -200,12 +202,12 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
     return (
         <header className="sticky top-0 z-[var(--z-header)] border-b border-chrome-line bg-chrome">
             <nav
-                aria-label="Main"
+                aria-label={t("Main")}
                 className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-6 px-6 md:px-12"
             >
                 <Link
                     href="/"
-                    aria-label="LaTeX Studio — FTISU Research Lab"
+                    aria-label={t("LaTeX Studio — FTISU Research Lab")}
                     onClick={(event) => followLink(event, "/")}
                 >
                     <Logo size="lg" />
@@ -232,25 +234,19 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                             href="/dashboard"
                             className="hidden items-center gap-2 rounded bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90 sm:inline-flex"
                         >
-                            <LayoutDashboard className="size-4" aria-hidden />
-                            Dashboard
-                        </Link>
+                            <LayoutDashboard className="size-4" aria-hidden />{t("Dashboard")}</Link>
                     ) : hasSession === false ? (
                         <>
                             <Link
                                 href="/auth/login"
                                 scroll={false}
                                 className="hidden text-sm font-medium text-chrome-ink transition-colors hover:text-brand sm:inline-flex"
-                            >
-                                Sign in
-                            </Link>
+                            >{t("Sign in")}</Link>
                             <Link
                                 href="/auth/register"
                                 scroll={false}
                                 className="hidden rounded bg-brand px-4 py-2 text-sm font-medium text-brand-ink transition-opacity hover:opacity-90 sm:inline-flex"
-                            >
-                                Get started
-                            </Link>
+                            >{t("Get started")}</Link>
                         </>
                     ) : (
                         <span className="hidden h-9 w-[178px] sm:block" aria-hidden />
@@ -261,7 +257,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                         onClick={() => setMenuOpen((open) => !open)}
                         aria-expanded={menuOpen}
                         aria-controls="site-menu"
-                        aria-label={menuOpen ? "Close menu" : "Open menu"}
+                        aria-label={menuOpen ? t("Close menu") : t("Open menu")}
                         className="inline-flex cursor-pointer items-center justify-center rounded p-2 text-chrome-ink transition-colors hover:bg-canvas-accent lg:hidden"
                     >
                         {menuOpen ? (
@@ -298,9 +294,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                                     onClick={() => setMenuOpen(false)}
                                     className="inline-flex flex-1 items-center justify-center gap-2 rounded bg-brand px-4 py-2.5 text-center font-medium text-brand-ink transition-opacity hover:opacity-90"
                                 >
-                                    <LayoutDashboard className="size-4" aria-hidden />
-                                    Dashboard
-                                </Link>
+                                    <LayoutDashboard className="size-4" aria-hidden />{t("Dashboard")}</Link>
                             ) : hasSession === false ? (
                                 <>
                                     <Link
@@ -308,17 +302,13 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                                         scroll={false}
                                         onClick={() => setMenuOpen(false)}
                                         className="flex-1 rounded border border-line-strong px-4 py-2.5 text-center font-medium text-ink transition-colors hover:border-brand"
-                                    >
-                                        Sign in
-                                    </Link>
+                                    >{t("Sign in")}</Link>
                                     <Link
                                         href="/auth/register"
                                         scroll={false}
                                         onClick={() => setMenuOpen(false)}
                                         className="flex-1 rounded bg-brand px-4 py-2.5 text-center font-medium text-brand-ink transition-opacity hover:opacity-90"
-                                    >
-                                        Get started
-                                    </Link>
+                                    >{t("Get started")}</Link>
                                 </>
                             ) : null}
                         </div>

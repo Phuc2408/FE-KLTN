@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { ProjectNode } from '../types/editor.type';
 import { PROJECT_ASSET_TYPE } from '../utils/assetFiles';
 import { TreeNode } from '../utils/buildFileTree';
+import { useT } from '@/lib/i18n';
 
 interface FileTreeProps {
     nodes: TreeNode[];
@@ -55,6 +56,7 @@ export default function FileTree(props: FileTreeProps) {
 }
 
 function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; depth: number }) {
+    const { t } = useT();
     const {
         parentPath = '',
         selectedNodeId,
@@ -171,7 +173,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                         event.dataTransfer.setData('text/plain', path);
                         event.dataTransfer.effectAllowed = 'copy';
                     } : undefined}
-                    title={canDragIntoText ? 'Drag into the text to insert the figure' : undefined}
+                    title={canDragIntoText ? t("Drag into the text to insert the figure") : undefined}
                     style={{ paddingLeft: indent }}
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-1.5 text-left text-[13px]"
                 >
@@ -211,11 +213,9 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
 
                     {isMain && !isRenaming && (
                         <span
-                            title="Main file for compiling"
+                            title={t("Main file for compiling")}
                             className="ml-auto shrink-0 rounded bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-brand-soft-ink"
-                        >
-                            main
-                        </span>
+                        >{t("main")}</span>
                     )}
                 </button>
 
@@ -227,7 +227,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                             onClick={(event) => setMenu((current) => (
                                 current ? null : { placement: 'anchor', fromKeyboard: event.detail === 0 }
                             ))}
-                            aria-label={`Options for ${node.name}`}
+                            aria-label={t("Options for {name}", { name: node.name })}
                             aria-haspopup="menu"
                             aria-expanded={Boolean(menu)}
                             className={cn(
@@ -242,21 +242,15 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                             <NodeMenu
                                 placement={menu.placement}
                                 focusFirst={menu.fromKeyboard}
-                                label={`Options for ${node.name}`}
+                                label={t("Options for {name}", { name: node.name })}
                             >
                                 {isTex && canSetMainEntry && !isMain && (
-                                    <MenuItem icon={Star} onClick={runFromMenu(() => onSetMainEntry(node))}>
-                                        Set as main file
-                                    </MenuItem>
+                                    <MenuItem icon={Star} onClick={runFromMenu(() => onSetMainEntry(node))}>{t("Set as main file")}</MenuItem>
                                 )}
 
-                                <MenuItem icon={Pencil} onClick={runFromMenu(() => onStartRename(node.id))}>
-                                    Rename
-                                </MenuItem>
+                                <MenuItem icon={Pencil} onClick={runFromMenu(() => onStartRename(node.id))}>{t("Rename")}</MenuItem>
 
-                                <MenuItem icon={Trash2} tone="danger" onClick={runFromMenu(() => onDelete(node))}>
-                                    Delete
-                                </MenuItem>
+                                <MenuItem icon={Trash2} tone="danger" onClick={runFromMenu(() => onDelete(node))}>{t("Delete")}</MenuItem>
                             </NodeMenu>
                         )}
                     </div>
@@ -272,9 +266,7 @@ function TreeRow({ node, depth, ...props }: FileTreeProps & { node: TreeNode; de
                     data-drop-target={node.id}
                     style={{ paddingLeft: indent + 22 }}
                     className="py-1 text-[11.5px] italic text-ink-subtle"
-                >
-                    empty
-                </p>
+                >{t("empty")}</p>
             )}
         </li>
     );

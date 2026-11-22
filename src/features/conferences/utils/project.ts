@@ -2,6 +2,7 @@ import { editorService } from '@/features/editor/services/editor.service';
 import type { ProjectNode } from '@/features/editor/types/editor.type';
 import { projectService } from '@/features/projects/services/project.service';
 import { fillTemplate } from '../templates';
+import { msg } from '@/lib/i18n';
 
 /**
  * Creates a project whose main.tex is the conference template. The gateway
@@ -9,7 +10,7 @@ import { fillTemplate } from '../templates';
  * created when the seed has none.
  */
 export async function createProjectFromTemplate(title: string, templateContent: string) {
-    const { projectId } = await projectService.create(title.trim() || 'Untitled Paper');
+    const { projectId } = await projectService.create(title.trim() || msg("Untitled Paper"));
     const [project, tree] = await Promise.all([
         editorService.getProject(projectId),
         editorService.getProjectTree(projectId),

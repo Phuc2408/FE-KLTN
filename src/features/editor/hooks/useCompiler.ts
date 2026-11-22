@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { editorService } from '../services/editor.service';
 import type { PdfPreviewResource } from '../types/editor.type';
 import { parseLatexLog } from '../utils/parseLatexLog';
+import { msg, useT } from '@/lib/i18n';
 
 const POLL_INTERVAL_MS = 1000;
 
 const errorMessage = (error: unknown) =>
     typeof error === 'object' && error !== null && 'message' in error
-        ? String((error as { message?: unknown }).message || 'Unknown error')
+        ? String((error as { message?: unknown }).message || msg("Unknown error"))
         : String(error);
 
 export type CompileStatus = 'idle' | 'compiling' | 'success' | 'error';
@@ -17,6 +18,7 @@ export function useCompiler(
     mainNodeId: string | null,
     initialPdfUrl: string | null
 ) {
+    const { t } = useT();
     const [pdfUrl, setPdfUrl] = useState<string | null>(null);
     const [isCompiling, setIsCompiling] = useState(false);
     const [status, setStatus] = useState<CompileStatus>('idle');
@@ -51,9 +53,9 @@ export function useCompiler(
                 replacePdf(resource);
             })
             .catch((error) => {
-                console.error('Failed to load the latest compiled PDF:', error);
+                console.error(t("Failed to load the latest compiled PDF:"), error);
             });
-    }, [initialPdfUrl, replacePdf]);
+    }, [initialPdfUrl, replacePdf, t]);
 
     useEffect(() => () => {
         previewRequestRef.current += 1;
@@ -90,7 +92,7 @@ export function useCompiler(
                 if (requestId !== compileRequestRef.current) return null;
 
                 if (job.status === 'failed' || job.status === 'cancelled') {
-                    setRawLog(job.log || job.errorCode || 'The compile failed, but the server returned no log.');
+                    setRawLog(job.log || job.errorCode || t("The compile failed, but the server returned no log."));
                     setStatus('error');
                     return null;
                 }
@@ -112,7 +114,7 @@ export function useCompiler(
 
         } catch (error) {
             if (requestId !== compileRequestRef.current) return null;
-            console.error('Compile request failed:', error);
+            console.error(t("Compile request failed:"), error);
             setStatus('error');
             setRawLog(
                 `Could not send the compile request.\n${errorMessage(error)}`

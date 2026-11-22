@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label?: string;
@@ -22,6 +23,7 @@ export const Input = ({
     id,
     ...props
 }: InputProps) => {
+    const { t } = useT();
     const generatedId = useId();
     const inputId = id ?? generatedId;
     const errorId = `${inputId}-error`;
@@ -37,7 +39,7 @@ export const Input = ({
                             *
                         </span>
                     )}
-                    {props.required && <span className="sr-only"> (required)</span>}
+                    {props.required && <span className="sr-only">{" "}{t("(required)")}</span>}
                 </label>
             )}
 

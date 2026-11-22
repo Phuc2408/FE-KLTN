@@ -5,6 +5,7 @@ import { isMockEnabled } from "./mock/config";
 import { mockAdapter } from "./mock/adapter";
 import { getAuthConfiguration } from './auth/configuration';
 import type { IRefreshResponse } from '@/features/auth/types/auth.type';
+import { msg } from '@/lib/i18n';
 
 const clientBaseUrl = process.env.NEXT_PUBLIC_API_URL || "/api";
 const refreshClient = axios.create({
@@ -33,7 +34,7 @@ const refreshAccessToken = async () => {
         { refresh_token: refreshToken, client_id: configuration.local_client_id },
         { headers: { 'x-aio-remember': String(remember) } },
     );
-    if (!response.data.success || !response.data.data.access_token || !response.data.data.refresh_token) throw new Error('Invalid refresh response');
+    if (!response.data.success || !response.data.data.access_token || !response.data.data.refresh_token) throw new Error(msg("Invalid refresh response"));
     await refreshClient.get('/auth/local/session');
     markLocalSession(remember);
     return true as const;

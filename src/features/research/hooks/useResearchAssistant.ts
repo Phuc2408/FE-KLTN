@@ -9,6 +9,7 @@ import {
     ReferenceResult,
     ReviewResult,
 } from '../types/research.type';
+import { msg, useT } from '@/lib/i18n';
 
 const idleState = <T,>(): ModuleState<T> => ({
     status: 'idle',
@@ -20,10 +21,11 @@ const errorMessage = (error: unknown) => {
     if (error instanceof Error && error.message) {
         return error.message;
     }
-    return 'Could not complete the simulated analysis.';
+    return msg("Could not complete the simulated analysis.");
 };
 
 export function useResearchAssistant(getSource: () => string) {
+    const { t } = useT();
     const [review, setReview] = useState<ModuleState<ReviewResult>>(idleState);
     const [guideline, setGuideline] = useState<ModuleState<GuidelineResult>>(idleState);
     const [references, setReferences] = useState<ModuleState<ReferenceResult>>(idleState);
@@ -32,10 +34,10 @@ export function useResearchAssistant(getSource: () => string) {
     const readSource = useCallback(() => {
         const source = getSource();
         if (!source.trim()) {
-            throw new Error('The current file has no content to analyse.');
+            throw new Error(t("The current file has no content to analyse."));
         }
         return source;
-    }, [getSource]);
+    }, [getSource, t]);
 
     const runReview = useCallback(async () => {
         setReview((current) => ({ ...current, status: 'running', error: null }));

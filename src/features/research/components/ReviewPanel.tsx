@@ -15,27 +15,28 @@ import {
     RunButton,
     SeverityBadge,
 } from './ResearchPanelUi';
+import { msg, useT } from '@/lib/i18n';
 
 const decisionMeta = {
-    ready: { label: 'Ready', className: 'bg-brand-soft text-brand-soft-ink' },
-    'minor-revision': { label: 'Minor revision', className: 'bg-warn-soft text-warn-ink' },
-    'major-revision': { label: 'Major revision', className: 'bg-danger-soft text-danger-ink' },
+    ready: { label: msg("Ready"), className: 'bg-brand-soft text-brand-soft-ink' },
+    'minor-revision': { label: msg("Minor revision"), className: 'bg-warn-soft text-warn-ink' },
+    'major-revision': { label: msg("Major revision"), className: 'bg-danger-soft text-danger-ink' },
 };
 
 const reviewerTabs: Array<{ role: ReviewerRole; label: string }> = [
-    { role: 'grammar', label: 'Grammar' },
-    { role: 'academic-style', label: 'Academic' },
-    { role: 'structure', label: 'Structure' },
+    { role: 'grammar', label: msg("Grammar") },
+    { role: 'academic-style', label: msg("Academic") },
+    { role: 'structure', label: msg("Structure") },
 ];
 
 /** The Academic tab's status line: the live reviewer has no score, only what it found. */
 function academicStatus(academic: AcademicReview): string {
     const { state } = academic;
-    if (state.status === 'running') return 'Reading…';
-    if (state.status === 'error') return 'Error';
-    if (state.status === 'idle') return 'Not run';
+    if (state.status === 'running') return msg("Reading…");
+    if (state.status === 'error') return msg("Error");
+    if (state.status === 'idle') return msg("Not run");
     const open = state.items.filter((item) => item.state === 'open').length;
-    return open ? `${open} to review` : 'Done';
+    return open ? `${open} to review` : msg("Done");
 }
 
 export default function ReviewPanel({
@@ -51,6 +52,7 @@ export default function ReviewPanel({
     onJumpToLine: (line: number) => void;
     onApplyReplacement: (original: string, replacement: string) => boolean;
 }) {
+    const { t } = useT();
     const [activeReviewer, setActiveReviewer] = useState<ReviewerRole>('academic-style');
     const [appliedId, setAppliedId] = useState<string | null>(null);
 
@@ -65,18 +67,16 @@ export default function ReviewPanel({
     return (
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
-                title="Paper Review"
-                description="Three independent reviewers assess language, style and structure."
+                title={t("Paper Review")}
+                description={t("Three independent reviewers assess language, style and structure.")}
                 action={
-                    <RunButton status={isRunning ? 'running' : state.status} onClick={onRun} icon={WandSparkles}>
-                        Review paper
-                    </RunButton>
+                    <RunButton status={isRunning ? 'running' : state.status} onClick={onRun} icon={WandSparkles}>{t("Review paper")}</RunButton>
                 }
             />
 
             <div className="scrollbar-slim flex-1 overflow-y-auto">
                 <div className="p-3 pb-0">
-                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Reviewer">
+                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1" role="tablist" aria-label={t("Reviewer")}>
                         {reviewerTabs.map((tab, index) => {
                             const mock = result?.reviewers.find((item) => item.role === tab.role);
                             const live = tab.role === 'academic-style';
@@ -94,8 +94,7 @@ export default function ReviewPanel({
                                             : 'text-ink-muted hover:bg-surface-muted'
                                     )}
                                 >
-                                    <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-70">
-                                        Reviewer {index + 1}
+                                    <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-70">{t("Reviewer")}{" "}{index + 1}
                                     </span>
                                     <span className="mt-0.5 block truncate text-[11.5px] font-semibold">{tab.label}</span>
                                     <span className={cn('mt-1 block truncate', live ? 'text-[11px] font-medium' : 'text-base font-semibold tabular-nums')}>
@@ -121,13 +120,13 @@ export default function ReviewPanel({
                         {!result && state.status !== 'running' && !state.error && (
                             <EmptyPanel
                                 icon={ClipboardCheck}
-                                title="No review yet"
-                                description="Run the review for three perspectives and an overall verdict on the open LaTeX file."
+                                title={t("No review yet")}
+                                description={t("Run the review for three perspectives and an overall verdict on the open LaTeX file.")}
                             />
                         )}
 
                         {state.status === 'running' && !result && (
-                            <div className="space-y-3 p-4" aria-label="Creating the review">
+                            <div className="space-y-3 p-4" aria-label={t("Creating the review")}>
                                 {[1, 2].map((item) => (
                                     <div key={item} className="h-24 animate-shimmer rounded-xl border border-line bg-surface" />
                                 ))}
@@ -145,7 +144,7 @@ export default function ReviewPanel({
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="text-sm font-semibold text-ink">Panel summary</h3>
+                                                <h3 className="text-sm font-semibold text-ink">{t("Panel summary")}</h3>
                                                 <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', decisionMeta[result.decision].className)}>
                                                     {decisionMeta[result.decision].label}
                                                 </span>
@@ -190,16 +189,12 @@ export default function ReviewPanel({
                                                         <span className="line-clamp-3 text-[11.5px] leading-relaxed text-ink-muted">
                                                             {finding.excerpt}
                                                         </span>
-                                                        <span className="mt-1 block font-mono text-[10px] text-brand">
-                                                            line {finding.line} · click to open
-                                                        </span>
+                                                        <span className="mt-1 block font-mono text-[10px] text-brand">{t("line {line} · click to open", { line: finding.line })}</span>
                                                     </button>
 
                                                     {finding.suggestion && (
                                                         <div className="mt-2 rounded-lg border border-line bg-canvas-accent p-2.5">
-                                                            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-                                                                Suggestion
-                                                            </p>
+                                                            <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Suggestion")}</p>
                                                             <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
                                                                 {finding.suggestion}
                                                             </p>
@@ -218,7 +213,7 @@ export default function ReviewPanel({
                                                                     ) : (
                                                                         <WandSparkles className="size-3" aria-hidden />
                                                                     )}
-                                                                    {appliedId === finding.id ? 'Applied to the paper' : 'Apply the suggestion'}
+                                                                    {appliedId === finding.id ? t("Applied to the paper") : t("Apply the suggestion")}
                                                                 </button>
                                                             )}
                                                         </div>

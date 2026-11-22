@@ -49,6 +49,7 @@ import CodeEditor, { type CodeEditorHandle, type ReferenceTarget } from './CodeE
 import CompileLogPanel from './CompileLogPanel';
 import EditorNotice, { EditorNoticeData } from './EditorNotice';
 import PreviewPane, { PreviewTab } from './PreviewPane';
+import { msg, useT } from '@/lib/i18n';
 
 interface EditorMainProps {
     projectId: string;
@@ -56,7 +57,7 @@ interface EditorMainProps {
 
 class PdfCompilationError extends Error {
     constructor() {
-        super('Could not build the PDF to scan. Check the compile errors and try again.');
+        super(msg("Could not build the PDF to scan. Check the compile errors and try again."));
     }
 }
 
@@ -130,6 +131,7 @@ const replaceSharedText = (text: import('yjs').Text, previous: string, next: str
 };
 
 export default function EditorMain({ projectId }: EditorMainProps) {
+    const { t } = useT();
     const { projectName, fileTree, mainFile, mainNodeId, currentUserRole, loading, refreshProject } =
         useProject(projectId);
 
@@ -296,12 +298,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 setAssetPreviewCandidates([]);
                 setAssetPreviewIndex(0);
             })
-            .catch((error) => console.error('Failed to load selected file:', error));
+            .catch((error) => console.error(t("Failed to load selected file:"), error));
 
         return () => {
             isActive = false;
         };
-    }, [projectId, selectedNodeId, selectedNodeType]);
+    }, [projectId, selectedNodeId, selectedNodeType, t]);
 
     // Once a file whose image references were updated while closed is shown,
     // highlight them. The editor applied the loaded text in its own effect,
@@ -352,7 +354,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             };
                         });
                     } catch (error) {
-                        console.error('Asset preview fetch failed, fallback to direct URLs:', error);
+                        console.error(t("Asset preview fetch failed, fallback to direct URLs:"), error);
                     }
                 }
 
@@ -372,7 +374,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         return () => {
             isActive = false;
         };
-    }, [projectId, selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates]);
+    }, [projectId, selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates, t]);
 
     useEffect(() => {
         return () => {
@@ -389,17 +391,17 @@ export default function EditorMain({ projectId }: EditorMainProps) {
      * on every keystroke with it.
      */
     const prepareLatestPdf = useCallback(async (signal?: AbortSignal) => {
-        if (!canEditProject) throw new Error('You need the owner or editor role to scan the document.');
-        if (!mainNodeIdRef.current) throw new Error('Choose the main LaTeX file before scanning the whole document.');
+        if (!canEditProject) throw new Error(t("You need the owner or editor role to scan the document."));
+        if (!mainNodeIdRef.current) throw new Error(t("Choose the main LaTeX file before scanning the whole document."));
         const currentFile = selectedFileRef.current;
         const currentCode = codeRef.current;
         const currentCollaboration = collaborationRef.current;
         const node = fileTreeRef.current.find((entry) => entry.id === selectedNodeIdRef.current);
         if (node?.type === 'file' && currentFile?.nodeId !== node.id) {
-            throw new Error('The file is still opening. Wait for it to load, then try again.');
+            throw new Error(t("The file is still opening. Wait for it to load, then try again."));
         }
         if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
-            throw new Error('The realtime content has not synced yet. Wait for the connection to come back.');
+            throw new Error(t("The realtime content has not synced yet. Wait for the connection to come back."));
         }
         // A file deleted moments ago must be gone from the build too.
         await flushDeletesRef.current();
@@ -410,7 +412,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         signal?.throwIfAborted();
         if (!url) throw new PdfCompilationError();
         return url;
-    }, [canEditProject, projectId]);
+    }, [canEditProject, projectId, t]);
 
     const reportCompileError = compiler.reportError;
     const handleCompileLatest = useCallback(async () => {
@@ -420,10 +422,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         } catch (error) {
             // compilePdf has already recorded the real TeX log on failure.
             if (!(error instanceof PdfCompilationError)) {
-                reportCompileError(error instanceof Error ? error.message : 'Could not save the content before compiling.');
+                reportCompileError(error instanceof Error ? error.message : t("Could not save the content before compiling."));
             }
         }
-    }, [prepareLatestPdf, reportCompileError]);
+    }, [prepareLatestPdf, reportCompileError, t]);
 
     const canChangeFiles = useCallback(() => {
         const currentCollaboration = collaborationRef.current;
@@ -462,7 +464,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 try {
                     paths.push((await uploadAssetFile(file, parentId)).path);
                 } catch (error) {
-                    console.error('Asset upload failed:', error);
+                    console.error(t("Asset upload failed:"), error);
                     failures.push(uploadErrorMessage(error, file.name));
                 }
             }
@@ -473,7 +475,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             setIsUploadingAsset(false);
         }
         return { paths, failures };
-    }, [refreshProject, uploadAssetFile]);
+    }, [refreshProject, uploadAssetFile, t]);
 
     const reportUploads = useCallback((uploaded: number, failures: string[], where: string) => {
         if (failures.length === 0) {
@@ -496,15 +498,15 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isUploadableAsset,
-            (file) => `“${file.name}” is not an image, PDF or EPS, so it was not uploaded.`
+            (file) => t("“{name}” is not an image, PDF or EPS, so it was not uploaded.", { name: file.name })
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, parentId)
             : { paths: [], failures: [] };
 
         const folderName = parentId ? fileTreeRef.current.find((node) => node.id === parentId)?.name : null;
-        reportUploads(paths.length, [...refused, ...failures], folderName ? `the “${folderName}” folder` : 'the root folder');
-    }, [canChangeFiles, reportUploads, uploadAll]);
+        reportUploads(paths.length, [...refused, ...failures], folderName ? `the “${folderName}” folder` : t("the root folder"));
+    }, [canChangeFiles, reportUploads, uploadAll, t]);
 
     /** Images dropped onto the text; the editor inserts a figure for each path returned. */
     const handleDropImagesToEditor = useCallback(async (files: File[]) => {
@@ -515,7 +517,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isLatexGraphic,
-            (file) => `pdfLaTeX cannot include “${file.name}”: only PNG, JPG, PDF or EPS are supported.`
+            (file) => t("pdfLaTeX cannot include “{name}”: only PNG, JPG, PDF or EPS are supported.", { name: file.name })
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, imagesFolderId(fileTreeRef.current))
@@ -526,7 +528,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             reportUploads(paths.length, [...refused, ...failures], '');
         }
         return paths;
-    }, [canChangeFiles, reportUploads, uploadAll]);
+    }, [canChangeFiles, reportUploads, uploadAll, t]);
 
     const handleUploadAsset = useCallback(async (file: File) => {
         if (!canChangeFiles()) {
@@ -558,12 +560,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await refreshProject();
             setSelectedNodeId(uploaded.nodeId);
         } catch (error) {
-            console.error('Asset upload failed:', error);
+            console.error(t("Asset upload failed:"), error);
             showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name) });
         } finally {
             setIsUploadingAsset(false);
         }
-    }, [canChangeFiles, projectId, refreshProject, showNotice, uploadAssetFile]);
+    }, [canChangeFiles, projectId, refreshProject, showNotice, uploadAssetFile, t]);
 
     // ---------------------------------------------------------- node CRUD
 
@@ -589,9 +591,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 setSelectedNodeId(newNodeId);
             }
         } catch (error) {
-            console.error('Create node failed:', error);
+            console.error(t("Create node failed:"), error);
         }
-    }, [canEditProject, projectId, refreshProject]);
+    }, [canEditProject, projectId, refreshProject, t]);
 
     const fileUndoLast = fileUndo.undoLast;
     const handleUndoFileAction = useCallback(async () => {
@@ -601,10 +603,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 showNotice({ tone: 'info', text: undone });
             }
         } catch (error) {
-            console.error('Undo failed:', error);
-            showNotice({ tone: 'error', text: 'This action could not be undone.' });
+            console.error(t("Undo failed:"), error);
+            showNotice({ tone: 'error', text: t("This action could not be undone.") });
         }
-    }, [fileUndoLast, showNotice]);
+    }, [fileUndoLast, showNotice, t]);
 
     // Outside the text, Ctrl+Z undoes the latest file action.
     const canUndoFileAction = fileUndo.canUndo;
@@ -626,11 +628,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         showNotice({
             tone: 'info',
             text,
-            action: { label: 'Undo', run: () => void handleUndoFileAction() },
+            action: { label: t("Undo"), run: () => void handleUndoFileAction() },
             undoable: true,
             durationMs,
         });
-    }, [handleUndoFileAction, showNotice]);
+    }, [handleUndoFileAction, showNotice, t]);
 
     /**
      * Keeps references to a renamed file or folder pointing at it in every `.tex`
@@ -657,7 +659,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             try {
                 closed.push({ node, file: await editorService.getFileContent(projectId, node.id) });
             } catch (error) {
-                console.error('Reading a file for references failed:', error);
+                console.error(t("Reading a file for references failed:"), error);
                 failed.push(node.name);
             }
         }
@@ -679,13 +681,13 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 updated.push({ name: node.name, count: edits.length });
                 pendingFlashesRef.current.set(node.id, [...(pendingFlashesRef.current.get(node.id) ?? []), highlight]);
             } catch (error) {
-                console.error('Updating references failed:', error);
+                console.error(t("Updating references failed:"), error);
                 failed.push(node.name);
             }
         }
 
         return { updated, failed };
-    }, [projectId]);
+    }, [projectId, t]);
 
     const recordUndo = fileUndo.record;
     const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
@@ -697,12 +699,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await editorService.renameNode(projectId, nodeId, newName);
             await refreshProject();
         } catch (error) {
-            console.error('Rename node failed:', error);
+            console.error(t("Rename node failed:"), error);
             showNotice({
                 tone: 'error',
                 text: (error as { code?: string } | null)?.code === 'NODE_NAME_CONFLICT'
-                    ? `A file named “${newName}” already exists in this folder.`
-                    : `Could not rename “${oldName ?? newName}”.`,
+                    ? t("A file named “{newName}” already exists in this folder.", { newName })
+                    : t("Could not rename “{value}”.", { value: oldName ?? newName }),
             });
             return;
         }
@@ -719,7 +721,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             ? await syncReferences(rename)
             : { updated: [], failed: [] };
 
-        recordUndo(`Renamed back to “${oldName}”.`, async () => {
+        recordUndo(t("Renamed back to “{oldName}”.", { oldName }), async () => {
             await editorService.renameNode(projectId, nodeId, oldName);
             await refreshProject();
             if (rename) {
@@ -731,13 +733,13 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const synced = total > 0
             ? ` and updated ${total} ${total === 1 ? 'reference' : 'references'} in ${updated.map((file) => file.name).join(', ')}`
             : '';
-        const missed = failed.length > 0 ? ` Could not update ${failed.join(', ')}.` : '';
+        const missed = failed.length > 0 ? t(" Could not update {value}.", { value: failed.join(', ') }) : '';
         // pdfLaTeX copes with spaces in file names, but BibTeX cannot find such a .bib.
         const bibWarning = target === 'bib' && /\s/.test(newName)
-            ? ' Note: BibTeX cannot read a .bib name that contains spaces.'
+            ? t(" Note: BibTeX cannot read a .bib name that contains spaces.")
             : '';
         offerUndo(`Renamed “${oldName}” to “${newName}”${synced}.${missed}${bibWarning}`);
-    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences]);
+    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences, t]);
 
     const deleteLater = fileUndo.deleteLater;
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
@@ -756,7 +758,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
 
         deleteLater(node.id, {
-            undone: `Restored the ${label} “${node.name}”.`,
+            undone: t("Restored the {label} “{name}”.", { label, name: node.name }),
             onRestore: () => {
                 if (wasOpen) setSelectedNodeId(openId);
             },
@@ -764,15 +766,15 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 try {
                     await editorService.deleteNode(projectId, node.id);
                 } catch (error) {
-                    console.error('Delete node failed:', error);
-                    showNotice({ tone: 'error', text: `Could not delete the ${label} “${node.name}”, so it was kept.` });
+                    console.error(t("Delete node failed:"), error);
+                    showNotice({ tone: 'error', text: t("Could not delete the {label} “{name}”, so it was kept.", { label, name: node.name }) });
                     throw error;
                 }
                 await refreshProject();
             },
         });
-        offerUndo(`Deleted the ${label} “${node.name}”.`, DELETE_UNDO_MS);
-    }, [canEditProject, deleteLater, offerUndo, projectId, refreshProject, showNotice]);
+        offerUndo(t("Deleted the {label} “{name}”.", { label, name: node.name }), DELETE_UNDO_MS);
+    }, [canEditProject, deleteLater, offerUndo, projectId, refreshProject, showNotice, t]);
 
     const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
@@ -780,9 +782,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await projectService.setMainEntry(projectId, node.id);
             await refreshProject();
         } catch (error) {
-            console.error('Set main entry failed:', error);
+            console.error(t("Set main entry failed:"), error);
         }
-    }, [canEditProject, projectId, refreshProject]);
+    }, [canEditProject, projectId, refreshProject, t]);
 
     const handleRenameProject = useCallback(async (title: string) => {
         await projectService.rename(projectId, title);
@@ -908,12 +910,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     editedCode
                 );
             } catch (error) {
-                console.error('Auto-save failed:', error);
+                console.error(t("Auto-save failed:"), error);
             }
         }, 1000);
 
         return () => clearTimeout(timeoutId);
-    }, [collaboration.enabled, editedCode, projectId, selectedFile]);
+    }, [collaboration.enabled, editedCode, projectId, selectedFile, t]);
 
     if (loading) {
         return (
@@ -926,7 +928,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
                             aria-hidden
                         />
-                        <p className="text-sm text-ink-muted">Opening the project…</p>
+                        <p className="text-sm text-ink-muted">{t("Opening the project…")}</p>
                     </div>
                     <div className="hidden w-[45%] animate-shimmer bg-viewer lg:block" />
                 </div>
@@ -1004,9 +1006,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                                 }}
                             />
                         ) : (
-                            <p className="text-sm text-ink-subtle">
-                                This file cannot be previewed.
-                            </p>
+                            <p className="text-sm text-ink-subtle">{t("This file cannot be previewed.")}</p>
                         )}
                     </main>
                 ) : selectedNode?.type === 'file' ? (
@@ -1039,10 +1039,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 ) : (
                     <main className="flex flex-1 flex-col items-center justify-center gap-2 bg-surface p-6 text-center">
                         <FileText className="size-10 text-ink-subtle/40" strokeWidth={1.5} aria-hidden />
-                        <p className="text-sm font-medium text-ink">No file is open</p>
-                        <p className="max-w-xs text-[13px] text-ink-muted">
-                            Choose a file in the sidebar to start editing.
-                        </p>
+                        <p className="text-sm font-medium text-ink">{t("No file is open")}</p>
+                        <p className="max-w-xs text-[13px] text-ink-muted">{t("Choose a file in the sidebar to start editing.")}</p>
                     </main>
                 )}
 
@@ -1065,9 +1063,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     }}
                     role="separator"
                     aria-orientation="vertical"
-                    aria-label="Resize the preview: arrow keys adjust, Enter or double-click resets"
+                    aria-label={t("Resize the preview: arrow keys adjust, Enter or double-click resets")}
                     tabIndex={0}
-                    title="Drag to resize · double-click to reset"
+                    title={t("Drag to resize · double-click to reset")}
                     className={`group z-[var(--z-resizer)] hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line transition-colors focus-visible:outline-none lg:flex
                         ${layout.isResizingX ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
                 >

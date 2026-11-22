@@ -12,6 +12,7 @@ import { conferenceService } from '../services/conference.service';
 import type { Conference, ConferenceGroup, Paper } from '../types/conference.type';
 import { conferenceErrorMessage } from '../utils/paper';
 import { Modal, parseEmails } from './Modal';
+import { useT } from '@/lib/i18n';
 
 /** Admin creates or renames a student group. */
 export function GroupNameDialog({
@@ -26,6 +27,7 @@ export function GroupNameDialog({
     onClose: () => void;
     onSaved: (group: ConferenceGroup) => void;
 }) {
+    const { t } = useT();
     const [name, setName] = useState(group?.name ?? '');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -39,37 +41,35 @@ export function GroupNameDialog({
                 ? await conferenceService.renameGroup(conference.id, group.id, name)
                 : await conferenceService.createGroup(conference.id, name));
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Could not save the group.'));
+            setError(conferenceErrorMessage(saveError, t("Could not save the group.")));
             setSaving(false);
         }
     };
 
     return (
         <Modal
-            title={group ? 'Rename group' : 'New group'}
+            title={group ? t("Rename group") : t("New group")}
             subtitle={conference.name}
             icon={<Users className="size-[18px]" aria-hidden />}
             onClose={onClose}
         >
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <Input
-                    label="Group name"
+                    label={t("Group name")}
                     required
                     autoFocus
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder="E.g. Group 1 – AI Text Detection"
+                    placeholder={t("E.g. Group 1 – AI Text Detection")}
                     maxLength={80}
                 />
                 {!group && (
-                    <p className="text-xs text-ink-muted">
-                        After creating the group, use “Add members” to place students in it.
-                    </p>
+                    <p className="text-xs text-ink-muted">{t("After creating the group, use “Add members” to place students in it.")}</p>
                 )}
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button type="submit" loading={saving} disabled={!name.trim()}>{group ? 'Save' : 'Create group'}</Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                    <Button type="submit" loading={saving} disabled={!name.trim()}>{group ? t("Save") : t("Create group")}</Button>
                 </div>
             </form>
         </Modal>
@@ -86,6 +86,7 @@ export function EditPaperDialog({
     onClose: () => void;
     onSaved: (paper: Paper) => void;
 }) {
+    const { t } = useT();
     const [title, setTitle] = useState(paper.title);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -97,19 +98,19 @@ export function EditPaperDialog({
         try {
             onSaved(await conferenceService.updatePaper(paper.id, { title }));
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Could not save the paper title.'));
+            setError(conferenceErrorMessage(saveError, t("Could not save the paper title.")));
             setSaving(false);
         }
     };
 
     return (
-        <Modal title="Rename paper" subtitle={paper.groupName} icon={<PencilLine className="size-[18px]" aria-hidden />} onClose={onClose}>
+        <Modal title={t("Rename paper")} subtitle={paper.groupName} icon={<PencilLine className="size-[18px]" aria-hidden />} onClose={onClose}>
             <form onSubmit={submit} className="flex flex-col gap-4">
-                <Input label="Paper title" required autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
+                <Input label={t("Paper title")} required autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} />
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button type="submit" loading={saving} disabled={!title.trim()}>Save</Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                    <Button type="submit" loading={saving} disabled={!title.trim()}>{t("Save")}</Button>
                 </div>
             </form>
         </Modal>
@@ -147,6 +148,7 @@ export function AddGroupMembersDialog({
     onClose: () => void;
     onSaved: (group: ConferenceGroup, message: string) => void;
 }) {
+    const { t } = useT();
     const [picked, setPicked] = useState<string[]>([]);
     const [typed, setTyped] = useState('');
     const selected = Array.from(new Set([...picked, ...parseEmails(typed)]))
@@ -183,7 +185,7 @@ export function AddGroupMembersDialog({
         try {
             saved = await conferenceService.addGroupMembers(conference.id, group.id, selected);
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Could not add the members.'));
+            setError(conferenceErrorMessage(saveError, t("Could not add the members.")));
             setSaving(false);
             return;
         }
@@ -210,7 +212,7 @@ export function AddGroupMembersDialog({
 
         const message = [
             `Added ${selected.length} ${selected.length === 1 ? 'member' : 'members'} to ${saved.name}.`,
-            failed.size > 0 ? `Could not invite them to ${[...failed].join(', ')}; try again from “Share project”.` : '',
+            failed.size > 0 ? t("Could not invite them to {value}; try again from “Share project”.", { value: [...failed].join(', ') }) : '',
         ].filter(Boolean).join(' ');
 
         if (links.length > 0) {
@@ -226,17 +228,15 @@ export function AddGroupMembersDialog({
             await navigator.clipboard.writeText(link.url);
             setCopied(link.url);
         } catch {
-            setError('Could not copy. Select the link and copy it by hand.');
+            setError(t("Could not copy. Select the link and copy it by hand."));
         }
     };
 
     if (result) {
         return (
-            <Modal title="Send project invite links" subtitle={result.group.name} icon={<Link2 className="size-[18px]" aria-hidden />} onClose={() => onSaved(result.group, result.message)}>
+            <Modal title={t("Send project invite links")} subtitle={result.group.name} icon={<Link2 className="size-[18px]" aria-hidden />} onClose={() => onSaved(result.group, result.message)}>
                 <div className="flex flex-col gap-3">
-                    <p className="text-[13px] text-ink-muted">
-                        No emails are sent yet, so send each person their own link. They sign in with that email and accept the invitation.
-                    </p>
+                    <p className="text-[13px] text-ink-muted">{t("No emails are sent yet, so send each person their own link. They sign in with that email and accept the invitation.")}</p>
                     <ul className="grid max-h-72 gap-2 overflow-y-auto">
                         {result.links.map((link) => (
                             <li key={link.url} className="flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2">
@@ -244,16 +244,16 @@ export function AddGroupMembersDialog({
                                     <span className="block truncate text-[13px] text-ink">{link.email}</span>
                                     <span className="block truncate text-xs text-ink-subtle">{link.projectTitle}</span>
                                 </span>
-                                <Button size="sm" variant="secondary" onClick={() => void copy(link)} aria-label={`Copy the invite link for ${link.email} to ${link.projectTitle}`}>
+                                <Button size="sm" variant="secondary" onClick={() => void copy(link)} aria-label={t("Copy the invite link for {email} to {projectTitle}", { email: link.email, projectTitle: link.projectTitle })}>
                                     {copied === link.url ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-                                    {copied === link.url ? 'Copied' : 'Copy'}
+                                    {copied === link.url ? t("Copied") : t("Copy")}
                                 </Button>
                             </li>
                         ))}
                     </ul>
                     <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                     <div className="flex justify-end">
-                        <Button onClick={() => onSaved(result.group, result.message)}>Xong</Button>
+                        <Button onClick={() => onSaved(result.group, result.message)}>{t("Xong")}</Button>
                     </div>
                 </div>
             </Modal>
@@ -263,24 +263,22 @@ export function AddGroupMembersDialog({
     const notOwned = groupPapers.length - (ownedPapers?.length ?? 0);
 
     return (
-        <Modal title="Add members" subtitle={group.name} icon={<UserRoundPlus className="size-[18px]" aria-hidden />} onClose={onClose}>
+        <Modal title={t("Add members")} subtitle={group.name} icon={<UserRoundPlus className="size-[18px]" aria-hidden />} onClose={onClose}>
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <div>
                     <Input
-                        label="Email"
+                        label={t("Email")}
                         autoFocus
                         value={typed}
                         onChange={(event) => setTyped(event.target.value)}
                         placeholder="ban1@gm.uit.edu.vn, ban2@gm.uit.edu.vn"
                     />
-                    <p className="mt-1.5 text-xs text-ink-muted">
-                        Separate several emails with commas. Anyone not yet in the conference is added to it as well.
-                    </p>
+                    <p className="mt-1.5 text-xs text-ink-muted">{t("Separate several emails with commas. Anyone not yet in the conference is added to it as well.")}</p>
                 </div>
 
                 {candidates.length > 0 && (
                     <fieldset>
-                        <legend className="text-sm font-semibold text-ink-muted">Or pick students in the conference who have no group</legend>
+                        <legend className="text-sm font-semibold text-ink-muted">{t("Or pick students in the conference who have no group")}</legend>
                         <div className="mt-2 grid max-h-52 gap-1.5 overflow-y-auto pr-1">
                             {candidates.map((email) => (
                                 <label key={email} className="flex min-w-0 cursor-pointer items-center gap-2 text-[13px] text-ink">
@@ -309,22 +307,18 @@ export function AddGroupMembersDialog({
                             onChange={(event) => setInviteToProjects(event.target.checked)}
                             className="mt-0.5 shrink-0 accent-[var(--color-brand)]"
                         />
-                        <span>
-                            Invite them as editors to the group’s {ownedPapers.length} {ownedPapers.length === 1 ? 'project' : 'projects'} that you own
-                            <span className="block text-xs text-ink-muted">So the new members can open the paper in the editor.</span>
+                        <span>{t("Invite them as editors to the group’s {ownedPapersCount}", { ownedPapersCount: ownedPapers.length })}{" "}{ownedPapers.length === 1 ? 'project' : 'projects'}{" "}{t("that you own")}<span className="block text-xs text-ink-muted">{t("So the new members can open the paper in the editor.")}</span>
                         </span>
                     </label>
                 )}
                 {!isAdvisor && selected.length > 0 && ownedPapers !== null && notOwned > 0 && (
-                    <p className="text-xs text-ink-muted">
-                        {notOwned} other {notOwned === 1 ? 'project of the group is' : 'projects of the group are'} owned by someone else: ask them to invite through “Share project”.
-                    </p>
+                    <p className="text-xs text-ink-muted">{t("{notOwned} other", { notOwned })}{" "}{notOwned === 1 ? t("project of the group is") : t("projects of the group are")}{" "}{t("owned by someone else: ask them to invite through “Share project”.")}</p>
                 )}
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button type="submit" loading={saving} disabled={selected.length === 0}>Add</Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+                    <Button type="submit" loading={saving} disabled={selected.length === 0}>{t("Add")}</Button>
                 </div>
             </form>
         </Modal>

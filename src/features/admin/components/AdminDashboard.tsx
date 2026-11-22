@@ -32,6 +32,7 @@ import type {
     AdminStats,
     AdminUser,
 } from "../types/admin.type";
+import { msg, useT } from "@/lib/i18n";
 
 type View = "accounts" | "audit";
 
@@ -39,13 +40,13 @@ type View = "accounts" | "audit";
 export const ACCOUNTS_PER_PAGE = 10;
 
 const STATUS_FILTERS: SelectOption<AccountStatus | "all">[] = [
-    { value: "all", label: "All statuses" },
-    { value: "active", label: "Active" },
-    { value: "banned", label: "Banned" },
+    { value: "all", label: msg("All statuses") },
+    { value: "active", label: msg("Active") },
+    { value: "banned", label: msg("Banned") },
 ];
 
 const ROLE_FILTERS: SelectOption<AccountRole | "all">[] = [
-    { value: "all", label: "All roles" },
+    { value: "all", label: msg("All roles") },
     { value: "user", label: ACCOUNT_ROLE_LABELS.user },
     { value: "admin", label: ACCOUNT_ROLE_LABELS.admin },
 ];
@@ -54,22 +55,23 @@ const BAN_DURATIONS: SelectOption<string>[] = [
     { value: "1", label: "1 day" },
     { value: "7", label: "7 days" },
     { value: "30", label: "30 days" },
-    { value: "permanent", label: "Indefinitely" },
+    { value: "permanent", label: msg("Indefinitely") },
 ];
 
 const messageFromError = (error: unknown) =>
     typeof error === "object" && error !== null && "message" in error
         ? String((error as { message: unknown }).message)
-        : "The action could not be completed.";
+        : msg("The action could not be completed.");
 
 const auditLabel: Record<AdminAuditLog["action"], string> = {
-    "account.banned": "Banned the account",
-    "account.unbanned": "Unbanned the account",
-    "password_reset.requested": "Sent a password reset",
-    "sessions.revoked": "Revoked the sign-in sessions",
+    "account.banned": msg("Banned the account"),
+    "account.unbanned": msg("Unbanned the account"),
+    "password_reset.requested": msg("Sent a password reset"),
+    "sessions.revoked": msg("Revoked the sign-in sessions"),
 };
 
 export function AdminDashboard() {
+    const { t } = useT();
     const [view, setView] = useState<View>("accounts");
     const [users, setUsers] = useState<AdminUser[]>([]);
     const [stats, setStats] = useState<AdminStats | null>(null);
@@ -140,10 +142,10 @@ export function AdminDashboard() {
 
     const unban = async (user: AdminUser) => {
         if (!(await confirm({
-            title: "Unban this account?",
+            title: t("Unban this account?"),
             subject: user.email,
-            description: "The account can sign in again right away.",
-            confirmLabel: "Unban",
+            description: t("The account can sign in again right away."),
+            confirmLabel: t("Unban"),
             tone: "default",
             icon: UserCheck,
         }))) return;
@@ -163,10 +165,10 @@ export function AdminDashboard() {
 
     const resetPassword = async (user: AdminUser) => {
         if (!(await confirm({
-            title: "Send a password reset link?",
+            title: t("Send a password reset link?"),
             subject: user.email,
-            description: "We email this address a link to set a new password. The link is valid for 30 minutes.",
-            confirmLabel: "Send link",
+            description: t("We email this address a link to set a new password. The link is valid for 30 minutes."),
+            confirmLabel: t("Send link"),
             tone: "default",
             icon: KeyRound,
         }))) return;
@@ -176,7 +178,7 @@ export function AdminDashboard() {
         try {
             const response = await adminService.requestPasswordReset(user.id);
             await refreshAfterMutation();
-            setNotice(`Sent a reset link to ${response.sentTo}; it is valid for 30 minutes.`);
+            setNotice(t("Sent a reset link to {sentTo}; it is valid for 30 minutes.", { sentTo: response.sentTo }));
         } catch (actionError) {
             setError(messageFromError(actionError));
         } finally {
@@ -186,10 +188,10 @@ export function AdminDashboard() {
 
     const revokeSessions = async (user: AdminUser) => {
         if (!(await confirm({
-            title: "Sign out on every device?",
+            title: t("Sign out on every device?"),
             subject: user.email,
-            description: "Every session of this account ends, and it has to sign in again.",
-            confirmLabel: "Sign out everywhere",
+            description: t("Every session of this account ends, and it has to sign in again."),
+            confirmLabel: t("Sign out everywhere"),
             icon: LogOut,
         }))) return;
         setBusyId(user.id);
@@ -198,7 +200,7 @@ export function AdminDashboard() {
         try {
             await adminService.revokeSessions(user.id);
             await refreshAfterMutation();
-            setNotice(`Revoked every sign-in session of ${user.email}.`);
+            setNotice(t("Revoked every sign-in session of {email}.", { email: user.email }));
         } catch (actionError) {
             setError(messageFromError(actionError));
         } finally {
@@ -228,12 +230,12 @@ export function AdminDashboard() {
     const actionsFor = (user: AdminUser) => (
         <>
             {user.status === "active" ? (
-                <ActionButton disabled={user.role === "admin" || busyId === user.id} icon={Ban} label={`Ban ${user.email}`} tone="danger" onClick={() => setBanTarget(user)} />
+                <ActionButton disabled={user.role === "admin" || busyId === user.id} icon={Ban} label={t("Ban {email}", { email: user.email })} tone="danger" onClick={() => setBanTarget(user)} />
             ) : (
-                <ActionButton disabled={busyId === user.id} icon={RotateCcw} label={`Unban ${user.email}`} onClick={() => void unban(user)} />
+                <ActionButton disabled={busyId === user.id} icon={RotateCcw} label={t("Unban {email}", { email: user.email })} onClick={() => void unban(user)} />
             )}
-            <ActionButton disabled={busyId === user.id} icon={KeyRound} label={`Send a password reset to ${user.email}`} onClick={() => void resetPassword(user)} />
-            <ActionButton disabled={busyId === user.id} icon={LogOut} label={`Revoke the sessions of ${user.email}`} onClick={() => void revokeSessions(user)} />
+            <ActionButton disabled={busyId === user.id} icon={KeyRound} label={t("Send a password reset to {email}", { email: user.email })} onClick={() => void resetPassword(user)} />
+            <ActionButton disabled={busyId === user.id} icon={LogOut} label={t("Revoke the sessions of {email}", { email: user.email })} onClick={() => void revokeSessions(user)} />
             {busyId === user.id && <Loader2 className="ml-1 size-4 animate-spin text-brand" aria-hidden />}
         </>
     );
@@ -242,46 +244,46 @@ export function AdminDashboard() {
         <>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-ink">Account management</h1>
-                    <p className="mt-1 text-sm text-ink-muted">Control access and the security actions on user accounts.</p>
+                    <h1 className="text-2xl font-bold text-ink">{t("Account management")}</h1>
+                    <p className="mt-1 text-sm text-ink-muted">{t("Control access and the security actions on user accounts.")}</p>
                 </div>
                 <div className="inline-flex w-fit rounded-lg border border-line bg-surface p-1">
-                    <ViewButton active={view === "accounts"} icon={Users} onClick={() => setView("accounts")}>Accounts</ViewButton>
-                    <ViewButton active={view === "audit"} icon={History} onClick={() => setView("audit")}>Audit log</ViewButton>
+                    <ViewButton active={view === "accounts"} icon={Users} onClick={() => setView("accounts")}>{t("Accounts")}</ViewButton>
+                    <ViewButton active={view === "audit"} icon={History} onClick={() => setView("audit")}>{t("Audit log")}</ViewButton>
                 </div>
             </div>
 
             {error && (
                 <div role="alert" className="mt-5 flex items-start justify-between gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">
                     <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} aria-label="Dismiss the error"><X className="size-4" /></button>
+                    <button type="button" onClick={() => setError(null)} aria-label={t("Dismiss the error")}><X className="size-4" /></button>
                 </div>
             )}
             {notice && (
                 <div role="status" className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-brand-line bg-brand-soft px-4 py-3 text-sm font-medium text-brand-soft-ink">
                     <span className="flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden />{notice}</span>
-                    <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X className="size-4" /></button>
+                    <button type="button" onClick={() => setNotice(null)} aria-label={t("Dismiss")}><X className="size-4" /></button>
                 </div>
             )}
 
             {view === "accounts" ? (
                 <>
-                    <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Account statistics">
-                        <StatCard label="Total accounts" value={stats?.totalUsers} icon={Users} />
-                        <StatCard label="Active" value={stats?.activeUsers} icon={UserCheck} tone="success" />
-                        <StatCard label="Banned" value={stats?.bannedUsers} icon={Ban} tone="danger" />
-                        <StatCard label="Administrators" value={stats?.administrators} icon={ShieldCheck} />
+                    <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("Account statistics")}>
+                        <StatCard label={t("Total accounts")} value={stats?.totalUsers} icon={Users} />
+                        <StatCard label={t("Active")} value={stats?.activeUsers} icon={UserCheck} tone="success" />
+                        <StatCard label={t("Banned")} value={stats?.bannedUsers} icon={Ban} tone="danger" />
+                        <StatCard label={t("Administrators")} value={stats?.administrators} icon={ShieldCheck} />
                     </section>
 
                     <section className="mt-6 rounded-xl border border-line-strong bg-surface shadow-sm">
                         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center">
                             <label className="relative min-w-0 flex-1">
-                                <span className="sr-only">Search accounts</span>
+                                <span className="sr-only">{t("Search accounts")}</span>
                                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
-                                <input type="search" value={query} onChange={(event) => changeQuery(event.target.value)} placeholder="Search by name or email…" className="h-10 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none transition-colors hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand-line" />
+                                <input type="search" value={query} onChange={(event) => changeQuery(event.target.value)} placeholder={t("Search by name or email…")} className="h-10 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none transition-colors hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand-line" />
                             </label>
-                            <Select value={statusFilter} onChange={changeStatus} options={STATUS_FILTERS} label="Filter by status" className="w-full sm:w-44" />
-                            <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS} label="Filter by role" className="w-full sm:w-40" />
+                            <Select value={statusFilter} onChange={changeStatus} options={STATUS_FILTERS} label={t("Filter by status")} className="w-full sm:w-44" />
+                            <Select value={roleFilter} onChange={changeRole} options={ROLE_FILTERS} label={t("Filter by role")} className="w-full sm:w-40" />
                         </div>
 
                         {/* With no accounts to list, the heading band and its rule stay, without the column names;
@@ -293,8 +295,8 @@ export function AdminDashboard() {
                                 <span className="grid size-14 place-items-center rounded-xl border border-chrome-line bg-band text-ink-subtle">
                                     <Search className="size-6" aria-hidden />
                                 </span>
-                                <p className="mt-4 text-sm font-semibold text-ink">No accounts match</p>
-                                <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-ink-muted">Try another search or filter.</p>
+                                <p className="mt-4 text-sm font-semibold text-ink">{t("No accounts match")}</p>
+                                <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-ink-muted">{t("Try another search or filter.")}</p>
                             </div>
                         )}
 
@@ -302,11 +304,11 @@ export function AdminDashboard() {
                             <table className="w-full min-w-[860px] text-left">
                                 <thead className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-wider text-chrome-ink">
                                     <tr className="whitespace-nowrap">
-                                        <th scope="col" className="px-5 py-3.5">Account</th>
-                                        <th scope="col" className="w-32 px-5 py-3.5 text-center">Role</th>
-                                        <th scope="col" className="w-40 px-5 py-3.5 text-center">Status</th>
-                                        <th scope="col" className="w-44 px-5 py-3.5 text-center">Last sign-in</th>
-                                        <th scope="col" className="w-36 px-5 py-3.5 text-right"><span className="sr-only">Actions</span></th>
+                                        <th scope="col" className="px-5 py-3.5">{t("Account")}</th>
+                                        <th scope="col" className="w-32 px-5 py-3.5 text-center">{t("Role")}</th>
+                                        <th scope="col" className="w-40 px-5 py-3.5 text-center">{t("Status")}</th>
+                                        <th scope="col" className="w-44 px-5 py-3.5 text-center">{t("Last sign-in")}</th>
+                                        <th scope="col" className="w-36 px-5 py-3.5 text-right"><span className="sr-only">{t("Actions")}</span></th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line">
@@ -385,8 +387,8 @@ export function AdminDashboard() {
                                 pageSize={pageSize}
                                 onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
                                 summary={filteredUsers.length
-                                    ? <>Showing {firstShown}–{lastShown} of {filteredUsers.length}{filteredUsers.length !== users.length && ` (${users.length} in total)`} accounts</>
-                                    : "No accounts to show"}
+                                    ? <>{t("Showing {firstShown}–{lastShown} of {filteredUsersCount}", { firstShown, lastShown, filteredUsersCount: filteredUsers.length })}{filteredUsers.length !== users.length && t(" ({usersCount} in total)", { usersCount: users.length })}{" "}{t("accounts")}</>
+                                    : t("No accounts to show")}
                             />
                         )}
                     </section>
@@ -422,8 +424,9 @@ function RoleBadge({ role }: { role: AccountRole }) {
 }
 
 function StatusBadge({ user }: { user: AdminUser }) {
-    const until = user.bannedUntil ? ` until ${new Date(user.bannedUntil).toLocaleDateString("en-GB")}` : "";
-    return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold", user.status === "active" ? "bg-brand-soft text-brand-soft-ink" : "bg-danger-soft text-danger-ink")}>{user.status === "active" ? "Active" : `Banned${until}`}</span>;
+    const { t } = useT();
+    const until = user.bannedUntil ? t(" until {value}", { value: new Date(user.bannedUntil).toLocaleDateString("en-GB") }) : "";
+    return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold", user.status === "active" ? "bg-brand-soft text-brand-soft-ink" : "bg-danger-soft text-danger-ink")}>{user.status === "active" ? t("Active") : `Banned${until}`}</span>;
 }
 
 function ActionButton({ icon: Icon, label, onClick, disabled = false, tone = "default" }: { icon: typeof Ban; label: string; onClick: () => void; disabled?: boolean; tone?: "default" | "danger" }) {
@@ -435,20 +438,22 @@ function UserSkeleton() {
 }
 
 function AuditLog({ logs, loading }: { logs: AdminAuditLog[]; loading: boolean }) {
-    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">Administration log</h2><p className="mt-1 text-[13px] text-ink-muted">Sensitive actions are recorded so they can be traced.</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {auditLabel[log.action]} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">No administration actions yet.</div>}</section>;
+    const { t } = useT();
+    return <section className="mt-6 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-sm"><div className="border-b border-line px-5 py-4"><h2 className="font-bold text-ink">{t("Administration log")}</h2><p className="mt-1 text-[13px] text-ink-muted">{t("Sensitive actions are recorded so they can be traced.")}</p></div>{loading ? <div className="flex min-h-48 items-center justify-center"><Loader2 className="size-5 animate-spin text-brand" /></div> : logs.length ? <div className="divide-y divide-line">{logs.map((log) => <article key={log.id} className="flex gap-3 px-5 py-4"><span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-canvas-accent text-brand"><History className="size-4" /></span><div className="min-w-0 flex-1"><p className="text-sm text-ink"><strong>{log.actorName}</strong> · {auditLabel[log.action]} · <strong>{log.targetName}</strong></p><p className="mt-0.5 text-xs text-ink-muted">{log.targetEmail}{log.detail ? ` · ${log.detail}` : ""}</p></div><time className="shrink-0 text-xs text-ink-subtle" dateTime={log.createdAt}>{formatRelativeTime(log.createdAt)}</time></article>)}</div> : <div className="px-6 py-16 text-center text-sm text-ink-muted">{t("No administration actions yet.")}</div>}</section>;
 }
 
 function BanDialog({ user, busy, onClose, onSubmit }: { user: AdminUser; busy: boolean; onClose: () => void; onSubmit: (reason: string, bannedUntil?: string) => Promise<void> }) {
+    const { t } = useT();
     const [reason, setReason] = useState("");
     const [duration, setDuration] = useState("permanent");
     const [localError, setLocalError] = useState<string | null>(null);
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (!reason.trim()) { setLocalError("Enter a reason for the ban."); return; }
+        if (!reason.trim()) { setLocalError(t("Enter a reason for the ban.")); return; }
         const days = duration === "permanent" ? 0 : Number(duration);
         const bannedUntil = days ? new Date(Date.now() + days * 86_400_000).toISOString() : undefined;
         setLocalError(null);
         try { await onSubmit(reason.trim(), bannedUntil); } catch (error) { setLocalError(messageFromError(error)); }
     };
-    return <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-title" className="w-full max-w-md rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"><div className="flex items-start justify-between"><div><h2 id="ban-title" className="text-lg font-bold text-ink">Ban account</h2><p className="mt-1 text-sm text-ink-muted">{user.firstName} {user.lastName} · {user.email}</p></div><button type="button" disabled={busy} onClick={onClose} aria-label="Close"><X className="size-5 text-ink-subtle" /></button></div><label className="mt-5 block text-sm font-semibold text-ink">Reason<textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder="Describe why the account is banned…" className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" /></label><div className="mt-4"><p className="text-sm font-semibold text-ink">Duration</p><Select value={duration} onChange={setDuration} options={BAN_DURATIONS} label="Ban duration" className="mt-1.5" /></div>{localError && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{localError}</p>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button type="submit" variant="danger" loading={busy}><Ban className="size-4" />Ban account</Button></div></form></div>;
+    return <div className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}><form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="ban-title" className="w-full max-w-md rounded-xl border border-line-strong bg-surface-raised p-6 shadow-pop"><div className="flex items-start justify-between"><div><h2 id="ban-title" className="text-lg font-bold text-ink">{t("Ban account")}</h2><p className="mt-1 text-sm text-ink-muted">{user.firstName} {user.lastName} · {user.email}</p></div><button type="button" disabled={busy} onClick={onClose} aria-label={t("Close")}><X className="size-5 text-ink-subtle" /></button></div><label className="mt-5 block text-sm font-semibold text-ink">{t("Reason")}<textarea autoFocus required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} placeholder={t("Describe why the account is banned…")} className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-line" /></label><div className="mt-4"><p className="text-sm font-semibold text-ink">{t("Duration")}</p><Select value={duration} onChange={setDuration} options={BAN_DURATIONS} label={t("Ban duration")} className="mt-1.5" /></div>{localError && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{localError}</p>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{t("Cancel")}</Button><Button type="submit" variant="danger" loading={busy}><Ban className="size-4" />{t("Ban account")}</Button></div></form></div>;
 }

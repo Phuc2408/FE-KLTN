@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -19,22 +20,22 @@ export const formatRelativeTime = (value?: string | number | Date | null) => {
     const elapsed = Date.now() - timestamp;
 
     if (elapsed < MINUTE) {
-        return "Just now";
+        return msg("Just now");
     }
 
     if (elapsed < HOUR) {
         const minutes = Math.floor(elapsed / MINUTE);
-        return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+        return minutes === 1 ? msg("1 minute ago") : `${minutes} minutes ago`;
     }
 
     if (elapsed < DAY) {
         const hours = Math.floor(elapsed / HOUR);
-        return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+        return hours === 1 ? msg("1 hour ago") : `${hours} hours ago`;
     }
 
     if (elapsed < 30 * DAY) {
         const days = Math.floor(elapsed / DAY);
-        return days === 1 ? "1 day ago" : `${days} days ago`;
+        return days === 1 ? msg("1 day ago") : `${days} days ago`;
     }
 
     return new Date(timestamp).toLocaleDateString("en-GB", {

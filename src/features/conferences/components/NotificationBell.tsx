@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { formatRelativeTime } from '@/lib/format';
 import { conferenceService } from '../services/conference.service';
 import type { AppNotification } from '../types/conference.type';
+import { useT } from '@/lib/i18n';
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -15,6 +16,7 @@ const POLL_INTERVAL_MS = 30_000;
  * advisor, review decision for the group). Polls, and refreshes on focus.
  */
 export function NotificationBell() {
+    const { t } = useT();
     const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ export function NotificationBell() {
                 onClick={() => setIsOpen((open) => !open)}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
-                aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+                aria-label={unread ? `Notifications, ${unread} unread` : t("Notifications")}
                 className="relative grid size-9 cursor-pointer place-items-center rounded-full text-chrome-ink transition-colors hover:bg-canvas-accent hover:text-brand"
             >
                 <Bell className="size-[18px]" aria-hidden />
@@ -90,20 +92,19 @@ export function NotificationBell() {
                     className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-80 animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface-raised shadow-pop"
                 >
                     <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                        <p className="text-sm font-semibold text-ink">Notifications</p>
+                        <p className="text-sm font-semibold text-ink">{t("Notifications")}</p>
                         {unread > 0 && (
                             <button
                                 type="button"
                                 onClick={() => markRead()}
                                 className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-brand hover:underline"
                             >
-                                <CheckCheck className="size-3.5" aria-hidden /> Mark all as read
-                            </button>
+                                <CheckCheck className="size-3.5" aria-hidden />{" "}{t("Mark all as read")}</button>
                         )}
                     </div>
 
                     {notifications.length === 0 ? (
-                        <p className="px-4 py-8 text-center text-[13px] text-ink-muted">No notifications yet.</p>
+                        <p className="px-4 py-8 text-center text-[13px] text-ink-muted">{t("No notifications yet.")}</p>
                     ) : (
                         <ul className="scrollbar-slim max-h-96 divide-y divide-line overflow-y-auto">
                             {notifications.map((item) => (

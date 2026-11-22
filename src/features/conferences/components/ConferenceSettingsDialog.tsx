@@ -15,6 +15,7 @@ import type { Conference } from '../types/conference.type';
 import { conferenceErrorMessage } from '../utils/paper';
 import { fieldLabelClass, Modal, parseEmails, textareaClass } from './Modal';
 import { useConferenceWorkspace } from './ConferenceWorkspace';
+import { useT } from '@/lib/i18n';
 
 interface ConferenceSettingsDialogProps {
     /** Edits this conference; omitted = create a new one. */
@@ -24,6 +25,7 @@ interface ConferenceSettingsDialogProps {
 }
 
 export function ConferenceSettingsDialog({ conference, onClose, onSaved }: ConferenceSettingsDialogProps) {
+    const { t } = useT();
     const router = useRouter();
     const { basePath } = useConferenceWorkspace();
     const user = useAuthStore((state) => state.user);
@@ -80,7 +82,7 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
         setError(null);
         try {
             const reviewers = parseEmails(reviewerEmails);
-            if (!reviewers.length) throw new Error('Assign at least one lecturer.');
+            if (!reviewers.length) throw new Error(t("Assign at least one lecturer."));
             if (conference) {
                 await conferenceService.update(conference.id, settings);
                 onSaved?.(await conferenceService.setReviewers(conference.id, reviewers));
@@ -90,22 +92,22 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                 router.push(`${basePath}/${created.id}`);
             }
         } catch (saveError) {
-            setError(conferenceErrorMessage(saveError, 'Could not save the conference.'));
+            setError(conferenceErrorMessage(saveError, t("Could not save the conference.")));
             setSubmitting(false);
         }
     };
 
     const templateOptions = [
         ...LATEX_TEMPLATES.map(({ id, name: label, description: hint }) => ({ id, label, hint })),
-        ...(custom ? [{ id: CUSTOM_TEMPLATE_ID, label: custom.name, hint: 'Imported template' }] : []),
+        ...(custom ? [{ id: CUSTOM_TEMPLATE_ID, label: custom.name, hint: t("Imported template") }] : []),
     ];
 
     if (!canManage) return null;
 
     return (
         <Modal
-            title={isEdit ? 'Conference settings' : 'New conference'}
-            subtitle={isEdit ? conference?.name : 'Set up the conference and assign the reviewing lecturers'}
+            title={isEdit ? t("Conference settings") : t("New conference")}
+            subtitle={isEdit ? conference?.name : t("Set up the conference and assign the reviewing lecturers")}
             icon={
                 isEdit ? (
                     <Settings2 className="size-[18px]" aria-hidden />
@@ -117,17 +119,17 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
         >
             <form onSubmit={submit} className="flex flex-col gap-4">
                 <Input
-                    label="Conference name"
+                    label={t("Conference name")}
                     required
                     autoFocus
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder="VD: RIVF 2026"
+                    placeholder={t("VD: RIVF 2026")}
                     maxLength={120}
                 />
 
                 <fieldset>
-                    <legend className={fieldLabelClass}>Template LaTeX</legend>
+                    <legend className={fieldLabelClass}>{t("Template LaTeX")}</legend>
                     <div className="mt-2 grid gap-2">
                         {templateOptions.map((option) => (
                             <label
@@ -171,56 +173,50 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                         onClick={() => fileInputRef.current?.click()}
                         className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-brand hover:underline"
                     >
-                        <Upload className="size-3.5" aria-hidden />
-                        Import the conference’s .tex file
-                    </button>
-                    <p className="mt-1 text-xs text-ink-subtle">
-                        New group projects start from this template. Use {'{{TITLE}}'} to insert the paper title.
-                    </p>
+                        <Upload className="size-3.5" aria-hidden />{t("Import the conference’s .tex file")}</button>
+                    <p className="mt-1 text-xs text-ink-subtle">{t("New group projects start from this template. Use")}{" "}{'{{TITLE}}'}{" "}{t("to insert the paper title.")}</p>
                 </fieldset>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Input
-                        label="Submission deadline"
+                        label={t("Submission deadline")}
                         type="date"
                         value={deadline}
                         onChange={(event) => setDeadline(event.target.value)}
                     />
                     <Input
-                        label="Page limit"
+                        label={t("Page limit")}
                         type="number"
                         min={1}
                         max={100}
                         value={maxPages}
                         onChange={(event) => setMaxPages(event.target.value)}
-                        placeholder="No limit"
+                        placeholder={t("No limit")}
                     />
                 </div>
-                <p className="-mt-2 text-xs text-ink-subtle">
-                    Submissions are blocked after the deadline or when the PDF is longer than the page limit.
-                </p>
+                <p className="-mt-2 text-xs text-ink-subtle">{t("Submissions are blocked after the deadline or when the PDF is longer than the page limit.")}</p>
 
                 <Input
-                    label="Website"
+                    label={t("Website")}
                     type="url"
                     value={website}
                     onChange={(event) => setWebsite(event.target.value)}
                     placeholder="https://…"
                 />
                 <label className="flex flex-col gap-1.5">
-                    <span className={fieldLabelClass}>Description / other requirements</span>
+                    <span className={fieldLabelClass}>{t("Description / other requirements")}</span>
                     <textarea
                         rows={2}
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
-                        placeholder="E.g. double-blind: hide author names when submitting"
+                        placeholder={t("E.g. double-blind: hide author names when submitting")}
                         className={textareaClass}
                     />
                 </label>
 
                 {!isEdit && (
                     <label className="flex flex-col gap-1.5">
-                        <span className={fieldLabelClass}>Student emails</span>
+                        <span className={fieldLabelClass}>{t("Student emails")}</span>
                         <textarea
                             rows={3}
                             value={emails}
@@ -228,27 +224,24 @@ export function ConferenceSettingsDialog({ conference, onClose, onSaved }: Confe
                             placeholder={'sv1@gm.uit.edu.vn\nsv2@gm.uit.edu.vn'}
                             className={textareaClass}
                         />
-                        <span className="text-xs text-ink-subtle">
-                            You can leave this empty and send invite links later. {parseEmails(emails).length} valid {parseEmails(emails).length === 1 ? 'email' : 'emails'}.
+                        <span className="text-xs text-ink-subtle">{t("You can leave this empty and send invite links later. {itemCount} valid", { itemCount: parseEmails(emails).length })}{" "}{parseEmails(emails).length === 1 ? 'email' : 'emails'}.
                         </span>
                     </label>
                 )}
 
                 <label className="flex flex-col gap-1.5">
-                    <span className={fieldLabelClass}>Assigned lecturer emails</span>
+                    <span className={fieldLabelClass}>{t("Assigned lecturer emails")}</span>
                     <textarea rows={3} required value={reviewerEmails} onChange={event => setReviewerEmails(event.target.value)}
                         placeholder={'gv1@example.com\ngv2@example.com'} className={textareaClass} />
-                    <span className="text-xs text-ink-subtle">Every lecturer on the current list must approve the same PDF. Newly added lecturers continue the review; the votes of those still on the list are kept.</span>
+                    <span className="text-xs text-ink-subtle">{t("Every lecturer on the current list must approve the same PDF. Newly added lecturers continue the review; the votes of those still on the list are kept.")}</span>
                 </label>
 
                 <StatusMessage type={error ? 'error' : null} text={error ?? undefined} />
 
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onClose}>
-                        Cancel
-                    </Button>
+                    <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
                     <Button type="submit" loading={submitting} disabled={!name.trim()}>
-                        {isEdit ? 'Save settings' : 'Create conference'}
+                        {isEdit ? t("Save settings") : t("Create conference")}
                     </Button>
                 </div>
             </form>

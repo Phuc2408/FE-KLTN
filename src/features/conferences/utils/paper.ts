@@ -1,14 +1,15 @@
 import type { Conference, Paper, PaperComment, PaperStatus } from '../types/conference.type';
+import { msg } from '@/lib/i18n';
 
 export const PAPER_STATUS_META: Record<PaperStatus, { label: string; className: string }> = {
-    draft: { label: 'Draft', className: 'bg-surface-muted text-ink-muted' },
-    submitted: { label: 'Awaiting review', className: 'bg-accent-soft text-accent-soft-ink' },
-    changes_requested: { label: 'Changes requested', className: 'bg-warn-soft text-warn-ink' },
-    approved: { label: 'Approved', className: 'bg-brand-soft text-brand-soft-ink' },
-    completed: { label: 'Submitted', className: 'bg-brand text-brand-ink' },
+    draft: { label: msg("Draft"), className: 'bg-surface-muted text-ink-muted' },
+    submitted: { label: msg("Awaiting review"), className: 'bg-accent-soft text-accent-soft-ink' },
+    changes_requested: { label: msg("Changes requested"), className: 'bg-warn-soft text-warn-ink' },
+    approved: { label: msg("Approved"), className: 'bg-brand-soft text-brand-soft-ink' },
+    completed: { label: msg("Submitted"), className: 'bg-brand text-brand-ink' },
 };
 
-export const conferenceErrorMessage = (error: unknown, fallback = 'The action could not be completed.') =>
+export const conferenceErrorMessage = (error: unknown, fallback = msg("The action could not be completed.")) =>
     error instanceof Error
         ? error.message
         : typeof error === 'object' && error !== null && 'message' in error
@@ -16,10 +17,10 @@ export const conferenceErrorMessage = (error: unknown, fallback = 'The action co
           : fallback;
 
 export const deleteConferenceConfirmation = (name: string) => ({
-    title: 'Delete conference?',
+    title: msg("Delete conference?"),
     subject: name,
-    description: 'All papers and comments in this conference will be deleted too. This cannot be undone.',
-    confirmLabel: 'Delete conference',
+    description: msg("All papers and comments in this conference will be deleted too. This cannot be undone."),
+    confirmLabel: msg("Delete conference"),
 });
 
 /** Reading order — page, then top to bottom — which also numbers the pins. */
@@ -83,7 +84,7 @@ export const submissionChecks = (
                 ? deadline.overdue
                     ? `The deadline ${deadline.label} has passed`
                     : `Deadline ${deadline.label} (${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left)`
-                : 'No deadline',
+                : msg("No deadline"),
         },
         {
             id: 'pages',
@@ -95,7 +96,7 @@ export const submissionChecks = (
                       ? `At most ${conference.maxPages} pages (counting…)`
                       : `${pageCount}/${conference.maxPages} pages`
                 : pageCount == null
-                  ? 'No page limit'
+                  ? msg("No page limit")
                   : `${pageCount} pages, no limit`,
         },
     ];
@@ -103,7 +104,7 @@ export const submissionChecks = (
 
 export const formatDeadline = (deadline: string | null, now = Date.now()) => {
     if (!deadline) {
-        return { label: 'No deadline', overdue: false, daysLeft: null as number | null };
+        return { label: msg("No deadline"), overdue: false, daysLeft: null as number | null };
     }
 
     const end = new Date(`${deadline}T23:59:59`);

@@ -1,6 +1,7 @@
 import { StreamLanguage, LanguageSupport } from '@codemirror/language';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 import type { CompletionContext, CompletionResult, Completion } from '@codemirror/autocomplete';
+import { msg } from '@/lib/i18n';
 
 export const latexLanguage = StreamLanguage.define(stex);
 
@@ -18,19 +19,19 @@ const COMMANDS: Completion[] = [
     { label: '\\includegraphics', type: 'function', detail: '[width=...]{path}', apply: '\\includegraphics{}' },
     { label: '\\label', type: 'function', detail: '{label}', apply: '\\label{}' },
     { label: '\\ref', type: 'function', detail: '{label}', apply: '\\ref{}' },
-    { label: '\\eqref', type: 'function', detail: '{equation label}', apply: '\\eqref{}' },
-    { label: '\\cite', type: 'function', detail: '{citation key}', apply: '\\cite{}' },
+    { label: '\\eqref', type: 'function', detail: msg("{equation label}"), apply: '\\eqref{}' },
+    { label: '\\cite', type: 'function', detail: msg("{citation key}"), apply: '\\cite{}' },
     { label: '\\caption', type: 'function', detail: '{caption}', apply: '\\caption{}' },
     { label: '\\usepackage', type: 'keyword', detail: '{package}', apply: '\\usepackage{}' },
-    { label: '\\documentclass', type: 'keyword', detail: '{document class}', apply: '\\documentclass{}' },
+    { label: '\\documentclass', type: 'keyword', detail: msg("{document class}"), apply: '\\documentclass{}' },
     { label: '\\begin', type: 'keyword', detail: '{environment}', apply: '\\begin{}' },
     { label: '\\end', type: 'keyword', detail: '{environment}', apply: '\\end{}' },
-    { label: '\\item', type: 'keyword', detail: 'list item' },
-    { label: '\\maketitle', type: 'keyword', detail: 'make the title' },
-    { label: '\\tableofcontents', type: 'keyword', detail: 'table of contents' },
-    { label: '\\newpage', type: 'keyword', detail: 'new page' },
+    { label: '\\item', type: 'keyword', detail: msg("list item") },
+    { label: '\\maketitle', type: 'keyword', detail: msg("make the title") },
+    { label: '\\tableofcontents', type: 'keyword', detail: msg("table of contents") },
+    { label: '\\newpage', type: 'keyword', detail: msg("new page") },
     { label: '\\input', type: 'keyword', detail: '{file}', apply: '\\input{}' },
-    { label: '\\bibliography', type: 'keyword', detail: '{.bib file}', apply: '\\bibliography{}' },
+    { label: '\\bibliography', type: 'keyword', detail: msg("{.bib file}"), apply: '\\bibliography{}' },
     { label: '\\title', type: 'keyword', detail: '{title}', apply: '\\title{}' },
     { label: '\\author', type: 'keyword', detail: '{author}', apply: '\\author{}' },
     { label: '\\date', type: 'keyword', detail: '{date}', apply: '\\date{}' },
@@ -71,7 +72,7 @@ export function latexCompletions(context: CompletionContext): CompletionResult |
             options: Array.from(new Set(labels)).map((label) => ({
                 label,
                 type: 'variable',
-                detail: 'label in the document',
+                detail: msg("label in the document"),
             })),
             validFor: /^[^}\s]*$/,
         };

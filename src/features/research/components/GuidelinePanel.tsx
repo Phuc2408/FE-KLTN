@@ -13,11 +13,12 @@ import {
     PanelHeader,
     RunButton,
 } from './ResearchPanelUi';
+import { msg, useT } from '@/lib/i18n';
 
 const decisionLabel = {
-    eligible: 'Eligible',
-    'needs-review': 'Needs review',
-    'reject-risk': 'Rejection risk',
+    eligible: msg("Eligible"),
+    'needs-review': msg("Needs review"),
+    'reject-risk': msg("Rejection risk"),
 };
 
 export default function GuidelinePanel({
@@ -31,6 +32,7 @@ export default function GuidelinePanel({
     onInputChange: (input: GuidelineInput) => void;
     onRun: (input: GuidelineInput) => void;
 }) {
+    const { t } = useT();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const result = state.result;
 
@@ -44,22 +46,18 @@ export default function GuidelinePanel({
     return (
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
-                title="Guideline Compliance"
-                description="Upload a guideline PDF and check the paper against simulated rules."
+                title={t("Guideline Compliance")}
+                description={t("Upload a guideline PDF and check the paper against simulated rules.")}
                 action={
                     <RunButton
                         status={state.status}
                         onClick={() => input && onRun(input)}
                         disabled={!input}
                         icon={FileCheck2}
-                    >
-                        Check
-                    </RunButton>
+                    >{t("Check")}</RunButton>
                 }
             />
-            <MockNotice>
-                The app reads only the file’s metadata. The rules below are simulated; the PDF content is not extracted yet.
-            </MockNotice>
+            <MockNotice>{t("The app reads only the file’s metadata. The rules below are simulated; the PDF content is not extracted yet.")}</MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto">
                 <div className="p-3 pb-0">
@@ -73,10 +71,10 @@ export default function GuidelinePanel({
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-[12.5px] font-semibold text-ink">
-                                {input?.name ?? 'Choose a guideline PDF'}
+                                {input?.name ?? t("Choose a guideline PDF")}
                             </span>
                             <span className="mt-0.5 block text-[10.5px] text-ink-subtle">
-                                {input ? `${Math.max(1, Math.round(input.size / 1024))} KB · click to change the file` : 'A PDF, within the backend’s future size limit'}
+                                {input ? t("{value} KB · click to change the file", { value: Math.max(1, Math.round(input.size / 1024)) }) : t("A PDF, within the backend’s future size limit")}
                             </span>
                         </span>
                     </button>
@@ -99,9 +97,7 @@ export default function GuidelinePanel({
                                     type="button"
                                     onClick={() => onInputChange({ name, size: 245_000, type: 'application/pdf' })}
                                     className="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-[10px] text-ink-muted hover:bg-surface-muted"
-                                >
-                                    Use {name.split('-')[0]}
-                                </button>
+                                >{t("Use {value}", { value: name.split('-')[0] })}</button>
                             ))}
                         </div>
                     )}
@@ -112,8 +108,8 @@ export default function GuidelinePanel({
                 {!result && state.status !== 'running' && !state.error && (
                     <EmptyPanel
                         icon={ShieldAlert}
-                        title="The guideline is not checked yet"
-                        description="Choose a PDF or a simulated preset, then check the template, sections, references and anonymity."
+                        title={t("The guideline is not checked yet")}
+                        description={t("Choose a PDF or a simulated preset, then check the template, sections, references and anonymity.")}
                     />
                 )}
 
@@ -128,12 +124,12 @@ export default function GuidelinePanel({
                     <div className="p-3">
                         <div className="grid grid-cols-2 gap-2">
                             <MetricCard
-                                label="Compliance"
+                                label={t("Compliance")}
                                 value={`${result.complianceScore}%`}
                                 tone={result.complianceScore >= 80 ? 'good' : result.complianceScore >= 60 ? 'warning' : 'danger'}
                             />
                             <MetricCard
-                                label="Decision"
+                                label={t("Decision")}
                                 value={decisionLabel[result.decision]}
                                 tone={result.decision === 'eligible' ? 'good' : result.decision === 'needs-review' ? 'warning' : 'danger'}
                             />
@@ -141,7 +137,7 @@ export default function GuidelinePanel({
 
                         <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface shadow-soft">
                             <div className="border-b border-line px-3.5 py-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Detected venue</p>
+                                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Detected venue")}</p>
                                 <h3 className="mt-0.5 text-[13px] font-semibold capitalize text-ink">{result.venueName}</h3>
                                 <p className="mt-0.5 truncate text-[10.5px] text-ink-muted">{result.guidelineName}</p>
                             </div>

@@ -1,5 +1,6 @@
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 const ICON_CLASS =
     "col-start-1 row-start-1 size-[18px] transition-[opacity,scale] duration-200 ease-out";
@@ -21,14 +22,17 @@ export const PasswordToggle = ({
     onToggle: () => void;
     /** Tells the toggles apart for screen readers when a form has several. */
     fieldName?: string;
-}) => (
+}) => {
+    const { t } = useT();
+    return (
     <button
         type="button"
         onClick={onToggle}
-        aria-label={`${visible ? "Hide" : "Show"} ${fieldName}`}
+        aria-label={`${visible ? t("Hide") : t("Show")} ${fieldName}`}
         className="grid size-8 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
     >
         <EyeOff className={cn(ICON_CLASS, visible ? FADED_ICON : SHOWN_ICON)} aria-hidden />
         <Eye className={cn(ICON_CLASS, visible ? SHOWN_ICON : FADED_ICON)} aria-hidden />
     </button>
 );
+};

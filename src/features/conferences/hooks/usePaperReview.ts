@@ -11,9 +11,11 @@ import type {
     ReviewDecision,
 } from '../types/conference.type';
 import { approvedVersion, conferenceErrorMessage, finalFileName, latestVersion, saveBlob } from '../utils/paper';
+import { useT } from '@/lib/i18n';
 
 /** State and actions for one paper's review page (advisor and students alike). */
 export function usePaperReview(paperId: string) {
+    const { t } = useT();
     const [conference, setConference] = useState<Conference | null>(null);
     const [paper, setPaper] = useState<Paper | null>(null);
     const [role, setRole] = useState<ConferenceRole | null>(null);
@@ -36,11 +38,11 @@ export function usePaperReview(paperId: string) {
                     : latestVersion(detail.paper)?.id ?? null
             );
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Could not load the paper.'));
+            setError(conferenceErrorMessage(loadError, t("Could not load the paper.")));
         } finally {
             setLoading(false);
         }
-    }, [paperId]);
+    }, [paperId, t]);
 
     useEffect(() => {
         void load();
@@ -60,13 +62,13 @@ export function usePaperReview(paperId: string) {
             .catch((pdfLoadError) => {
                 if (!active) return;
                 setPdf(null);
-                setPdfError(conferenceErrorMessage(pdfLoadError, 'Could not load the PDF.'));
+                setPdfError(conferenceErrorMessage(pdfLoadError, t("Could not load the PDF.")));
             });
 
         return () => {
             active = false;
         };
-    }, [paperId, versionId]);
+    }, [paperId, versionId, t]);
 
     const updateComment = (comment: PaperComment) =>
         setPaper((current) =>
@@ -107,7 +109,7 @@ export function usePaperReview(paperId: string) {
     };
 
     const review = async (decision: ReviewDecision, note: string) => {
-        if (!versionId) throw new Error('Choose a PDF version to review.');
+        if (!versionId) throw new Error(t("Choose a PDF version to review."));
         try { setPaper(await conferenceService.review(paperId, decision, note, versionId)); }
         catch (failure) {
             if (failure && typeof failure === 'object' && 'code' in failure && failure.code === 'PAPER_VERSION_STALE') await load();
@@ -125,7 +127,7 @@ export function usePaperReview(paperId: string) {
 
     const markSubmitted = async () => {
         const version = paper && approvedVersion(paper);
-        if (!version) throw new Error('No PDF has been approved by every lecturer yet, so there is no FINAL version.');
+        if (!version) throw new Error(t("No PDF has been approved by every lecturer yet, so there is no FINAL version."));
         setPaper(await conferenceService.completePaper(paperId, version.id));
     };
 

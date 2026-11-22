@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { isMockEnabled } from '@/lib/mock/config';
+import { msg } from '@/lib/i18n';
 
 export interface AuthConfiguration {
     provider: 'local' | 'ftisu';
@@ -17,7 +18,7 @@ export function getAuthConfiguration(): Promise<AuthConfiguration> {
     ).then(response => {
         const value = response.data;
         if (!['local', 'ftisu'].includes(value.provider) || !value.local_client_id) {
-            throw new Error('The sign-in configuration is invalid.');
+            throw new Error(msg("The sign-in configuration is invalid."));
         }
         return value;
     }).catch(error => { configuration = undefined; throw error; });

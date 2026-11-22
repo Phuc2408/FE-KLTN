@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { editorService } from '../services/editor.service';
 import { ProjectNode, FileContentResponse } from '../types/editor.type';
 import type { ProjectRole } from '@/features/sharing';
+import { useT } from '@/lib/i18n';
 
 export function useProject(projectId: string) {
+    const { t } = useT();
     const [projectName, setProjectName] = useState('');
     const [fileTree, setFileTree] = useState<ProjectNode[]>([]);
     const [mainFile, setMainFile] = useState<FileContentResponse | null>(null);
@@ -60,12 +62,12 @@ export function useProject(projectId: string) {
             return tree.nodes as ProjectNode[];
         } catch (err: unknown) {
             console.error(err);
-            setError('Failed to load project');
+            setError(t("Failed to load project"));
             return undefined;
         } finally {
             setLoadedProjectId(projectId);
         }
-    }, [projectId]);
+    }, [projectId, t]);
 
     useEffect(() => {
         loadProject();

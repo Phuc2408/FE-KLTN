@@ -11,6 +11,7 @@ import { latestVersion, openCommentCount } from '../utils/paper';
 import { PaperActionsMenu, type PaperAction } from './PaperActionsMenu';
 import { PaperStatusBadge } from './PaperStatusBadge';
 import { useConferenceWorkspace } from './ConferenceWorkspace';
+import { useT } from '@/lib/i18n';
 
 interface PaperTableProps {
     papers: Paper[];
@@ -25,6 +26,7 @@ interface PaperTableProps {
  * are on its review page.
  */
 export function PaperTable({ papers, isAdvisor, actionsFor, downloadingId, onDownload }: PaperTableProps) {
+    const { t } = useT();
     return (
         // Columns follow the table's own width, not the screen's: the admin sidebar and the
         // invite panel can each be open or folded, so the same screen leaves very different room.
@@ -35,13 +37,13 @@ export function PaperTable({ papers, isAdvisor, actionsFor, downloadingId, onDow
                 <thead className="border-b border-chrome-line bg-band text-[11px] font-semibold uppercase tracking-wider text-chrome-ink">
                     {/* The other columns shrink to their content, so the title takes the rest of the row. */}
                     <tr className="whitespace-nowrap">
-                        <th className="px-4 py-3">Paper</th>
-                        <th className="hidden w-px px-3 py-3 @md:table-cell">Status</th>
-                        <th className="hidden w-px px-3 py-3 text-center @4xl:table-cell">Latest</th>
-                        <th className="hidden w-px px-3 py-3 text-center @4xl:table-cell" title="Open comments on the latest version">Comments</th>
-                        <th className="hidden w-px px-3 py-3 @4xl:table-cell">Updated</th>
+                        <th className="px-4 py-3">{t("Paper")}</th>
+                        <th className="hidden w-px px-3 py-3 @md:table-cell">{t("Status")}</th>
+                        <th className="hidden w-px px-3 py-3 text-center @4xl:table-cell">{t("Latest")}</th>
+                        <th className="hidden w-px px-3 py-3 text-center @4xl:table-cell" title={t("Open comments on the latest version")}>{t("Comments")}</th>
+                        <th className="hidden w-px px-3 py-3 @4xl:table-cell">{t("Updated")}</th>
                         <th className="hidden w-px px-3 py-3 text-right @md:table-cell">
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">{t("Actions")}</span>
                         </th>
                     </tr>
                 </thead>
@@ -75,6 +77,7 @@ function PaperRow({
     downloading: boolean;
     onDownload: () => void;
 }) {
+    const { t } = useT();
     const router = useRouter();
     const { basePath } = useConferenceWorkspace();
     const latest = latestVersion(paper);
@@ -109,13 +112,13 @@ function PaperRow({
                     loading={downloading}
                 >
                     {!downloading && <Download className="size-3.5" aria-hidden />}
-                    <span className="@md:@max-2xl:sr-only">Download final</span>
+                    <span className="@md:@max-2xl:sr-only">{t("Download final")}</span>
                 </Button>
             )}
             {latest && (
                 <Link
                     href={reviewHref}
-                    title={isAdvisor && paper.status === 'submitted' ? 'Review' : 'Comments'}
+                    title={isAdvisor && paper.status === 'submitted' ? t("Review") : t("Comments")}
                     className={cn(
                         'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold transition-all shadow-xs @md:@max-2xl:px-2.5',
                         isAdvisor && paper.status === 'submitted'
@@ -124,17 +127,17 @@ function PaperRow({
                     )}
                 >
                     <MessageSquareText className="size-3.5" aria-hidden />
-                    <span className="@md:@max-2xl:sr-only">{isAdvisor && paper.status === 'submitted' ? 'Review' : 'Comments'}</span>
+                    <span className="@md:@max-2xl:sr-only">{isAdvisor && paper.status === 'submitted' ? t("Review") : t("Comments")}</span>
                 </Link>
             )}
-            {menuActions.length > 0 && <PaperActionsMenu label={`Options for ${paper.title}`} actions={menuActions} />}
+            {menuActions.length > 0 && <PaperActionsMenu label={t("Options for {title}", { title: paper.title })} actions={menuActions} />}
         </>
     );
 
     return (
         <tr
             onClick={openRow}
-            title={isAdvisor ? 'Open the review page' : 'Open the editor'}
+            title={isAdvisor ? t("Open the review page") : t("Open the editor")}
             className="group cursor-pointer align-middle transition-colors hover:bg-row-highlight"
         >
             {/* The bar marks the row as one target, like the dashboard's project rows. */}
@@ -151,7 +154,7 @@ function PaperRow({
                             <PaperStatusBadge status={paper.status} />
                         </div>
                         <p className="mt-1 text-[11.5px] text-ink-subtle @md:hidden">
-                            {latest ? `v${latest.number}` : 'Nothing submitted yet'}
+                            {latest ? `v${latest.number}` : t("Nothing submitted yet")}
                             {openComments > 0 && ` · ${openComments} open ${openComments === 1 ? 'comment' : 'comments'}`} · {formatRelativeTime(paper.updatedAt)}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 @md:hidden">{actions}</div>

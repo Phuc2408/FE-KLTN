@@ -12,8 +12,10 @@ import { conferenceErrorMessage } from '@/features/conferences/utils/paper';
 import { projectService } from '../services/project.service';
 import { useProjectCreation } from './useProjectCreation';
 import { IProject, ProjectStatus, ProjectView } from '../types/project.type';
+import { useT } from '@/lib/i18n';
 
 export const useDashboard = (view: ProjectView = 'all', search = '') => {
+    const { t } = useT();
     const [projects, setProjects] = useState<IProject[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -49,16 +51,16 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
                 setProjects(res.projects ?? []);
             }
         } catch (err) {
-            console.error("Fetch error:", err);
+            console.error(t("Fetch error:"), err);
             if (requestId === requestIdRef.current) {
-                setError("Could not load the projects.");
+                setError(t("Could not load the projects."));
             }
         } finally {
             if (requestId === requestIdRef.current) {
                 setLoading(false);
             }
         }
-    }, [search, view]);
+    }, [search, view, t]);
 
     useEffect(() => {
         const timeoutId = window.setTimeout(() => void fetchProjects(), 250);
@@ -76,14 +78,14 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
                     setUser(data);
                 }
             } catch (err) {
-                console.error("Failed to load profile:", err);
+                console.error(t("Failed to load profile:"), err);
             }
         };
 
         fetchProfile();
 
         return () => { isActive = false; };
-    }, [setUser]);
+    }, [setUser, t]);
 
     const { creating, creationStatus, createBlankProject: handleCreateProject, importProjectZip: handleImportProject } =
         useProjectCreation(setError);
@@ -100,17 +102,17 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         }
         const project = projects.find((item) => item.id === id);
         if (link.status === 'approved' || link.status === 'completed') {
-            setError(`“${project?.title ?? link.paperTitle}” is an approved paper in ${link.conferenceName}, so it cannot be deleted yet. Ask an administrator to remove it from the conference first.`);
+            setError(t("“{value}” is an approved paper in {conferenceName}, so it cannot be deleted yet. Ask an administrator to remove it from the conference first.", { value: project?.title ?? link.paperTitle, conferenceName: link.conferenceName }));
             return false;
         }
 
         const confirmed = await confirm({
-            title: permanent ? 'Delete the project and its conference paper permanently?' : 'Delete the project and its conference paper?',
+            title: permanent ? t("Delete the project and its conference paper permanently?") : t("Delete the project and its conference paper?"),
             subject: project?.title,
-            description: `This project is the paper “${link.paperTitle}” of ${link.groupName} in ${link.conferenceName}. `
-                + 'Deleting the project also removes the paper from the conference: its submitted PDFs, comments and review history are lost, even if you restore the project later.'
-                + (permanent ? ' This cannot be undone.' : ''),
-            confirmLabel: 'Delete with the paper',
+            description: t("This project is the paper “{paperTitle}” of {groupName} in {conferenceName}. ", { paperTitle: link.paperTitle, groupName: link.groupName, conferenceName: link.conferenceName })
+                + t("Deleting the project also removes the paper from the conference: its submitted PDFs, comments and review history are lost, even if you restore the project later.")
+                + (permanent ? t(" This cannot be undone.") : ''),
+            confirmLabel: t("Delete with the paper"),
         });
         if (!confirmed) {
             return false;
@@ -119,7 +121,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         try {
             await conferenceService.removePaper(link.paperId);
         } catch (err) {
-            setError(conferenceErrorMessage(err, 'Could not remove the paper from the conference, so the project was kept.'));
+            setError(conferenceErrorMessage(err, t("Could not remove the paper from the conference, so the project was kept.")));
             return false;
         }
         setPaperLinks((current) => {
@@ -136,10 +138,10 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
             if (!(await removeConferencePaper(id, true))) return;
         } else {
             const confirmed = await confirm({
-                title: 'Delete the project permanently?',
+                title: t("Delete the project permanently?"),
                 subject: project?.title,
-                description: 'The project and all its files will be deleted. This cannot be undone.',
-                confirmLabel: 'Delete permanently',
+                description: t("The project and all its files will be deleted. This cannot be undone."),
+                confirmLabel: t("Delete permanently"),
             });
             if (!confirmed) {
                 return;

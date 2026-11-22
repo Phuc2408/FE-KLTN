@@ -9,6 +9,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import type { IUser } from "@/types/base.type";
 import { useSignOut } from "../hooks/useSignOut";
 import { PASSWORD_SECTION_HREF, revealPasswordSection } from "../utils/passwordSection";
+import { useT } from "@/lib/i18n";
 
 /**
  * The signed-in account in a page header: avatar, name and role, opening a
@@ -24,6 +25,7 @@ export function AccountMenu({
     /** Defaults to ending the session and going to sign-in. */
     onSignOut?: () => void;
 }) {
+    const { t } = useT();
     const storedUser = useAuthStore((state) => state.user);
     const user = givenUser ?? storedUser;
     const signOut = useSignOut();
@@ -70,7 +72,7 @@ export function AccountMenu({
                 </span>
                 <span className="hidden max-w-44 text-left leading-tight sm:block">
                     <span className="block truncate text-[13px] font-medium text-ink">
-                        {fullName || "Account"}
+                        {fullName || t("Account")}
                     </span>
                     {user && (
                         <span className="block truncate text-[11px] text-ink-muted">
@@ -86,7 +88,7 @@ export function AccountMenu({
                     className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-60 animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-surface-raised shadow-pop"
                 >
                     <div className="border-b border-line px-4 py-3">
-                        <p className="truncate text-sm font-semibold text-ink">{fullName || "Signed in"}</p>
+                        <p className="truncate text-sm font-semibold text-ink">{fullName || t("Signed in")}</p>
                         <p className="truncate text-xs text-ink-muted">{user?.email || "—"}</p>
                     </div>
 
@@ -97,9 +99,7 @@ export function AccountMenu({
                                 role="menuitem"
                                 className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                             >
-                                <ShieldCheck className="size-4" aria-hidden />
-                                Administration
-                            </Link>
+                                <ShieldCheck className="size-4" aria-hidden />{t("Administration")}</Link>
                         )}
                         <Link
                             href="/profile"
@@ -107,9 +107,7 @@ export function AccountMenu({
                             onClick={() => setIsOpen(false)}
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                         >
-                            <UserIcon className="size-4" aria-hidden />
-                            Profile
-                        </Link>
+                            <UserIcon className="size-4" aria-hidden />{t("Profile")}</Link>
                         {/* Changing a password one remembers happens on the profile; the email reset is for
                             a forgotten one, linked from that form and from sign-in. */}
                         <Link
@@ -122,9 +120,7 @@ export function AccountMenu({
                             }}
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand"
                         >
-                            <KeyRound className="size-4" aria-hidden />
-                            Change password
-                        </Link>
+                            <KeyRound className="size-4" aria-hidden />{t("Change password")}</Link>
                     </div>
 
                     <div className="border-t border-line p-1.5">
@@ -134,9 +130,7 @@ export function AccountMenu({
                             onClick={() => void (onSignOut ?? signOut)()}
                             className="flex w-full cursor-pointer items-center gap-2.5 rounded px-3 py-2 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft"
                         >
-                            <LogOut className="size-4" aria-hidden />
-                            Sign out
-                        </button>
+                            <LogOut className="size-4" aria-hidden />{t("Sign out")}</button>
                     </div>
                 </div>
             )}

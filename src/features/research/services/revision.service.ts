@@ -7,13 +7,14 @@ import {
     RevisionFeedback,
     RevisionJob,
 } from '../types/academic.type';
+import { msg } from '@/lib/i18n';
 
 /** A regenerate call samples and verifies up to three candidates on the model server. */
 const REGENERATE_TIMEOUT_MS = 60000;
 
 function unwrap<T>(response: IBackendRes<T>): T {
     if (!response.success || response.data === undefined) {
-        throw new Error(response.message || 'The academic style service returned an invalid response.');
+        throw new Error(response.message || msg("The academic style service returned an invalid response."));
     }
     return response.data;
 }
@@ -44,19 +45,19 @@ export function revisionErrorMessage(error: unknown): string {
     const value = typeof error === 'object' && error !== null ? (error as { code?: string; message?: string }) : {};
     switch (value.code) {
         case 'DEPENDENCY_UNAVAILABLE':
-            return 'The academic style service is not ready (the model is loading or not running). Try again in a few minutes.';
+            return msg("The academic style service is not ready (the model is loading or not running). Try again in a few minutes.");
         case 'AI_REVISION_BUSY':
-            return 'The service is busy with other papers. Try again in a few seconds.';
+            return msg("The service is busy with other papers. Try again in a few seconds.");
         case 'AI_REVISION_NOT_FOUND':
-            return 'The analysis expired or the service restarted. Run it again.';
+            return msg("The analysis expired or the service restarted. Run it again.");
         case 'UPLOAD_TOO_LARGE':
-            return 'The file is too long to analyze at once.';
+            return msg("The file is too long to analyze at once.");
         case 'ECONNABORTED':
         case 'ETIMEDOUT':
-            return 'The service took too long to respond. Try again.';
+            return msg("The service took too long to respond. Try again.");
         case 'ERR_NETWORK':
-            return 'Cannot reach the API gateway. Check your connection.';
+            return msg("Cannot reach the API gateway. Check your connection.");
         default:
-            return value.message || 'The academic style analysis could not be completed.';
+            return value.message || msg("The academic style analysis could not be completed.");
     }
 }

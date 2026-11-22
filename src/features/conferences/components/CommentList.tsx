@@ -10,6 +10,7 @@ import { conferenceErrorMessage } from '../utils/paper';
 import { commentRootId, commentThreads } from '../utils/comment-threads';
 import { CommentAttachments } from './CommentAttachments';
 import { textareaClass } from './Modal';
+import { useT } from '@/lib/i18n';
 
 interface CommentListProps {
     paperId: string;
@@ -33,6 +34,7 @@ export function CommentList({
     currentUserId,
     emptyText,
 }: CommentListProps) {
+    const { t } = useT();
     const [replyTo, setReplyTo] = useState<string | null>(null);
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const [sending, setSending] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function CommentList({
             setDrafts((current) => ({ ...current, [root.id]: '' }));
             setReplyTo(null);
         } catch (failure) {
-            setError({ id: root.id, text: conferenceErrorMessage(failure, 'Could not send the reply.') });
+            setError({ id: root.id, text: conferenceErrorMessage(failure, t("Could not send the reply.")) });
         } finally {
             sendingRef.current = false;
             setSending(null);
@@ -112,20 +114,20 @@ export function CommentList({
                                         type="button"
                                         onClick={() => onSelect(root.id)}
                                         className="min-w-0 flex-1 text-left"
-                                        title="Show on the PDF"
+                                        title={t("Show on the PDF")}
                                     >
                                         <span className="block text-[13px] font-semibold text-ink">
                                             {root.author.name}
                                         </span>
                                         <span className="block text-[11px] text-ink-subtle">
-                                            {root.authorRole === 'advisor' ? 'Lecturer · ' : ''}Page {root.page} ·{' '}
+                                            {root.authorRole === 'advisor' ? 'Lecturer · ' : ''}{t("Page {page} ·", { page: root.page })}{' '}
                                             {formatRelativeTime(root.createdAt)}
                                         </span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => onSelect(root.id)}
-                                        aria-label={`Show comment ${index + 1} on the PDF`}
+                                        aria-label={t("Show comment {value} on the PDF", { value: index + 1 })}
                                         className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-bold text-brand"
                                     >
                                         {index + 1}
@@ -133,8 +135,8 @@ export function CommentList({
                                     {root.author.id === currentUserId && (
                                         <button
                                             type="button"
-                                            aria-label="Delete comment"
-                                            title="Delete comment"
+                                            aria-label={t("Delete comment")}
+                                            title={t("Delete comment")}
                                             onClick={() => onDelete(root)}
                                             className="grid size-6 shrink-0 place-items-center rounded text-ink-subtle hover:bg-danger-soft hover:text-danger-ink"
                                         >
@@ -146,7 +148,7 @@ export function CommentList({
                                     <button
                                         type="button"
                                         onClick={() => onSelect(root.id)}
-                                        title="Show the selected passage on the PDF"
+                                        title={t("Show the selected passage on the PDF")}
                                         className="mb-2 block w-full text-left"
                                     >
                                         <blockquote
@@ -162,7 +164,7 @@ export function CommentList({
                                 <button
                                     type="button"
                                     onClick={() => onSelect(root.id)}
-                                    title="Show on the PDF"
+                                    title={t("Show on the PDF")}
                                     className="block w-full text-left"
                                 >
                                     <span
@@ -192,9 +194,7 @@ export function CommentList({
                                         }}
                                         className="mt-2 flex items-center gap-1 text-xs font-semibold text-brand"
                                     >
-                                        <Reply className="size-3.5" aria-hidden />
-                                        Reply
-                                    </button>
+                                        <Reply className="size-3.5" aria-hidden />{t("Reply")}</button>
                                 )}
                             </div>
                             {expanded &&
@@ -216,8 +216,8 @@ export function CommentList({
                                             {reply.author.id === currentUserId && (
                                                 <button
                                                     type="button"
-                                                    aria-label="Delete comment"
-                                                    title="Delete comment"
+                                                    aria-label={t("Delete comment")}
+                                                    title={t("Delete comment")}
                                                     onClick={() => onDelete(reply)}
                                                     className="text-ink-subtle hover:text-danger-ink"
                                                 >
@@ -241,8 +241,8 @@ export function CommentList({
                                             if (element) replyFields.current.set(root.id, element);
                                             else replyFields.current.delete(root.id);
                                         }}
-                                        aria-label={`Reply to ${root.author.name}`}
-                                        placeholder="Reply to this comment…"
+                                        aria-label={t("Reply to {name}", { name: root.author.name })}
+                                        placeholder={t("Reply to this comment…")}
                                         value={drafts[root.id] ?? ''}
                                         rows={2}
                                         maxLength={4000}
@@ -264,9 +264,7 @@ export function CommentList({
                                             size="sm"
                                             loading={sending === root.id}
                                             disabled={!drafts[root.id]?.trim() || Boolean(sending)}
-                                        >
-                                            Send reply
-                                        </Button>
+                                        >{t("Send reply")}</Button>
                                     </div>
                                 </form>
                             )}

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { PASSWORD_SECTION_ID } from '../utils/passwordSection';
+import { msg, useT } from '@/lib/i18n';
 
 type Status = { type: 'success' | 'error' | null; text: string };
 
@@ -16,11 +17,11 @@ type Status = { type: 'success' | 'error' | null; text: string };
  * Anything else about how the account signs in follows under a divider.
  */
 export function PasswordCard({
-    title = 'Password',
+    title = msg("Password"),
     description,
     onSubmit,
     saving,
-    submitLabel = 'Change password',
+    submitLabel = msg("Change password"),
     forgot,
     status,
     children,
@@ -35,6 +36,7 @@ export function PasswordCard({
     status: Status;
     children?: ReactNode;
 }) {
+    const { t } = useT();
     return (
         <section
             id={PASSWORD_SECTION_ID}
@@ -49,9 +51,9 @@ export function PasswordCard({
 
             <form onSubmit={onSubmit} className="mt-5">
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Input name="current_password" label="Current password" type="password" autoComplete="current-password" required />
-                    <Input wrapperClassName="sm:col-start-1" name="new_password" label="New password" type="password" autoComplete="new-password" minLength={8} required />
-                    <Input name="confirm_password" label="Confirm the new password" type="password" autoComplete="new-password" minLength={8} required />
+                    <Input name="current_password" label={t("Current password")} type="password" autoComplete="current-password" required />
+                    <Input wrapperClassName="sm:col-start-1" name="new_password" label={t("New password")} type="password" autoComplete="new-password" minLength={8} required />
+                    <Input name="confirm_password" label={t("Confirm the new password")} type="password" autoComplete="new-password" minLength={8} required />
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <Button type="submit" loading={saving}>{submitLabel}</Button>

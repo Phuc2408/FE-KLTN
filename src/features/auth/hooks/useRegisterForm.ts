@@ -3,17 +3,19 @@ import { IRegisterRequest } from "../types/auth.type";
 import { useRouter } from "next/navigation";
 import { authService } from "../services/auth.service";
 import { withNext } from "./useNextPath";
+import { msg, useT } from "@/lib/i18n";
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
-        return String((error as { message?: unknown }).message || "Registration failed");
+        return String((error as { message?: unknown }).message || msg("Registration failed"));
     }
 
-    return "Registration failed";
+    return msg("Registration failed");
 };
 
 /** `next` survives registration so an invite link still lands after signing in. */
 export const useRegisterForm = (next: string | null = null) => {
+    const { t } = useT();
     const [form, setForm] = useState({
         full_name: "",
         student_code: "",
@@ -41,7 +43,7 @@ export const useRegisterForm = (next: string | null = null) => {
         setStatusMsg({ text: "", type: null });
 
         try {
-            if (form.password !== form.confirm_password) throw new Error('The passwords do not match.');
+            if (form.password !== form.confirm_password) throw new Error(t("The passwords do not match."));
             const payload: Omit<IRegisterRequest, 'client_id'> = {
                 full_name: form.full_name.trim(),
                 student_code: form.student_code.trim(),
@@ -52,7 +54,7 @@ export const useRegisterForm = (next: string | null = null) => {
             };
 
             const res = await authService.register(payload);
-            setStatusMsg({ text: res.data.message || "Register successful!", type: "success" });
+            setStatusMsg({ text: res.data.message || t("Register successful!"), type: "success" });
 
             setTimeout(() => router.push(withNext("/auth/login", next)), 1500);
         } catch (error: unknown) {

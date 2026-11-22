@@ -11,6 +11,7 @@ import type {
     CollaborationStatus,
     CollaborationUser,
 } from '../types/collaboration.type';
+import { msg, useT } from '@/lib/i18n';
 
 const COLLABORATION_URL = process.env.NEXT_PUBLIC_COLLAB_URL?.trim() ?? '';
 const USER_COLORS = [
@@ -44,7 +45,7 @@ const buildCurrentUser = (
 
     return {
         id,
-        name: fullName || user?.email || 'Collaborator',
+        name: fullName || user?.email || msg("Collaborator"),
         color,
         colorLight: withAlpha(color),
     };
@@ -80,13 +81,14 @@ const waitForProviderAck = async (provider: HocuspocusProvider, timeoutMs = 5000
 
     while (provider.hasUnsyncedChanges) {
         if (Date.now() - startedAt >= timeoutMs) {
-            throw new Error('Timed out waiting for realtime changes to sync.');
+            throw new Error(msg("Timed out waiting for realtime changes to sync."));
         }
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
 };
 
 export function useCollaboration(projectId: string, nodeId: string | null) {
+    const { t } = useT();
     const user = useAuthStore((state) => state.user);
     const enabled = Boolean(COLLABORATION_URL && projectId && nodeId);
     const requestedRoom = enabled && nodeId ? `project:${projectId}:file:${nodeId}` : null;
@@ -183,7 +185,7 @@ export function useCollaboration(projectId: string, nodeId: string | null) {
             onAuthenticationFailed: ({ reason }) => {
                 if (isActive) {
                     setStatus('unauthorized');
-                    setError(reason || 'You do not have access to this document.');
+                    setError(reason || t("You do not have access to this document."));
                 }
             },
             onSynced: ({ state }) => {
@@ -230,18 +232,18 @@ export function useCollaboration(projectId: string, nodeId: string | null) {
             undoManager.destroy();
             document.destroy();
         };
-    }, [enabled, nodeId, projectId, requestedRoom, user]);
+    }, [enabled, nodeId, projectId, requestedRoom, user, t]);
     /* eslint-enable react-hooks/set-state-in-effect */
 
     const flush = useCallback(async () => {
         const provider = providerRef.current;
         if (!provider || !hasSyncedOnceRef.current) {
-            throw new Error('The realtime document is not ready to sync.');
+            throw new Error(t("The realtime document is not ready to sync."));
         }
 
         await waitForProviderAck(provider);
         return collaborationService.flushProject(projectId);
-    }, [projectId]);
+    }, [projectId, t]);
 
     const roomReady = Boolean(requestedRoom && bindingState?.room === requestedRoom);
     const binding = roomReady ? bindingState?.binding ?? null : null;

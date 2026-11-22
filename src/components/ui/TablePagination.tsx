@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { getPageItems } from "./Pagination";
 import { Select } from "./Select";
+import { useT } from "@/lib/i18n";
 
 export const PAGE_SIZES = [10, 20, 50];
 
@@ -34,6 +35,7 @@ export function TablePagination({
     pageSizes = PAGE_SIZES,
     summary,
 }: TablePaginationProps) {
+    const { t } = useT();
     const goTo = (target: number) => {
         const next = Math.min(Math.max(1, target), pageCount);
         if (next !== page) onPageChange(next);
@@ -52,26 +54,24 @@ export function TablePagination({
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div className="flex items-center gap-2">
-                    <span aria-hidden>Rows per page</span>
+                    <span aria-hidden>{t("Rows per page")}</span>
                     <Select
                         value={String(pageSize)}
                         onChange={(size) => onPageSizeChange(Number(size))}
                         options={pageSizes.map((size) => ({ value: String(size), label: String(size) }))}
-                        label="Rows per page"
+                        label={t("Rows per page")}
                         size="xs"
                         className="w-16"
                     />
                 </div>
 
-                <label className="flex items-center gap-2">
-                    Page
-                    <input
+                <label className="flex items-center gap-2">{t("Page")}<input
                         // Remounted with each page, so the box always starts from the page on screen.
                         key={page}
                         type="text"
                         inputMode="numeric"
                         defaultValue={page}
-                        aria-label={`Page number, of ${pageCount}`}
+                        aria-label={t("Page number, of {pageCount}", { pageCount })}
                         onKeyDown={(event) => {
                             if (event.key === "Enter") {
                                 event.preventDefault();
@@ -84,15 +84,15 @@ export function TablePagination({
                     <span aria-hidden>/ {pageCount}</span>
                 </label>
 
-                <nav aria-label="Pagination" className="flex items-center gap-1">
-                    <EdgeButton label="Previous" atEdge={page <= 1} onClick={() => goTo(page - 1)} />
+                <nav aria-label={t("Pagination")} className="flex items-center gap-1">
+                    <EdgeButton label={t("Previous")} atEdge={page <= 1} onClick={() => goTo(page - 1)} />
                     {getPageItems(page, pageCount).map((item) =>
                         typeof item === "number" ? (
                             <button
                                 key={item}
                                 type="button"
                                 onClick={() => goTo(item)}
-                                aria-label={`Page ${item}`}
+                                aria-label={t("Page {item}", { item })}
                                 aria-current={item === page ? "page" : undefined}
                                 className={cn(
                                     PAGE_BUTTON,
@@ -107,7 +107,7 @@ export function TablePagination({
                             <span key={item} aria-hidden className="grid h-7 w-5 place-items-center text-ink-subtle">…</span>
                         ),
                     )}
-                    <EdgeButton label="Next" atEdge={page >= pageCount} onClick={() => goTo(page + 1)} />
+                    <EdgeButton label={t("Next")} atEdge={page >= pageCount} onClick={() => goTo(page + 1)} />
                 </nav>
             </div>
         </div>
@@ -115,13 +115,14 @@ export function TablePagination({
 }
 
 function EdgeButton({ label, atEdge, onClick }: { label: string; atEdge: boolean; onClick: () => void }) {
+    const { t } = useT();
     // aria-disabled rather than disabled: reaching the last page must not throw
     // keyboard focus off the button that was just pressed.
     return (
         <button
             type="button"
             onClick={atEdge ? undefined : onClick}
-            aria-label={`${label} page`}
+            aria-label={t("{label} page", { label })}
             aria-disabled={atEdge}
             className={cn(
                 "h-7 rounded-md px-2 text-xs font-medium transition-colors",

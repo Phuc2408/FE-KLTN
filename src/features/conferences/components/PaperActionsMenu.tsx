@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n';
 
 export interface PaperAction {
     label: string;
@@ -22,6 +23,7 @@ const MARGIN = 8;
  * a pointer user sees an item highlighted on hover, never before.
  */
 export function PaperActionsMenu({ label, actions }: { label: string; actions: PaperAction[] }) {
+    const { t } = useT();
     const [open, setOpen] = useState<{ fromKeyboard: boolean } | null>(null);
     const menuId = useId();
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -68,7 +70,7 @@ export function PaperActionsMenu({ label, actions }: { label: string; actions: P
     const onKeyDown = (event: React.KeyboardEvent) => {
         if (event.key === 'Escape' || event.key === 'Tab') {
             closeToTrigger();
-        } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        } else if (['ArrowDown', 'ArrowUp', t("Home"), t("End")].includes(event.key)) {
             event.preventDefault();
             const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]:not(:disabled)') ?? []);
             const current = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -88,7 +90,7 @@ export function PaperActionsMenu({ label, actions }: { label: string; actions: P
                 // `detail` is 0 when Enter or Space pressed the button.
                 onClick={(event) => setOpen((current) => (current ? null : { fromKeyboard: event.detail === 0 }))}
                 aria-label={label}
-                title="Options"
+                title={t("Options")}
                 aria-haspopup="menu"
                 aria-expanded={Boolean(open)}
                 aria-controls={open ? menuId : undefined}

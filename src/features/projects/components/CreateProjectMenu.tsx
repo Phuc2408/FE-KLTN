@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, FilePlus2, FileArchive, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 interface CreateProjectMenuProps {
     onCreateBlank: () => void;
@@ -15,6 +16,7 @@ interface CreateProjectMenuProps {
 }
 
 export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, compact = false, iconOnly = false }: CreateProjectMenuProps) {
+    const { t } = useT();
     const [open, setOpen] = useState(false);
     const menuId = useId();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -46,7 +48,7 @@ export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, co
             } else if (event.key === "Tab") {
                 triggerRef.current?.focus();
                 setOpen(false);
-            } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            } else if (["ArrowDown", "ArrowUp", t("Home"), t("End")].includes(event.key)) {
                 event.preventDefault();
                 if (!open) {
                     setOpen(true);
@@ -64,7 +66,7 @@ export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, co
                 type="button"
                 size={compact ? "sm" : "lg"}
                 fullWidth={!compact}
-                title={iconOnly ? "New project" : undefined}
+                title={iconOnly ? t("New project") : undefined}
                 loading={busy}
                 aria-haspopup="menu"
                 aria-expanded={open && !busy}
@@ -74,24 +76,24 @@ export function CreateProjectMenu({ onCreateBlank, onImportZip, busy = false, co
                 className={compact ? "h-9" : iconOnly ? "px-0!" : undefined}
             >
                 {!busy && <Plus className={cn("shrink-0", iconOnly ? "size-5" : "size-4")} aria-hidden />}
-                <span className={iconOnly ? "sr-only" : compact ? "sr-only sm:not-sr-only" : undefined}>{busy ? "Creating…" : "New project"}</span>
+                <span className={iconOnly ? "sr-only" : compact ? "sr-only sm:not-sr-only" : undefined}>{busy ? t("Creating…") : t("New project")}</span>
                 {!iconOnly && <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />}
             </Button>
 
             {open && !busy && (
-                <div ref={menuRef} id={menuId} role="menu" aria-label="New project"
+                <div ref={menuRef} id={menuId} role="menu" aria-label={t("New project")}
                     className={cn("absolute top-full z-[var(--z-dropdown)] mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-line-strong bg-surface-raised p-1.5 shadow-pop", compact ? "right-0" : "left-0")}>
                     <button type="button" role="menuitem" onClick={() => choose(onCreateBlank)}
                         className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus-visible:bg-canvas-accent">
                         <FilePlus2 className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden />
-                        <span><span className="block text-sm font-semibold">Blank project</span>
-                            <span className="mt-0.5 block text-xs text-ink-muted">Start from a new main.tex file</span></span>
+                        <span><span className="block text-sm font-semibold">{t("Blank project")}</span>
+                            <span className="mt-0.5 block text-xs text-ink-muted">{t("Start from a new main.tex file")}</span></span>
                     </button>
                     <button type="button" role="menuitem" onClick={() => choose(onImportZip)}
                         className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-3 py-3 text-left text-ink outline-none hover:bg-canvas-accent focus-visible:bg-canvas-accent">
                         <FileArchive className="mt-0.5 size-[18px] shrink-0 text-brand" aria-hidden />
-                        <span><span className="block text-sm font-semibold">Import a ZIP file</span>
-                            <span className="mt-0.5 block text-xs text-ink-muted">Upload an existing LaTeX project</span></span>
+                        <span><span className="block text-sm font-semibold">{t("Import a ZIP file")}</span>
+                            <span className="mt-0.5 block text-xs text-ink-muted">{t("Upload an existing LaTeX project")}</span></span>
                     </button>
                 </div>
             )}

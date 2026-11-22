@@ -20,13 +20,14 @@ import GuidelinePanel from './GuidelinePanel';
 import ReferencePanel from './ReferencePanel';
 import ResearchOverview from './ResearchOverview';
 import ReviewPanel from './ReviewPanel';
+import { msg, useT } from '@/lib/i18n';
 
 const navigation: Array<{ id: ResearchModule; label: string; icon: typeof LayoutDashboard }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'review', label: 'Review', icon: ClipboardCheck },
+    { id: 'overview', label: msg("Overview"), icon: LayoutDashboard },
+    { id: 'review', label: msg("Review"), icon: ClipboardCheck },
     { id: 'ai', label: 'AI', icon: Sparkles },
-    { id: 'guideline', label: 'Guideline', icon: FileCheck2 },
-    { id: 'references', label: 'Reference', icon: BookCheck },
+    { id: 'guideline', label: msg("Guideline"), icon: FileCheck2 },
+    { id: 'references', label: msg("Reference"), icon: BookCheck },
 ];
 
 const ignoreFailure = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
@@ -78,6 +79,7 @@ export default function ResearchAssistantPanel({
     onJumpToLine,
     onApplyReplacement,
 }: ResearchAssistantPanelProps) {
+    const { t } = useT();
     const [activeModule, setActiveModule] = useState<ResearchModule>('overview');
     const [guidelineInput, setGuidelineInput] = useState<GuidelineInput | null>(null);
     const [isRunningAll, setIsRunningAll] = useState(false);
@@ -194,7 +196,7 @@ export default function ResearchAssistantPanel({
     return (
         <div className="flex h-full flex-col overflow-hidden bg-surface">
             <nav
-                aria-label="Research Assistant modules"
+                aria-label={t("Research Assistant modules")}
                 className="scrollbar-slim flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-2"
             >
                 {navigation.map((item) => {
@@ -222,9 +224,7 @@ export default function ResearchAssistantPanel({
 
             {assistant.isStale && activeModule !== 'overview' && (
                 <div className="flex shrink-0 items-center gap-1.5 border-b border-warn-line bg-warn-soft px-3 py-1.5 text-[10.5px] text-warn-ink">
-                    <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-                    The source changed; these results may be out of date.
-                </div>
+                    <TriangleAlert className="size-3.5 shrink-0" aria-hidden />{t("The source changed; these results may be out of date.")}</div>
             )}
 
             <div className="min-h-0 flex-1 overflow-hidden">{renderModule()}</div>
