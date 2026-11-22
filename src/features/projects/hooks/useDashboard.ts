@@ -51,7 +51,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
                 setProjects(res.projects ?? []);
             }
         } catch (err) {
-            console.error(t("Fetch error:"), err);
+            console.error("Fetch error:", err);
             if (requestId === requestIdRef.current) {
                 setError(t("Could not load the projects."));
             }
@@ -78,7 +78,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
                     setUser(data);
                 }
             } catch (err) {
-                console.error(t("Failed to load profile:"), err);
+                console.error("Failed to load profile:", err);
             }
         };
 

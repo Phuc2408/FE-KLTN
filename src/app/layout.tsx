@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Public_Sans } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { I18nProvider } from "@/lib/i18n/I18nProvider";
+import { getServerT } from "@/lib/i18n/server";
 import "./globals.css";
 
 // ftisu.vn's type pairing: Inter for body/UI, Public Sans for headings. The
@@ -72,14 +74,16 @@ export const viewport: Viewport = {
   themeColor: "#fbf8ff",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The interface language is a cookie, so the first paint is already in it.
+  const { locale, t } = await getServerT();
   return (
     <html
-      lang="en"
+      lang={locale}
       // globals.css scrolls smoothly, which makes Next misread the page position
       // on a route change and land on the page content instead of the top. This
       // lets it turn smoothing off for route changes and keep it for in-page links.
@@ -89,9 +93,9 @@ export default function RootLayout({
         className={`${inter.variable} ${publicSans.variable} min-h-dvh bg-canvas font-sans text-ink antialiased`}
       >
         <a href="#main-content" className="skip-link">
-          Skip to main content
+          {t("Skip to main content")}
         </a>
-        {children}
+        <I18nProvider initialLocale={locale}>{children}</I18nProvider>
       </body>
     </html>
   );

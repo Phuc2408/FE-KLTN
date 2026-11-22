@@ -1,12 +1,14 @@
 import { CheckCircle2 } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { msg } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n/server";
 
 const HIGHLIGHTS = [
-    "Server-side compilation — no local TeX install",
-    "Live document outline while you write",
-    "Figures, chapters and bibliographies built in",
-    "Review, plagiarism and reference checks on the draft",
+    msg("Server-side compilation — no local TeX install"),
+    msg("Live document outline while you write"),
+    msg("Figures, chapters and bibliographies built in"),
+    msg("Review, plagiarism and reference checks on the draft"),
 ];
 
 /**
@@ -14,7 +16,8 @@ const HIGHLIGHTS = [
  * same footer, same tinted band — rather than on a standalone marketing split
  * screen. Arriving here from ftisu.vn should feel like turning a page.
  */
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+    const { t } = await getServerT();
     return (
         <div className="flex min-h-dvh flex-col">
             <SiteHeader />
@@ -26,16 +29,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             >
                 <div className="mx-auto w-full max-w-7xl px-6 md:px-12 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_minmax(0,440px)] lg:items-start lg:gap-16">
                     <div className="hidden lg:block">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab</p>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("FTISU Research Lab")}</p>
 
-                        <h2 className="font-display font-bold tracking-tight mt-3 text-4xl text-brand">
-                            LaTeX Studio accounts
-                        </h2>
+                        <h2 className="font-display font-bold tracking-tight mt-3 text-4xl text-brand">{t("LaTeX Studio accounts")}</h2>
 
-                        <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-muted">
-                            One account covers every project you write in the lab — drafts,
-                            seminar reports and the thesis itself.
-                        </p>
+                        <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-muted">{t("One account covers every project you write in the lab — drafts, seminar reports and the thesis itself.")}</p>
 
                         <ul className="mt-8 space-y-3">
                             {HIGHLIGHTS.map((item) => (
@@ -44,14 +42,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                                         className="mt-0.5 size-5 shrink-0 text-brand"
                                         aria-hidden
                                     />
-                                    {item}
+                                    {t(item)}
                                 </li>
                             ))}
                         </ul>
 
-                        <p className="mt-10 max-w-xl border-l-2 border-brand-line pl-4 text-sm leading-relaxed text-ink-subtle">
-                            Trouble signing in? Ask the lab administrator to reset the account.
-                        </p>
+                        <p className="mt-10 max-w-xl border-l-2 border-brand-line pl-4 text-sm leading-relaxed text-ink-subtle">{t("Trouble signing in? Ask the lab administrator to reset the account.")}</p>
                     </div>
 
                     <div className="mx-auto w-full max-w-[440px] lg:mx-0 lg:max-w-none">{children}</div>

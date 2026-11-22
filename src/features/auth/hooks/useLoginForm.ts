@@ -55,7 +55,7 @@ export const useLoginForm = () => {
                 }, 800);
 
             } catch (profileErr: unknown) {
-                console.error(t("Error when get profile but token is valid"), profileErr);
+                console.error("Error when get profile but token is valid", profileErr);
             }
         }
         catch (error: unknown) {

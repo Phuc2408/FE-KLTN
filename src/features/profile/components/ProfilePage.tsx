@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Mail, Save, ShieldCheck, User } from "lucide-react";
+import { Globe, Mail, Save, ShieldCheck, User } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StatusMessage } from "@/components/ui/StatusMessage";
@@ -81,7 +82,8 @@ export default function ProfilePage() {
                 </div>
 
                 {/* On phones the account card comes first, above the forms. */}
-                <aside className="order-first h-fit rounded-xl border border-line-strong bg-surface p-5 shadow-sm md:order-none">
+                <div className="order-first space-y-6 md:order-none">
+                <aside className="h-fit rounded-xl border border-line-strong bg-surface p-5 shadow-sm">
                     {/* The same initials avatar as the account menu in the header. */}
                     <div className="grid size-11 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-soft-ink">
                         {getInitials(user?.first_name, user?.last_name)}
@@ -92,6 +94,14 @@ export default function ProfilePage() {
                         <ShieldCheck className="size-4 text-brand" aria-hidden /> {t(ACCOUNT_ROLE_LABELS[user?.role ?? "user"])}
                     </div>
                 </aside>
+
+                {/* The same switch as in the account menu, where people look for settings. */}
+                <section aria-labelledby="language-title" className="rounded-xl border border-line-strong bg-surface p-5 shadow-sm">
+                    <h2 id="language-title" className="flex items-center gap-2 font-semibold text-ink"><Globe className="size-4 text-brand" aria-hidden /> {t("Language")}</h2>
+                    <p className="mt-1 text-[13px] text-ink-muted">{t("The language of menus, buttons and messages. Your papers are not changed.")}</p>
+                    <LanguageSwitcher variant="full" className="mt-4" />
+                </section>
+                </div>
             </div>
         </div>
     );

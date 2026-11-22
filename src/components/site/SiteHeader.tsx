@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "reac
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, X } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/cn";
 import { hasSession as browserHasSession } from "@/lib/auth/session";
@@ -230,6 +231,7 @@ export const SiteHeader = ({ current }: SiteHeaderProps) => {
                 </div>
 
                 <div className="flex items-center gap-4">
+                    <LanguageSwitcher showIcon />
                     {hasSession === true ? (
                         <Link
                             href="/dashboard"

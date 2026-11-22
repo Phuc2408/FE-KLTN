@@ -53,7 +53,7 @@ export function useCompiler(
                 replacePdf(resource);
             })
             .catch((error) => {
-                console.error(t("Failed to load the latest compiled PDF:"), error);
+                console.error("Failed to load the latest compiled PDF:", error);
             });
     }, [initialPdfUrl, replacePdf, t]);
 

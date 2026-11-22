@@ -303,7 +303,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 setAssetPreviewCandidates([]);
                 setAssetPreviewIndex(0);
             })
-            .catch((error) => console.error(t("Failed to load selected file:"), error));
+            .catch((error) => console.error("Failed to load selected file:", error));
 
         return () => {
             isActive = false;
@@ -359,7 +359,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             };
                         });
                     } catch (error) {
-                        console.error(t("Asset preview fetch failed, fallback to direct URLs:"), error);
+                        console.error("Asset preview fetch failed, fallback to direct URLs:", error);
                     }
                 }
 
@@ -469,7 +469,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 try {
                     paths.push((await uploadAssetFile(file, parentId)).path);
                 } catch (error) {
-                    console.error(t("Asset upload failed:"), error);
+                    console.error("Asset upload failed:", error);
                     failures.push(uploadErrorMessage(error, file.name, t));
                 }
             }
@@ -567,7 +567,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await refreshProject();
             setSelectedNodeId(uploaded.nodeId);
         } catch (error) {
-            console.error(t("Asset upload failed:"), error);
+            console.error("Asset upload failed:", error);
             showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name, t) });
         } finally {
             setIsUploadingAsset(false);
@@ -598,9 +598,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 setSelectedNodeId(newNodeId);
             }
         } catch (error) {
-            console.error(t("Create node failed:"), error);
+            console.error("Create node failed:", error);
         }
-    }, [canEditProject, projectId, refreshProject, t]);
+    }, [canEditProject, projectId, refreshProject]);
 
     const fileUndoLast = fileUndo.undoLast;
     const handleUndoFileAction = useCallback(async () => {
@@ -610,7 +610,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 showNotice({ tone: 'info', text: undone });
             }
         } catch (error) {
-            console.error(t("Undo failed:"), error);
+            console.error("Undo failed:", error);
             showNotice({ tone: 'error', text: t("This action could not be undone.") });
         }
     }, [fileUndoLast, showNotice, t]);
@@ -666,7 +666,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             try {
                 closed.push({ node, file: await editorService.getFileContent(projectId, node.id) });
             } catch (error) {
-                console.error(t("Reading a file for references failed:"), error);
+                console.error("Reading a file for references failed:", error);
                 failed.push(node.name);
             }
         }
@@ -688,13 +688,13 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 updated.push({ name: node.name, count: edits.length });
                 pendingFlashesRef.current.set(node.id, [...(pendingFlashesRef.current.get(node.id) ?? []), highlight]);
             } catch (error) {
-                console.error(t("Updating references failed:"), error);
+                console.error("Updating references failed:", error);
                 failed.push(node.name);
             }
         }
 
         return { updated, failed };
-    }, [projectId, t]);
+    }, [projectId]);
 
     const recordUndo = fileUndo.record;
     const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
@@ -706,7 +706,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await editorService.renameNode(projectId, nodeId, newName);
             await refreshProject();
         } catch (error) {
-            console.error(t("Rename node failed:"), error);
+            console.error("Rename node failed:", error);
             showNotice({
                 tone: 'error',
                 text: (error as { code?: string } | null)?.code === 'NODE_NAME_CONFLICT'
@@ -772,7 +772,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 try {
                     await editorService.deleteNode(projectId, node.id);
                 } catch (error) {
-                    console.error(t("Delete node failed:"), error);
+                    console.error("Delete node failed:", error);
                     showNotice({ tone: 'error', text: t("Could not delete the {label} “{name}”, so it was kept.", { label, name: node.name }) });
                     throw error;
                 }
@@ -788,9 +788,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await projectService.setMainEntry(projectId, node.id);
             await refreshProject();
         } catch (error) {
-            console.error(t("Set main entry failed:"), error);
+            console.error("Set main entry failed:", error);
         }
-    }, [canEditProject, projectId, refreshProject, t]);
+    }, [canEditProject, projectId, refreshProject]);
 
     const handleRenameProject = useCallback(async (title: string) => {
         await projectService.rename(projectId, title);
@@ -916,7 +916,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     editedCode
                 );
             } catch (error) {
-                console.error(t("Auto-save failed:"), error);
+                console.error("Auto-save failed:", error);
             }
         }, 1000);
 
