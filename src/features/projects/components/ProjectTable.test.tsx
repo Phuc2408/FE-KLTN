@@ -2,6 +2,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaperLink } from "@/features/conferences/types/conference.type";
+import type { ProjectDownload } from "../hooks/useProjectDownloads";
 import type { IProject, ProjectView } from "../types/project.type";
 import { ProjectTable } from "./ProjectTable";
 
@@ -114,16 +115,82 @@ describe("ProjectTable", () => {
         expect(container.textContent).not.toContain("Last modified");
     });
 
-    it("gathers a row's actions in one menu, named for what they do rather than for the project", async () => {
-        await renderTable("all");
+    const renderWithDownloads = (
+        downloads: Record<string, ProjectDownload> = {},
+        handlers: { onDownloadZip?: () => void; onDownloadPdf?: () => void; onClone?: () => void } = {},
+        projects = [{ id: "1", title: "Luận văn" } as IProject],
+    ) =>
+        act(async () => root.render(createElement(ProjectTable, {
+            projects, loading: false, canManage: true,
+            onDelete: () => {}, onRename: () => {}, onClone: handlers.onClone ?? (() => {}), onArchive: () => {}, onTrash: () => {}, onRestore: () => {},
+            onDownloadZip: handlers.onDownloadZip ?? (() => {}), onDownloadPdf: handlers.onDownloadPdf ?? (() => {}),
+            downloads, view: "all",
+        })));
+
+    const actions = () => row()!.querySelector("td:last-child > div")!;
+    const buttonNamed = (name: string) => row()!.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+
+    it("puts copying and downloading beside the menu, which holds renaming, archiving and the trash", async () => {
+        await renderWithDownloads();
         const trigger = row()!.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
 
-        expect(row()!.querySelectorAll("td:last-child button")).toHaveLength(1);
-        expect(trigger.title).toBe("Options");
+        expect([...actions().querySelectorAll("button")].map((button) => button.title)).toEqual(["Duplicate", "Download ZIP", "Download PDF", "Options"]);
         await act(async () => trigger.click());
         const items = [...document.querySelectorAll("[role=menuitem]")].map((item) => item.textContent);
-        expect(items).toEqual(["Open in the editor", "Duplicate", "Rename", "Archive", "Move to the trash"]);
+        expect(items).toEqual(["Rename", "Archive", "Move to the trash"]);
         expect(items.some((item) => item?.includes("Luận văn"))).toBe(false);
+    });
+
+    it("shows a row's buttons on hover only, but keeps them while one has focus or the menu is open", async () => {
+        await renderWithDownloads();
+
+        expect(actions().className).toContain("[@media(hover:hover)]:opacity-0");
+        expect(actions().className).toContain("group-hover:opacity-100");
+        expect(actions().className).toContain("focus-within:opacity-100");
+        expect(actions().className).toContain("has-[[aria-expanded=true]]:opacity-100");
+    });
+
+    it("copies or downloads a project without opening it", async () => {
+        const onClone = vi.fn();
+        const onDownloadZip = vi.fn();
+        const onDownloadPdf = vi.fn();
+        push.mockClear();
+        await renderWithDownloads({}, { onClone, onDownloadZip, onDownloadPdf });
+
+        await act(async () => buttonNamed("Duplicate")!.click());
+        await act(async () => buttonNamed("Download ZIP")!.click());
+        await act(async () => buttonNamed("Download PDF")!.click());
+
+        expect(onClone).toHaveBeenCalledWith("1");
+        expect(onDownloadZip).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
+        expect(onDownloadPdf).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
+        expect(push).not.toHaveBeenCalled();
+    });
+
+    it("says the PDF is compiling, and keeps the buttons in view, until it is downloaded", async () => {
+        await renderWithDownloads({ "1": { kind: "pdf", status: "busy", message: "Compiling the PDF…" } });
+
+        expect(row()!.querySelector("[role=status]")?.textContent).toBe("Compiling the PDF…");
+        expect(buttonNamed("Download PDF")!.getAttribute("aria-busy")).toBe("true");
+        expect(buttonNamed("Download PDF")!.disabled).toBe(true);
+        expect(buttonNamed("Download ZIP")!.disabled).toBe(true);
+        expect(buttonNamed("Download ZIP")!.hasAttribute("aria-busy")).toBe(false);
+        expect(actions().className).not.toContain("opacity-0");
+    });
+
+    it("says in the row why a download failed", async () => {
+        await renderWithDownloads({ "1": { kind: "pdf", status: "failed", message: "The project did not compile. Open it to see the errors." } });
+
+        expect(row()!.querySelector("[role=alert]")?.textContent).toBe("The project did not compile. Open it to see the errors.");
+        expect(buttonNamed("Download PDF")!.disabled).toBe(false);
+    });
+
+    it("keeps the menu's place empty on a project shared with you, which you cannot rename or archive", async () => {
+        await renderWithDownloads({}, {}, [{ id: "1", title: "Luận văn", access: "shared", role: "viewer" } as IProject]);
+
+        expect(row()!.querySelector('button[aria-haspopup="menu"]')).toBeNull();
+        expect(actions().lastElementChild?.matches("span[aria-hidden].size-8")).toBe(true);
+        expect(buttonNamed("Download PDF")).not.toBeNull();
     });
 
     it("opens the menu without opening the project, and runs an item without opening it either", async () => {
