@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { GraduationCap, LayoutDashboard, Loader2, Menu, ShieldCheck } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { clientApi } from "@/lib/api-instance";
 import { hasSession, loginUrlFor } from "@/lib/auth/session";
@@ -15,8 +16,10 @@ import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { NotificationBell } from "@/features/conferences/components/NotificationBell";
 import type { IUser } from "@/types/base.type";
 import type { IUserProfileRes } from "@/types/user.type";
+import { useT } from "@/lib/i18n";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+    const { t } = useT();
     const router = useRouter();
     const pathname = usePathname();
     const { setUser } = useAuthStore();
@@ -54,9 +57,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         return (
             <main className="flex min-h-dvh items-center justify-center bg-canvas">
                 <div className="flex items-center gap-2 text-sm text-ink-muted">
-                    <Loader2 className="size-5 animate-spin text-brand" aria-hidden />
-                    Checking administrator access…
-                </div>
+                    <Loader2 className="size-5 animate-spin text-brand" aria-hidden />{t("Checking administrator access…")}</div>
             </main>
         );
     }
@@ -68,23 +69,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <span className="mx-auto grid size-12 place-items-center rounded-full bg-danger-soft text-danger-ink">
                         <ShieldCheck className="size-6" aria-hidden />
                     </span>
-                    <h1 className="mt-4 text-xl font-bold text-ink">Access denied</h1>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                        This area is for administrator accounts only.
-                    </p>
-                    <Link href="/dashboard" className="mt-5 inline-flex h-10 items-center justify-center rounded bg-brand px-4 text-sm font-medium text-brand-ink hover:opacity-90">
-                        Back to dashboard
-                    </Link>
+                    <h1 className="mt-4 text-xl font-bold text-ink">{t("Access denied")}</h1>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t("This area is for administrator accounts only.")}</p>
+                    <Link href="/dashboard" className="mt-5 inline-flex h-10 items-center justify-center rounded bg-brand px-4 text-sm font-medium text-brand-ink hover:opacity-90">{t("Back to dashboard")}</Link>
                 </div>
             </main>
         );
     }
 
     const navigation = [
-        { href: "/admin", label: "Account management", icon: LayoutDashboard, active: pathname === "/admin" },
-        { href: "/admin/conferences", label: "Conference management", icon: GraduationCap, active: pathname.startsWith("/admin/conferences") },
+        { href: "/admin", label: t("Account management"), icon: LayoutDashboard, active: pathname === "/admin" },
+        { href: "/admin/conferences", label: t("Conference management"), icon: GraduationCap, active: pathname.startsWith("/admin/conferences") },
     ];
-    const activePage = navigation.find((item) => item.active)?.label ?? "Administration";
+    const activePage = navigation.find((item) => item.active)?.label ?? t("Administration");
     /** In the folded rail only the icons show; the label stays for screen readers and as a tooltip. */
     const navLinks = (iconsOnly: boolean) => navigation.map(({ href, label, icon: Icon, active }) => (
         <Link key={href} href={href} aria-current={active ? "page" : undefined} title={iconsOnly ? label : undefined} className={cn(
@@ -104,11 +101,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}>
                 {/* As tall as the page header, so the two bottom borders form one line. */}
                 <div className={cn("flex h-16 shrink-0 items-center border-b border-chrome-line", collapsed ? "justify-center px-2" : "px-5")}>
-                    <Link href="/" aria-label="Home" className="rounded focus-visible:ring-2 focus-visible:ring-brand-line">
-                        <Logo subtitle="Admin" size={collapsed ? "sm" : "md"} markOnly={collapsed} />
+                    <Link href="/" aria-label={t("Home")} className="rounded focus-visible:ring-2 focus-visible:ring-brand-line">
+                        <Logo subtitle={t("Admin")} size={collapsed ? "sm" : "md"} markOnly={collapsed} />
                     </Link>
                 </div>
-                <nav className={cn("flex-1 space-y-1 py-5", collapsed ? "px-2.5" : "px-3")} aria-label="Admin navigation">
+                <nav className={cn("flex-1 space-y-1 py-5", collapsed ? "px-2.5" : "px-3")} aria-label={t("Admin navigation")}>
                     {navLinks(collapsed)}
                 </nav>
             </aside>
@@ -122,26 +119,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                             onClick={() => setCollapsed((current) => !current)}
                             aria-controls="admin-sidebar"
                             aria-expanded={!collapsed}
-                            aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
-                            title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+                            aria-label={collapsed ? t("Expand the sidebar") : t("Collapse the sidebar")}
+                            title={collapsed ? t("Expand the sidebar") : t("Collapse the sidebar")}
                             className="-ml-2 hidden size-9 cursor-pointer place-items-center rounded text-ink-muted transition-colors hover:bg-canvas-accent hover:text-brand lg:grid"
                         >
                             <Menu className="size-5" aria-hidden />
                         </button>
                         <ShieldCheck className="size-5 text-brand lg:hidden" aria-hidden />
                         <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Administration</p>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("Administration")}</p>
                             <p className="text-sm font-bold text-ink lg:hidden">{activePage}</p>
                         </div>
                     </div>
                     {/* The same bell and account menu as the dashboard and conference pages. */}
                     <div className="flex items-center gap-2">
+                        <LanguageSwitcher />
                         <NotificationBell />
                         <AccountMenu user={user} />
                     </div>
                 </header>
 
-                <nav aria-label="Admin navigation" className="flex flex-wrap gap-1 border-b border-chrome-line bg-chrome px-3 py-2 lg:hidden">
+                <nav aria-label={t("Admin navigation")} className="flex flex-wrap gap-1 border-b border-chrome-line bg-chrome px-3 py-2 lg:hidden">
                     {navLinks(false)}
                 </nav>
 

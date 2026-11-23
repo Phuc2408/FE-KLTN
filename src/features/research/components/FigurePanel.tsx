@@ -6,17 +6,18 @@ import { Braces, Download, ImagePlus, Loader2, Shapes, WandSparkles } from 'luci
 import { cn } from '@/lib/cn';
 import { FigureDraft, ModuleState } from '../types/research.type';
 import { EmptyPanel, ErrorBanner, MockNotice, PanelHeader } from './ResearchPanelUi';
+import { msg, useT } from '@/lib/i18n';
 
 const layoutOptions: Array<{ value: FigureDraft['layout']; label: string }> = [
-    { value: 'pipeline', label: 'Pipeline' },
-    { value: 'architecture', label: 'Architecture' },
-    { value: 'cycle', label: 'Cycle' },
+    { value: 'pipeline', label: msg("Pipeline") },
+    { value: 'architecture', label: msg("Architecture") },
+    { value: 'cycle', label: msg("Cycle") },
 ];
 
 const paletteOptions: Array<{ value: FigureDraft['palette']; label: string; swatch: string }> = [
-    { value: 'blue', label: 'Blue', swatch: 'bg-blue-600' },
-    { value: 'green', label: 'Green', swatch: 'bg-emerald-600' },
-    { value: 'violet', label: 'Violet', swatch: 'bg-violet-600' },
+    { value: 'blue', label: msg("Blue"), swatch: 'bg-blue-600' },
+    { value: 'green', label: msg("Green"), swatch: 'bg-emerald-600' },
+    { value: 'violet', label: msg("Violet"), swatch: 'bg-violet-600' },
 ];
 
 const filenameFromTitle = (title: string) =>
@@ -40,7 +41,8 @@ export default function FigurePanel({
     ) => void;
     onInsert: (file: File) => Promise<void>;
 }) {
-    const [prompt, setPrompt] = useState('Research Paper Review Assistant architecture, from the paper to the summary report');
+    const { t } = useT();
+    const [prompt, setPrompt] = useState(t("Research Paper Review Assistant architecture, from the paper to the summary report"));
     const [layout, setLayout] = useState<FigureDraft['layout']>('architecture');
     const [palette, setPalette] = useState<FigureDraft['palette']>('blue');
     const [svg, setSvg] = useState('');
@@ -91,29 +93,25 @@ export default function FigurePanel({
     return (
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
-                title="Technical Figure Assistant"
-                description="Creates an editable technical SVG and inserts it straight into the LaTeX project."
+                title={t("Technical Figure Assistant")}
+                description={t("Creates an editable technical SVG and inserts it straight into the LaTeX project.")}
             />
-            <MockNotice>
-                The mock builds the SVG from a local template without calling an image model. The output can still be downloaded, edited and really compiled.
-            </MockNotice>
+            <MockNotice>{t("The mock builds the SVG from a local template without calling an image model. The output can still be downloaded, edited and really compiled.")}</MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto p-3">
                 <div className="rounded-xl border border-line bg-surface p-3 shadow-soft">
-                    <label className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle" htmlFor="figure-prompt">
-                        Figure description
-                    </label>
+                    <label className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle" htmlFor="figure-prompt">{t("Figure description")}</label>
                     <textarea
                         id="figure-prompt"
                         value={prompt}
                         onChange={(event) => setPrompt(event.target.value)}
                         rows={3}
                         className="mt-1.5 w-full resize-none rounded-lg border border-line-strong bg-canvas px-3 py-2 text-[12px] leading-relaxed text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-[var(--brand-ring)]"
-                        placeholder="E.g. a pipeline of paper upload, document parser, three reviewers and a report…"
+                        placeholder={t("E.g. a pipeline of paper upload, document parser, three reviewers and a report…")}
                     />
 
                     <div className="mt-3">
-                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">Layout</p>
+                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Layout")}</p>
                         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                             {layoutOptions.map((option) => (
                                 <button
@@ -127,7 +125,7 @@ export default function FigurePanel({
                                             : 'border-line bg-surface text-ink-muted hover:bg-surface-muted'
                                     )}
                                 >
-                                    {option.label}
+                                    {t(option.label)}
                                 </button>
                             ))}
                         </div>
@@ -135,15 +133,15 @@ export default function FigurePanel({
 
                     <div className="mt-3 flex items-center justify-between gap-3">
                         <div>
-                            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">Colour</p>
+                            <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Colour")}</p>
                             <div className="mt-1.5 flex gap-1.5">
                                 {paletteOptions.map((option) => (
                                     <button
                                         key={option.value}
                                         type="button"
                                         onClick={() => setPalette(option.value)}
-                                        title={option.label}
-                                        aria-label={`Choose the ${option.label} colour`}
+                                        title={t(option.label)}
+                                        aria-label={t("Choose the {label} colour", { label: t(option.label) })}
                                         aria-pressed={palette === option.value}
                                         className={cn(
                                             'grid size-7 cursor-pointer place-items-center rounded-full border-2 transition-transform hover:scale-105',
@@ -167,7 +165,7 @@ export default function FigurePanel({
                             ) : (
                                 <WandSparkles className="size-3.5" aria-hidden />
                             )}
-                            {state.status === 'running' ? 'Creating…' : 'Create figure'}
+                            {state.status === 'running' ? t("Creating…") : t("Create figure")}
                         </button>
                     </div>
                 </div>
@@ -177,8 +175,8 @@ export default function FigurePanel({
                 {!state.result && state.status !== 'running' && !state.error && (
                     <EmptyPanel
                         icon={Shapes}
-                        title="No figure draft yet"
-                        description="Choose a layout and colours, then create an SVG to preview, edit its source or insert into the paper."
+                        title={t("No figure draft yet")}
+                        description={t("Choose a layout and colours, then create an SVG to preview, edit its source or insert into the paper.")}
                     />
                 )}
 
@@ -187,13 +185,13 @@ export default function FigurePanel({
                         <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
                             <div className="min-w-0">
                                 <p className="truncate text-[12px] font-semibold text-ink">{state.result.title}</p>
-                                <p className="mt-0.5 text-[10px] text-ink-subtle">SVG · 800 × 460 · editable</p>
+                                <p className="mt-0.5 text-[10px] text-ink-subtle">{t("SVG · 800 × 460 · editable")}</p>
                             </div>
                             <div className="flex gap-1">
                                 <button
                                     type="button"
                                     onClick={() => setShowSource((current) => !current)}
-                                    title="Edit the SVG source"
+                                    title={t("Edit the SVG source")}
                                     className={cn(
                                         'grid size-8 cursor-pointer place-items-center rounded-lg transition-colors',
                                         showSource ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-muted'
@@ -204,7 +202,7 @@ export default function FigurePanel({
                                 <button
                                     type="button"
                                     onClick={download}
-                                    title="Download SVG"
+                                    title={t("Download SVG")}
                                     className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted hover:bg-surface-muted"
                                 >
                                     <Download className="size-4" aria-hidden />
@@ -226,9 +224,7 @@ export default function FigurePanel({
 
                         {showSource && (
                             <div className="border-t border-line p-3">
-                                <label htmlFor="svg-source" className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-                                    SVG source
-                                </label>
+                                <label htmlFor="svg-source" className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("SVG source")}</label>
                                 <textarea
                                     id="svg-source"
                                     value={svg}
@@ -255,16 +251,14 @@ export default function FigurePanel({
                                 ) : (
                                     <ImagePlus className="size-3.5" aria-hidden />
                                 )}
-                                {isInserting ? 'Inserting…' : inserted ? 'Inserted · insert again' : 'Insert into the paper'}
+                                {isInserting ? t("Inserting…") : inserted ? t("Inserted · insert again") : t("Insert into the paper")}
                             </button>
                             <button
                                 type="button"
                                 onClick={download}
                                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[11px] font-medium text-ink hover:bg-surface-muted"
                             >
-                                <Download className="size-3.5" aria-hidden />
-                                Download
-                            </button>
+                                <Download className="size-3.5" aria-hidden />{t("Download")}</button>
                         </div>
                     </section>
                 )}

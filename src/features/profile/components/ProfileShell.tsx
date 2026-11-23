@@ -7,6 +7,7 @@ import { UserShell } from "@/features/projects/components/UserShell";
 import { useProjectCreation } from "@/features/projects/hooks/useProjectCreation";
 import { canAccessAdmin } from "@/lib/permissions";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { useT } from "@/lib/i18n";
 
 /**
  * The profile opens in the frame its owner works in: administrators keep the
@@ -19,6 +20,7 @@ export function ProfileShell({ children }: { children: ReactNode }) {
 }
 
 function ProjectsProfileShell({ children }: { children: ReactNode }) {
+    const { t } = useT();
     const [error, setError] = useState<string | null>(null);
     const { creating, creationStatus, createBlankProject, importProjectZip } = useProjectCreation(setError);
 
@@ -33,12 +35,12 @@ function ProjectsProfileShell({ children }: { children: ReactNode }) {
             </div>
             {creationStatus && (
                 <p role="status" className="mb-4 rounded-lg border border-brand-line bg-brand-soft px-4 py-2.5 text-[13px] text-brand-soft-ink">
-                    {creationStatus}
+                    {t(creationStatus)}
                 </p>
             )}
             {error && (
                 <p role="alert" className="mb-4 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-[13px] text-danger-ink">
-                    {error}
+                    {t(error)}
                 </p>
             )}
             {children}

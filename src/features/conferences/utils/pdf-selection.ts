@@ -1,4 +1,5 @@
 import type { PdfTextSelection } from '../types/conference.type';
+import { msg } from '@/lib/i18n';
 
 export interface SelectionBox {
     left: number;
@@ -18,7 +19,7 @@ export function selectionFromRects(
 ): PdfTextSelection | null {
     const text = quote.replace(/\s+/g, ' ').trim();
     if (!text) return null;
-    if (text.length > 4000) throw new Error('Select a shorter passage to comment on (at most 4,000 characters).');
+    if (text.length > 4000) throw new Error(msg("Select a shorter passage to comment on (at most 4,000 characters)."));
     const rects: PdfTextSelection['rects'] = [];
     const seen = new Set<string>();
     for (const box of boxes) {
@@ -62,6 +63,6 @@ export function selectionFromRects(
             previous.height = bottom - previous.y;
         } else lines.push({ ...rect });
     }
-    if (lines.length > 100) throw new Error('The selected passage is too long. Split it into shorter comments.');
+    if (lines.length > 100) throw new Error(msg("The selected passage is too long. Split it into shorter comments."));
     return lines.length ? { quote: text, rects: lines } : null;
 }

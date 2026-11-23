@@ -17,6 +17,7 @@ import {
     RunButton,
     SeverityBadge,
 } from './ResearchPanelUi';
+import { msg, useT, type MessageValues } from '@/lib/i18n';
 
 interface AggregatedIssue {
     id: string;
@@ -38,13 +39,14 @@ const buildReport = (
     ai: AiDetectionResult | null,
     plagiarism: PlagiarismResult | null,
     guideline: GuidelineResult | null,
-    references: ReferenceResult | null
+    references: ReferenceResult | null,
+    t: (text: string, values?: MessageValues) => string,
 ): ReportData => {
     const scores: Array<{ module: string; score: number }> = [];
     const issues: AggregatedIssue[] = [];
 
     if (review) {
-        scores.push({ module: 'Paper Review', score: review.overallScore });
+        scores.push({ module: t("Paper Review"), score: review.overallScore });
         review.reviewers.forEach((reviewer) => {
             reviewer.findings.forEach((finding) => {
                 if (finding.severity !== 'info') {
@@ -68,8 +70,8 @@ const buildReport = (
             .forEach((unit) => {
                 issues.push({
                     id: `ai-${unit.idx}`,
-                    module: 'AI Detection',
-                    title: `Unit ${unit.idx + 1} highlighted by the HMM`,
+                    module: t("AI Detection"),
+                    title: t("Unit {number} highlighted by the HMM", { number: unit.idx + 1 }),
                     detail: ai.text.slice(unit.start, unit.end),
                     severity: 'warning',
                 });
@@ -77,12 +79,12 @@ const buildReport = (
     }
 
     if (plagiarism) {
-        scores.push({ module: 'Plagiarism', score: plagiarism.originalityScore });
+        scores.push({ module: t("Plagiarism"), score: plagiarism.originalityScore });
         plagiarism.matches.forEach((match) => {
             issues.push({
                 id: `plagiarism-${match.id}`,
-                module: 'Plagiarism',
-                title: `${match.similarity}% similar to a simulated source`,
+                module: t("Plagiarism"),
+                title: t("{similarity}% similar to a simulated source", { similarity: match.similarity }),
                 detail: match.sourceTitle,
                 severity: match.similarity >= 85 ? 'critical' : 'warning',
                 line: match.line,
@@ -91,13 +93,13 @@ const buildReport = (
     }
 
     if (guideline) {
-        scores.push({ module: 'Guideline', score: guideline.complianceScore });
+        scores.push({ module: t("Guideline"), score: guideline.complianceScore });
         guideline.rules
             .filter((rule) => rule.status !== 'pass')
             .forEach((rule) => {
                 issues.push({
                     id: `guideline-${rule.id}`,
-                    module: 'Guideline Compliance',
+                    module: t("Guideline Compliance"),
                     title: rule.requirement,
                     detail: rule.evidence,
                     severity: rule.status === 'fail' ? 'critical' : 'warning',
@@ -112,15 +114,15 @@ const buildReport = (
                 : Math.round(
                       ((references.verified + references.mismatch * 0.45) / references.total) * 100
                   );
-        scores.push({ module: 'References', score: referenceScore });
+        scores.push({ module: t("References"), score: referenceScore });
         references.references
             .filter((reference) => reference.status !== 'verified')
             .forEach((reference) => {
                 issues.push({
                     id: `reference-${reference.id}`,
-                    module: 'Reference Verification',
+                    module: t("Reference Verification"),
                     title: reference.citationKey,
-                    detail: reference.issues.join(' ') || 'The reference could not be verified.',
+                    detail: reference.issues.join(' ') || t("The reference could not be verified."),
                     severity: reference.status === 'not-found' ? 'critical' : 'warning',
                     line: reference.line,
                 });
@@ -157,9 +159,9 @@ const buildReport = (
 };
 
 const readinessLabel = {
-    ready: 'Ready to submit',
-    'minor-revision': 'Minor revision',
-    'major-revision': 'Major revision',
+    ready: msg("Ready to submit"),
+    'minor-revision': msg("Minor revision"),
+    'major-revision': msg("Major revision"),
 };
 
 export default function ReportPanel({
@@ -181,39 +183,41 @@ export default function ReportPanel({
     onRunAll: () => void;
     onJumpToLine: (line: number) => void;
 }) {
+    const { t } = useT();
     const data = buildReport(
         review.result,
         aiResult,
         plagiarism.result,
         guideline.result,
-        references.result
+        references.result,
+        t,
     );
     const hasData = data.summary.completedModules > 0;
 
     const exportMarkdown = () => {
         const lines = [
-            '# Research Paper Review Report',
+            `# ${t("Research Paper Review Report")}`,
             '',
-            `- Readiness: **${readinessLabel[data.summary.readiness]}**`,
-            `- Score: **${data.summary.readinessScore}/100**`,
-            `- Modules completed: **${data.summary.completedModules}/${data.summary.totalModules}**`,
-            `- Critical issues: **${data.summary.criticalCount}**`,
-            `- Warnings: **${data.summary.warningCount}**`,
+            t("- Readiness: **{readiness}**", { readiness: t(readinessLabel[data.summary.readiness]) }),
+            t("- Score: **{score}/100**", { score: data.summary.readinessScore }),
+            t("- Modules completed: **{completedModules}/{totalModules}**", { completedModules: data.summary.completedModules, totalModules: data.summary.totalModules }),
+            t("- Critical issues: **{criticalCount}**", { criticalCount: data.summary.criticalCount }),
+            t("- Warnings: **{count}**", { count: data.summary.warningCount }),
             '',
-            '## Module scores',
+            `## ${t("Module scores")}`,
             '',
             ...data.scores.map((score) => `- ${score.module}: ${score.score}/100`),
             '',
-            '## Findings',
+            `## ${t("Findings")}`,
             '',
             ...(data.issues.length
                 ? data.issues.map(
                       (issue) =>
-                          `- **[${issue.severity.toUpperCase()}] ${issue.module}: ${issue.title}**${issue.line ? ` (line ${issue.line})` : ''}\n  ${issue.detail}`
+                          `- **[${issue.severity.toUpperCase()}] ${issue.module}: ${issue.title}**${issue.line ? ` (${t("line {line}", { line: issue.line })})` : ''}\n  ${issue.detail}`
                   )
-                : ['- No notable findings in the modules that ran.']),
+                : [t("- No notable findings in the modules that ran.")]),
             '',
-            '> This report was made in mock mode and only tests the interface.',
+            t("> This report was made in mock mode and only tests the interface."),
         ];
         const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
         const anchor = document.createElement('a');
@@ -226,8 +230,8 @@ export default function ReportPanel({
     return (
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
-                title="Final Report"
-                description="Brings together the review, AI, plagiarism, guideline and reference checks."
+                title={t("Final Report")}
+                description={t("Brings together the review, AI, plagiarism, guideline and reference checks.")}
                 action={
                     hasData ? (
                         <button
@@ -235,9 +239,7 @@ export default function ReportPanel({
                             onClick={exportMarkdown}
                             className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[11px] font-medium text-ink hover:bg-surface-muted"
                         >
-                            <Download className="size-3.5" aria-hidden />
-                            Export
-                        </button>
+                            <Download className="size-3.5" aria-hidden />{t("Export")}</button>
                     ) : undefined
                 }
             />
@@ -248,17 +250,15 @@ export default function ReportPanel({
                     <div>
                         <EmptyPanel
                             icon={FileBarChart}
-                            title="No report data yet"
-                            description="Run the modules one by one or the whole pipeline to build the summary report."
+                            title={t("No report data yet")}
+                            description={t("Run the modules one by one or the whole pipeline to build the summary report.")}
                         />
                         <div className="px-4 pb-6">
                             <RunButton
                                 status={isRunningAll ? 'running' : 'idle'}
                                 onClick={onRunAll}
                                 icon={Play}
-                            >
-                                Analyse everything
-                            </RunButton>
+                            >{t("Analyse everything")}</RunButton>
                         </div>
                     </div>
                 ) : (
@@ -274,25 +274,23 @@ export default function ReportPanel({
                                     </div>
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">Readiness</p>
+                                    <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">{t("Readiness")}</p>
                                     <h3 className="mt-1 text-base font-semibold text-ink">
-                                        {readinessLabel[data.summary.readiness]}
+                                        {t(readinessLabel[data.summary.readiness])}
                                     </h3>
-                                    <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
-                                        Summarised {data.summary.completedModules}/{data.summary.totalModules} modules. Deal with critical findings before submitting.
-                                    </p>
+                                    <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">{t("Summarised {completedModules}/{totalModules} modules. Deal with critical findings before submitting.", { completedModules: data.summary.completedModules, totalModules: data.summary.totalModules })}</p>
                                 </div>
                             </div>
                         </section>
 
                         <div className="mt-3 grid grid-cols-3 gap-2">
-                            <MetricCard label="Module" value={`${data.summary.completedModules}/5`} />
-                            <MetricCard label="Critical" value={data.summary.criticalCount} tone="danger" />
-                            <MetricCard label="Warnings" value={data.summary.warningCount} tone="warning" />
+                            <MetricCard label={t("Module")} value={`${data.summary.completedModules}/5`} />
+                            <MetricCard label={t("Critical")} value={data.summary.criticalCount} tone="danger" />
+                            <MetricCard label={t("Warnings")} value={data.summary.warningCount} tone="warning" />
                         </div>
 
                         <section className="mt-3 rounded-xl border border-line bg-surface p-3.5 shadow-soft">
-                            <h3 className="text-[12.5px] font-semibold text-ink">Scores by module</h3>
+                            <h3 className="text-[12.5px] font-semibold text-ink">{t("Scores by module")}</h3>
                             <div className="mt-3 space-y-2.5">
                                 {data.scores.map((score) => (
                                     <div key={score.module}>
@@ -314,12 +312,12 @@ export default function ReportPanel({
                         <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface shadow-soft">
                             <div className="flex items-center gap-2 border-b border-line px-3.5 py-3">
                                 <TriangleAlert className="size-4 text-warn" aria-hidden />
-                                <h3 className="text-[12.5px] font-semibold text-ink">Issues to fix</h3>
+                                <h3 className="text-[12.5px] font-semibold text-ink">{t("Issues to fix")}</h3>
                                 <span className="ml-auto text-[10px] text-ink-subtle">{data.issues.length}</span>
                             </div>
 
                             {data.issues.length === 0 ? (
-                                <p className="p-6 text-center text-[12px] text-ink-muted">No notable findings.</p>
+                                <p className="p-6 text-center text-[12px] text-ink-muted">{t("No notable findings.")}</p>
                             ) : (
                                 <ul className="divide-y divide-line">
                                     {data.issues.map((issue) => (
@@ -339,7 +337,7 @@ export default function ReportPanel({
                                                 <span className="text-[12px] font-semibold text-ink">{issue.title}</span>
                                                 <span className="mt-1 block text-[11px] leading-relaxed text-ink-muted">{issue.detail}</span>
                                                 {issue.line && (
-                                                    <span className="mt-1 block font-mono text-[9.5px] text-brand">open line {issue.line}</span>
+                                                    <span className="mt-1 block font-mono text-[9.5px] text-brand">{t("open line {line}", { line: issue.line })}</span>
                                                 )}
                                             </button>
                                         </li>

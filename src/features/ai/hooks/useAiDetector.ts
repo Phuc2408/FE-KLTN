@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiService } from '../services/ai.service';
 import { AiDetectionResult, AiSourceFormat } from '../types/ai.type';
 import { aiErrorMessage } from '../utils/detection';
+import { useT } from '@/lib/i18n';
 
 interface ScanState {
     scope: string;
@@ -19,6 +20,7 @@ interface ScanState {
 const empty = (scope: string): ScanState => ({ scope, result: null, isScanning: false, error: null, scannedSelection: false, sourceSnapshot: null, scannedDocument: false, phase: null });
 
 export function useAiDetector(projectId?: string, nodeId?: string | null, currentSource = '') {
+    const { t } = useT();
     const scope = `${projectId ?? ''}:${nodeId ?? ''}`;
     const [state, setState] = useState<ScanState>(() => empty(scope));
     const pending = useRef<{ id: number; controller?: AbortController }>({ id: 0 });
@@ -54,9 +56,9 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
     const scan = useCallback(async (text: string, options?: {
         nodeId?: string; isSelection?: boolean; sourceFormat?: AiSourceFormat; sourceSnapshot?: string;
     }) => execute(async (signal) => {
-        if (!text.trim()) throw new Error('There is nothing to scan.');
+        if (!text.trim()) throw new Error(t("There is nothing to scan."));
         return aiService.detect({ text, projectId, nodeId: options?.nodeId, sourceFormat: options?.sourceFormat ?? 'text' }, signal);
-    }, options?.isSelection, options?.sourceSnapshot ?? null), [execute, projectId]);
+    }, options?.isSelection, options?.sourceSnapshot ?? null), [execute, projectId, t]);
 
     const scanFile = useCallback((file: File) => execute(
         (signal) => aiService.detectFile(file, { projectId }, signal),
@@ -67,14 +69,14 @@ export function useAiDetector(projectId?: string, nodeId?: string | null, curren
             const url = await preparePdf(signal);
             signal.throwIfAborted();
             const response = await fetch(url, { signal });
-            if (!response.ok) throw new Error('Could not read the PDF that was just built. Compile again.');
+            if (!response.ok) throw new Error(t("Could not read the PDF that was just built. Compile again."));
             const blob = await response.blob();
             signal.throwIfAborted();
             const file = new File([blob], filename, { type: 'application/pdf' });
             setState((previous) => ({ ...previous, phase: 'analyzing' }));
             return aiService.detectFile(file, { projectId }, signal);
         }, false, currentSource, true,
-    ), [execute, projectId, currentSource]);
+    ), [execute, projectId, currentSource, t]);
 
     const reset = useCallback(() => {
         pending.current.controller?.abort();

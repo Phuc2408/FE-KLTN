@@ -43,6 +43,7 @@ import {
     setActiveAcademicMark,
     type MarkRange,
 } from '../codemirror/academicMarks';
+import { setEditorLocale } from '../codemirror/editorLocale';
 import { useAcademicMarksStore, type AcademicMark } from '@/stores/useAcademicMarksStore';
 import { editorTheme, latexHighlighting } from '../codemirror/theme';
 import { referenceEdits, referenceRanges, type ReferenceRename } from '../utils/fileReferences';
@@ -58,6 +59,7 @@ import {
     PROJECT_ASSET_TYPE,
 } from '../utils/assetFiles';
 import { LatexLogEntry } from '../utils/parseLatexLog';
+import { useT } from '@/lib/i18n';
 
 const CAPTION_OPEN = '\\caption{';
 
@@ -188,6 +190,9 @@ export default function CodeEditor({
     readOnly = false,
     handleRef,
 }: CodeEditorProps) {
+    const { t, locale } = useT();
+    // Completions and inline suggestions are built by CodeMirror, outside React.
+    setEditorLocale(locale);
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -385,7 +390,7 @@ export default function CodeEditor({
                 }
                 if (!isLatexGraphicName(path)) {
                     onDropProblemRef.current?.(
-                        `pdfLaTeX cannot include “${path.slice(path.lastIndexOf('/') + 1)}”: only PNG, JPG, PDF or EPS are supported.`
+                        t("pdfLaTeX cannot include “{value}”: only PNG, JPG, PDF or EPS are supported.", { value: path.slice(path.lastIndexOf('/') + 1) })
                     );
                     return;
                 }
@@ -435,7 +440,7 @@ export default function CodeEditor({
         // The view is rebuilt only when switching between REST and a Yjs room.
         // `code` remains synchronized by the effect below in REST mode.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [collaboration?.awareness, collaboration?.text, collaboration?.undoManager]);
+    }, [collaboration?.awareness, collaboration?.text, collaboration?.undoManager, t]);
 
     // ------------------------------------------------- sync incoming `code`
 
@@ -623,32 +628,32 @@ export default function CodeEditor({
         <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
             {/* Toolbar */}
             <div className="flex h-11 shrink-0 select-none items-center gap-0.5 border-b border-line bg-surface px-2">
-                <ToolbarButton disabled={readOnly} label="Bold" onClick={() => wrapSelection('\\textbf{', '}')}>
+                <ToolbarButton disabled={readOnly} label={t("Bold")} onClick={() => wrapSelection('\\textbf{', '}')}>
                     <Bold className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="Italic" onClick={() => wrapSelection('\\textit{', '}')}>
+                <ToolbarButton disabled={readOnly} label={t("Italic")} onClick={() => wrapSelection('\\textit{', '}')}>
                     <Italic className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="Code" onClick={() => wrapSelection('\\texttt{', '}')}>
+                <ToolbarButton disabled={readOnly} label={t("Code")} onClick={() => wrapSelection('\\texttt{', '}')}>
                     <Code className="size-4" aria-hidden />
                 </ToolbarButton>
 
                 <Divider />
 
-                <ToolbarButton disabled={readOnly} label="Section" onClick={() => wrapSelection('\\section{', '}')}>
+                <ToolbarButton disabled={readOnly} label={t("Section")} onClick={() => wrapSelection('\\section{', '}')}>
                     <Heading1 className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="Subsection" onClick={() => wrapSelection('\\subsection{', '}')}>
+                <ToolbarButton disabled={readOnly} label={t("Subsection")} onClick={() => wrapSelection('\\subsection{', '}')}>
                     <Heading2 className="size-4" aria-hidden />
                 </ToolbarButton>
                 <ToolbarButton
-                    label="List"
+                    label={t("List")}
                     disabled={readOnly}
                     onClick={() => wrapSelection('\\begin{itemize}\n  \\item ', '\n\\end{itemize}')}
                 >
                     <List className="size-4" aria-hidden />
                 </ToolbarButton>
-                <ToolbarButton disabled={readOnly} label="Math" onClick={() => wrapSelection('$', '$')}>
+                <ToolbarButton disabled={readOnly} label={t("Math")} onClick={() => wrapSelection('$', '$')}>
                     <Sigma className="size-4" aria-hidden />
                 </ToolbarButton>
 
@@ -656,7 +661,7 @@ export default function CodeEditor({
                     <>
                         <Divider />
                         <ToolbarButton
-                            label="Insert image"
+                            label={t("Insert image")}
                             disabled={isUploadingAsset || readOnly}
                             onClick={() => fileInputRef.current?.click()}
                         >
@@ -675,23 +680,26 @@ export default function CodeEditor({
                 <div className="ml-auto flex items-center gap-2">
                     {isUploadingAsset && (
                         <span role="status" className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-                            <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                            Uploading image…
-                        </span>
+                            <Loader2 className="size-3.5 animate-spin" aria-hidden />{t("Uploading image…")}</span>
                     )}
-                    <div className="flex items-center gap-1 text-ink-subtle" title="Font size">
+                    <div className="flex items-center gap-1 text-ink-subtle" title={t("Font size")}>
                         <Type className="size-3.5" aria-hidden />
                         <Select
                             value={String(fontSize)}
                             onChange={(next) => changeFontSize(Number(next))}
                             options={FONT_SIZE_OPTIONS}
-                            label="Font size"
+                            label={t("Font size")}
                             size="xs"
                         />
                     </div>
 
                     <span className="hidden whitespace-nowrap font-mono text-[11px] text-ink-subtle xl:inline">
-                        {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {wordCount} {wordCount === 1 ? 'word' : 'words'}
+                        {t("{lines} {lineWord} · {words} {wordWord}", {
+                            lines: lineCount,
+                            lineWord: lineCount === 1 ? t("line") : t("lines"),
+                            words: wordCount,
+                            wordWord: wordCount === 1 ? t("word") : t("words"),
+                        })}
                     </span>
                 </div>
             </div>
@@ -706,9 +714,7 @@ export default function CodeEditor({
 
                 {isFileDragOver && !readOnly && (
                     <div className="pointer-events-none absolute inset-2 flex items-end justify-center rounded-lg border-2 border-dashed border-brand bg-brand-soft/20 pb-6">
-                        <span className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink shadow-pop">
-                            Drop images to insert them at the cursor
-                        </span>
+                        <span className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink shadow-pop">{t("Drop images to insert them at the cursor")}</span>
                     </div>
                 )}
             </div>

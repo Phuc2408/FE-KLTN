@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { AlertCircle, Info, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n';
 
 export interface EditorNoticeData {
     /** A fresh id restarts the timer even when the text repeats. */
@@ -22,6 +23,7 @@ interface EditorNoticeProps {
 
 /** One short-lived message at a time; a newer one replaces the last. */
 export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
+    const { t } = useT();
     useEffect(() => {
         if (!notice) {
             return;
@@ -47,7 +49,7 @@ export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
                     )}
                 >
                     <Icon className="size-4 shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1 leading-snug">{notice.text}</span>
+                    <span className="min-w-0 flex-1 leading-snug">{t(notice.text)}</span>
 
                     {notice.action && (
                         <button
@@ -58,7 +60,7 @@ export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
                             }}
                             className="shrink-0 cursor-pointer rounded px-2 py-1 font-semibold text-brand transition-colors hover:bg-brand-soft"
                         >
-                            {notice.action.label}
+                            {t(notice.action.label)}
                             {notice.undoable && (
                                 <kbd className="ml-1.5 font-sans text-[11px] font-normal text-ink-subtle">Ctrl+Z</kbd>
                             )}
@@ -68,7 +70,7 @@ export default function EditorNotice({ notice, onDismiss }: EditorNoticeProps) {
                     <button
                         type="button"
                         onClick={onDismiss}
-                        aria-label="Dismiss"
+                        aria-label={t("Dismiss")}
                         className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                     >
                         <X className="size-3.5" aria-hidden />

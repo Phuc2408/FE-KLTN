@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n";
 /**
  * Built-in starting points for a conference's main.tex. `{{TITLE}}` is
  * replaced with the paper title when a group creates its project. An advisor
@@ -17,7 +18,7 @@ export const LATEX_TEMPLATES: LatexTemplate[] = [
     {
         id: 'ieee-conference',
         name: 'IEEE Conference',
-        description: 'IEEEtran, two columns: RIVF, ATC, KSE…',
+        description: msg("IEEEtran, two columns: RIVF, ATC, KSE…"),
         content: `\\documentclass[conference]{IEEEtran}
 \\usepackage[T5]{fontenc}
 \\usepackage{cite}
@@ -64,7 +65,7 @@ Start writing here.
     {
         id: 'springer-lncs',
         name: 'Springer LNCS',
-        description: 'llncs, one column: conferences published in LNCS',
+        description: msg("llncs, one column: conferences published in LNCS"),
         content: `\\documentclass[runningheads]{llncs}
 \\usepackage[T5]{fontenc}
 \\usepackage{amsmath,amssymb}
@@ -104,7 +105,7 @@ Start writing here.
     {
         id: 'article',
         name: 'Article (basic)',
-        description: 'The standard article class, for conferences without a template',
+        description: msg("The standard article class, for conferences without a template"),
         content: `\\documentclass[11pt]{article}
 \\usepackage[T5]{fontenc}
 \\usepackage{amsmath,amssymb}
@@ -154,4 +155,4 @@ export const withVietnameseFonts = (source: string) => {
 };
 
 export const fillTemplate = (content: string, title: string) =>
-    withVietnameseFonts(content.replaceAll('{{TITLE}}', title.trim() || 'Untitled Paper'));
+    withVietnameseFonts(content.replaceAll('{{TITLE}}', title.trim() || msg("Untitled Paper")));

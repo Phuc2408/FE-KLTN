@@ -9,20 +9,21 @@ import {
     PanelHeader,
     RunButton,
 } from './ResearchPanelUi';
+import { msg, useT } from '@/lib/i18n';
 
 const statusMeta: Record<ReferenceStatus, { label: string; className: string; icon: typeof CircleCheck }> = {
     verified: {
-        label: 'Verified',
+        label: msg("Verified"),
         className: 'bg-brand-soft text-brand-soft-ink',
         icon: CircleCheck,
     },
     mismatch: {
-        label: 'Wrong or missing metadata',
+        label: msg("Wrong or missing metadata"),
         className: 'bg-warn-soft text-warn-ink',
         icon: CircleAlert,
     },
     'not-found': {
-        label: 'Not found',
+        label: msg("Not found"),
         className: 'bg-danger-soft text-danger-ink',
         icon: CircleX,
     },
@@ -37,22 +38,19 @@ export default function ReferencePanel({
     onRun: () => void;
     onJumpToLine: (line: number) => void;
 }) {
+    const { t } = useT();
     const result = state.result;
 
     return (
         <div className="flex h-full flex-col bg-canvas-accent">
             <PanelHeader
-                title="Reference Verification"
-                description="Extracts citations and bibitems, and simulates verifying their metadata and DOI."
+                title={t("Reference Verification")}
+                description={t("Extracts citations and bibitems, and simulates verifying their metadata and DOI.")}
                 action={
-                    <RunButton status={state.status} onClick={onRun} icon={SearchCheck}>
-                        Verify
-                    </RunButton>
+                    <RunButton status={state.status} onClick={onRun} icon={SearchCheck}>{t("Verify")}</RunButton>
                 }
             />
-            <MockNotice>
-                Verification is worked out locally for now; Crossref, OpenAlex and Semantic Scholar are not connected yet.
-            </MockNotice>
+            <MockNotice>{t("Verification is worked out locally for now; Crossref, OpenAlex and Semantic Scholar are not connected yet.")}</MockNotice>
 
             <div className="scrollbar-slim flex-1 overflow-y-auto">
                 <ErrorBanner message={state.error} />
@@ -60,8 +58,8 @@ export default function ReferencePanel({
                 {!result && state.status !== 'running' && !state.error && (
                     <EmptyPanel
                         icon={BookCheck}
-                        title="References not verified yet"
-                        description="Reads the citations and bibitems in the open file, then shows the status of each reference."
+                        title={t("References not verified yet")}
+                        description={t("Reads the citations and bibitems in the open file, then shows the status of each reference.")}
                     />
                 )}
 
@@ -75,19 +73,17 @@ export default function ReferencePanel({
                 {result && (
                     <div className="p-3">
                         <div className="grid grid-cols-4 gap-2">
-                            <MetricCard label="Total" value={result.total} />
-                            <MetricCard label="Correct" value={result.verified} tone="good" />
-                            <MetricCard label="To fix" value={result.mismatch} tone="warning" />
-                            <MetricCard label="Not found" value={result.notFound} tone="danger" />
+                            <MetricCard label={t("Total")} value={result.total} />
+                            <MetricCard label={t("Correct")} value={result.verified} tone="good" />
+                            <MetricCard label={t("To fix")} value={result.mismatch} tone="warning" />
+                            <MetricCard label={t("Not found")} value={result.notFound} tone="danger" />
                         </div>
 
                         {result.references.length === 0 ? (
                             <div className="mt-3 rounded-xl border border-line bg-surface p-6 text-center shadow-soft">
                                 <BookCheck className="mx-auto size-6 text-ink-subtle" aria-hidden />
-                                <p className="mt-2 text-[12.5px] font-medium text-ink">No inline citations found</p>
-                                <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-                                    If the bibliography is in another `.bib` file, open that file or wait for the backend to analyse the whole project.
-                                </p>
+                                <p className="mt-2 text-[12.5px] font-medium text-ink">{t("No inline citations found")}</p>
+                                <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">{t("If the bibliography is in another `.bib` file, open that file or wait for the backend to analyse the whole project.")}</p>
                             </div>
                         ) : (
                             <section className="mt-3 overflow-hidden rounded-xl border border-line bg-surface shadow-soft">
@@ -115,11 +111,9 @@ export default function ReferencePanel({
                                                                 {reference.citationKey}
                                                             </code>
                                                             <span className={cn('rounded-full px-2 py-0.5 text-[9.5px] font-semibold', meta.className)}>
-                                                                {meta.label}
+                                                                {t(meta.label)}
                                                             </span>
-                                                            <span className="ml-auto text-[10px] tabular-nums text-ink-subtle">
-                                                                {reference.confidence}% confidence
-                                                            </span>
+                                                            <span className="ml-auto text-[10px] tabular-nums text-ink-subtle">{t("{confidence}% confidence", { confidence: reference.confidence })}</span>
                                                         </div>
 
                                                         <button
@@ -135,7 +129,7 @@ export default function ReferencePanel({
                                                                 {reference.year && ` · ${reference.year}`}
                                                                 {reference.doi && ` · DOI ${reference.doi}`}
                                                             </span>
-                                                            <span className="mt-1 block font-mono text-[9.5px] text-brand">line {reference.line}</span>
+                                                            <span className="mt-1 block font-mono text-[9.5px] text-brand">{t("line {line}", { line: reference.line })}</span>
                                                         </button>
 
                                                         {reference.issues.length > 0 && (

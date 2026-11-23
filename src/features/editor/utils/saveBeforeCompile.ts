@@ -1,5 +1,6 @@
 import { editorService } from '../services/editor.service';
 import type { FileContentResponse } from '../types/editor.type';
+import { msg } from '@/lib/i18n';
 
 /** Never compile an older server copy after a failed or unconfirmed save. */
 export async function saveBeforeCompile(
@@ -20,7 +21,7 @@ export async function saveBeforeCompile(
             if (latest.content === content) return;
             if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 250));
         }
-        throw new Error('Could not confirm the content was saved. Wait for it to sync, then try again.');
+        throw new Error(msg("Could not confirm the content was saved. Wait for it to sync, then try again."));
     }
     signal?.throwIfAborted();
 }

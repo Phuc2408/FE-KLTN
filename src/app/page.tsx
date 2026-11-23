@@ -14,6 +14,8 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { AuthAwareCta } from "@/components/site/AuthAwareCta";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
+import { msg } from "@/lib/i18n";
+import { getServerT } from "@/lib/i18n/server";
 
 /* Structured data: tells a crawler what this page is and who publishes it,
    which is what earns the richer result for a named tool like this. */
@@ -48,64 +50,64 @@ const JSON_LD = {
 const FEATURES = [
     {
         icon: Zap,
-        title: "Server-side compilation",
-        body: "Press build and the PDF refreshes beside your source. No local TeX Live, no missing packages, no four-gigabyte install.",
+        title: msg("Server-side compilation"),
+        body: msg("Press build and the PDF refreshes beside your source. No local TeX Live, no missing packages, no four-gigabyte install."),
     },
     {
         icon: ListTree,
-        title: "Live document outline",
-        body: "Sections and subsections are parsed as you type, so a hundred-page thesis stays navigable from the first draft to the defence.",
+        title: msg("Live document outline"),
+        body: msg("Sections and subsections are parsed as you type, so a hundred-page thesis stays navigable from the first draft to the defence."),
     },
     {
         icon: Cloud,
-        title: "Continuous autosave",
-        body: "Source is written back to the server as you type. Close the tab mid-sentence and pick the paragraph up on another machine.",
+        title: msg("Continuous autosave"),
+        body: msg("Source is written back to the server as you type. Close the tab mid-sentence and pick the paragraph up on another machine."),
     },
     {
         icon: FileText,
-        title: "Multi-file projects",
-        body: "Chapters, figures and bibliography files are first class, so a full dissertation stays organised end to end.",
+        title: msg("Multi-file projects"),
+        body: msg("Chapters, figures and bibliography files are first class, so a full dissertation stays organised end to end."),
     },
 ] as const;
 
 const ASSISTANT_MODULES = [
     {
         icon: ClipboardCheck,
-        title: "Three paper reviewers",
-        body: "A structured review of novelty, method and presentation before the manuscript reaches a real committee.",
+        title: msg("Three paper reviewers"),
+        body: msg("A structured review of novelty, method and presentation before the manuscript reaches a real committee."),
     },
     {
         icon: Bot,
-        title: "AI-generated text",
-        body: "Flags passages that read as machine-written, with the span highlighted in the source.",
+        title: msg("AI-generated text"),
+        body: msg("Flags passages that read as machine-written, with the span highlighted in the source."),
     },
     {
         icon: FileSearch,
-        title: "Plagiarism and guidelines",
-        body: "Similarity checks alongside the faculty formatting rules, reported section by section.",
+        title: msg("Plagiarism and guidelines"),
+        body: msg("Similarity checks alongside the faculty formatting rules, reported section by section."),
     },
     {
         icon: BookMarked,
-        title: "Reference checking",
-        body: "Citations are matched against the bibliography, so nothing is cited without an entry or listed without a mention.",
+        title: msg("Reference checking"),
+        body: msg("Citations are matched against the bibliography, so nothing is cited without an entry or listed without a mention."),
     },
 ] as const;
 
 const WORKFLOW = [
     {
         step: "01",
-        title: "Create a project",
-        body: "Start from a blank article or bring an existing .tex file together with its figures and bibliography.",
+        title: msg("Create a project"),
+        body: msg("Start from a blank article or bring an existing .tex file together with its figures and bibliography."),
     },
     {
         step: "02",
-        title: "Write and analyse",
-        body: "Edit with a live outline, drop in images, and run the research assistant over the draft whenever you want a second opinion.",
+        title: msg("Write and analyse"),
+        body: msg("Edit with a live outline, drop in images, and run the research assistant over the draft whenever you want a second opinion."),
     },
     {
         step: "03",
-        title: "Compile and submit",
-        body: "Build on the server and download the finished PDF, ready for the supervisor or the conference portal.",
+        title: msg("Compile and submit"),
+        body: msg("Build on the server and download the finished PDF, ready for the supervisor or the conference portal."),
     },
 ] as const;
 
@@ -132,7 +134,9 @@ const TONE_CLASS = {
     plain: "text-ink-muted",
 } as const;
 
-export default function Home() {
+export default async function Home() {
+    // A server component: the visitor's language comes from the cookie.
+    const { t } = await getServerT();
     return (
         <div className="flex min-h-dvh flex-col">
             <script
@@ -150,17 +154,11 @@ export default function Home() {
                         under ~290px and the LaTeX tokens start breaking mid-word. */}
                     <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-6 md:px-12 xl:grid-cols-2 xl:items-center">
                         <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">FTISU Research Lab · Writing tools</p>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("FTISU Research Lab · Writing tools")}</p>
 
-                            <h1 className="font-display font-bold tracking-tight mt-3 text-4xl text-brand md:text-5xl">
-                                LaTeX Studio
-                            </h1>
+                            <h1 className="font-display font-bold tracking-tight mt-3 text-4xl text-brand md:text-5xl">{t("LaTeX Studio")}</h1>
 
-                            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-muted">
-                                A browser-based editor for the papers, reports and theses written at
-                                the lab. Write on the left, compile on the server, read the finished
-                                document on the right — nothing to install.
-                            </p>
+                            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-muted">{t("A browser-based editor for the papers, reports and theses written at the lab. Write on the left, compile on the server, read the finished document on the right — nothing to install.")}</p>
 
                             <div className="mt-8"><AuthAwareCta /></div>
                         </div>
@@ -174,13 +172,9 @@ export default function Home() {
                                     <span className="size-2.5 rounded-full bg-line-strong" />
                                 </span>
                                 <span className="mx-auto flex items-center gap-2 rounded border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted">
-                                    <FileText className="size-3 text-brand" aria-hidden />
-                                    main.tex
-                                </span>
+                                    <FileText className="size-3 text-brand" aria-hidden />{t("main.tex")}</span>
                                 <span className="inline-flex items-center gap-1.5 rounded bg-brand px-2.5 py-1 text-[11px] font-medium text-brand-ink">
-                                    <Play className="size-3" fill="currentColor" aria-hidden />
-                                    Compile
-                                </span>
+                                    <Play className="size-3" fill="currentColor" aria-hidden />{t("Compile")}</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2">
@@ -199,15 +193,9 @@ export default function Home() {
 
                                 <div className="min-w-0 bg-viewer p-5">
                                     <div className="mx-auto flex h-full w-full max-w-[260px] flex-col items-center bg-white px-6 py-8 text-center shadow-sm">
-                                        <p className="font-serif text-[15px] font-semibold leading-snug text-black">
-                                            On Compiling TeX in the Browser
-                                        </p>
-                                        <p className="mt-2 font-serif text-[10px] text-neutral-600">
-                                            FTISU Research Lab
-                                        </p>
-                                        <p className="mt-6 self-start font-serif text-[11px] font-bold text-black">
-                                            1 Introduction
-                                        </p>
+                                        <p className="font-serif text-[15px] font-semibold leading-snug text-black">On Compiling TeX in the Browser</p>
+                                        <p className="mt-2 font-serif text-[10px] text-neutral-600">FTISU Research Lab</p>
+                                        <p className="mt-6 self-start font-serif text-[11px] font-bold text-black">1 Introduction</p>
                                         <div className="mt-2 w-full space-y-1.5" aria-hidden>
                                             <span className="block h-1.5 w-full bg-neutral-200" />
                                             <span className="block h-1.5 w-[92%] bg-neutral-200" />
@@ -229,14 +217,9 @@ export default function Home() {
                 <section id="editor" className="py-16 md:py-20">
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
                         <div className="mb-10 max-w-3xl border-b border-line-strong pb-6">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">The editor</p>
-                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">
-                                Everything a long document needs
-                            </h2>
-                            <p className="mt-3 text-lg leading-relaxed text-ink-muted">
-                                Purpose-built for the kind of writing that runs to a hundred pages
-                                and three hundred references.
-                            </p>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("The editor")}</p>
+                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">{t("Everything a long document needs")}</h2>
+                            <p className="mt-3 text-lg leading-relaxed text-ink-muted">{t("Purpose-built for the kind of writing that runs to a hundred pages and three hundred references.")}</p>
                         </div>
 
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -248,8 +231,8 @@ export default function Home() {
                                     <span className="inline-flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-ink">
                                         <Icon className="size-5" aria-hidden />
                                     </span>
-                                    <h3 className="mt-4 text-lg font-semibold text-ink">{title}</h3>
-                                    <p className="mt-2 leading-relaxed text-ink-muted">{body}</p>
+                                    <h3 className="mt-4 text-lg font-semibold text-ink">{t(title)}</h3>
+                                    <p className="mt-2 leading-relaxed text-ink-muted">{t(body)}</p>
                                 </article>
                             ))}
                         </div>
@@ -260,14 +243,9 @@ export default function Home() {
                 <section id="research-tools" className="border-y border-line bg-canvas-accent py-16 md:py-20">
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
                         <div className="mb-10 max-w-3xl">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Research assistant</p>
-                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">
-                                A review pass before the committee gets one
-                            </h2>
-                            <p className="mt-3 text-lg leading-relaxed text-ink-muted">
-                                The assistant reads the compiled draft and reports back per section,
-                                the way a supervisor would.
-                            </p>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("Research assistant")}</p>
+                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">{t("A review pass before the committee gets one")}</h2>
+                            <p className="mt-3 text-lg leading-relaxed text-ink-muted">{t("The assistant reads the compiled draft and reports back per section, the way a supervisor would.")}</p>
                         </div>
 
                         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
@@ -278,10 +256,10 @@ export default function Home() {
                                 >
                                     <Icon className="size-6 text-brand" aria-hidden />
                                     <h3 className="mt-4 text-base font-semibold text-ink">
-                                        {title}
+                                        {t(title)}
                                     </h3>
                                     <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                                        {body}
+                                        {t(body)}
                                     </p>
                                 </article>
                             ))}
@@ -293,10 +271,8 @@ export default function Home() {
                 <section id="how-it-works" className="py-16 md:py-20">
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12">
                         <div className="mb-10 max-w-3xl">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">How it works</p>
-                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">
-                                From an empty file to a submitted PDF
-                            </h2>
+                            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("How it works")}</p>
+                            <h2 className="font-display font-bold tracking-tight mt-2 text-3xl text-ink md:text-4xl">{t("From an empty file to a submitted PDF")}</h2>
                         </div>
 
                         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
@@ -305,8 +281,8 @@ export default function Home() {
                                     <span className="font-mono text-sm font-semibold text-brand">
                                         {step}
                                     </span>
-                                    <h3 className="mt-2 text-lg font-semibold text-ink">{title}</h3>
-                                    <p className="mt-2 leading-relaxed text-ink-muted">{body}</p>
+                                    <h3 className="mt-2 text-lg font-semibold text-ink">{t(title)}</h3>
+                                    <p className="mt-2 leading-relaxed text-ink-muted">{t(body)}</p>
                                 </div>
                             ))}
                         </div>
@@ -327,13 +303,8 @@ export default function Home() {
 
                     <div className="mx-auto w-full max-w-7xl px-6 md:px-12 relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                         <div className="max-w-2xl">
-                            <h2 className="font-display font-bold tracking-tight text-3xl text-white md:text-4xl">
-                                Your next paper starts here
-                            </h2>
-                            <p className="mt-3 text-lg leading-relaxed text-white/80">
-                                Create an account with your lab address and open the first document
-                                in under a minute.
-                            </p>
+                            <h2 className="font-display font-bold tracking-tight text-3xl text-white md:text-4xl">{t("Your next paper starts here")}</h2>
+                            <p className="mt-3 text-lg leading-relaxed text-white/80">{t("Create an account with your lab address and open the first document in under a minute.")}</p>
                         </div>
 
                         <AuthAwareCta variant="closing" />

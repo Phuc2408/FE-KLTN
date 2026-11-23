@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, ty
 import { Document, Page } from 'react-pdf';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { PdfViewerHandle } from '../types/editor.type';
+import { useT } from '@/lib/i18n';
 import '@/features/conferences/utils/pdfjs';
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -16,6 +17,7 @@ interface PdfDocumentViewerProps {
 
 /** Owns the scroll area so pagination follows the pages actually in view. */
 function PdfDocumentViewer({ url, onPageChange, navigationRef }: PdfDocumentViewerProps) {
+    const { t } = useT();
     const containerRef = useRef<HTMLDivElement>(null);
     const pageRefs = useRef(new Map<number, HTMLDivElement>());
     const mountedRef = useRef(false);
@@ -147,7 +149,7 @@ function PdfDocumentViewer({ url, onPageChange, navigationRef }: PdfDocumentView
     useImperativeHandle(navigationRef, () => ({ goToPage }), [goToPage]);
 
     return (
-        <div ref={containerRef} role="region" aria-label="PDF preview" tabIndex={0}
+        <div ref={containerRef} role="region" aria-label={t("PDF preview")} tabIndex={0}
             className="h-full w-full overflow-auto overscroll-contain p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
             <Document
                 file={url}
@@ -155,11 +157,11 @@ function PdfDocumentViewer({ url, onPageChange, navigationRef }: PdfDocumentView
                 onItemClick={({ pageNumber }) => goToPage(pageNumber)}
                 externalLinkTarget="_blank"
                 externalLinkRel="noopener noreferrer"
-                loading={<p className="p-8 text-center text-sm text-white/70">Opening PDF…</p>}
-                error={<p role="alert" className="p-8 text-center text-sm text-white/70">Could not open the PDF. Compile again or open the PDF in a new tab.</p>}
+                loading={<p className="p-8 text-center text-sm text-white/70">{t("Opening PDF…")}</p>}
+                error={<p role="alert" className="p-8 text-center text-sm text-white/70">{t("Could not open the PDF. Compile again or open the PDF in a new tab.")}</p>}
                 className="flex min-w-fit flex-col items-center gap-4"
             >
-                {loadError && <p role="alert" className="p-8 text-center text-sm text-white/70">Could not read the PDF page. Compile again or open the PDF in a new tab.</p>}
+                {loadError && <p role="alert" className="p-8 text-center text-sm text-white/70">{t("Could not read the PDF page. Compile again or open the PDF in a new tab.")}</p>}
                 {document && width > 0 && Array.from({ length: document.total }, (_, index) => (
                     <PdfPage key={index + 1} number={index + 1} width={width} aspect={document.aspect}
                         render={nearbyPages.has(index + 1)} register={registerPage} />

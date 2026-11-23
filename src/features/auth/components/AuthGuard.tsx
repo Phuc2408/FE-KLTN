@@ -6,8 +6,10 @@ import { clientApi } from "@/lib/api-instance";
 import { hasSession, loginUrlFor } from "@/lib/auth/session";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { IUserProfileRes } from "@/types/user.type";
+import { useT } from "@/lib/i18n";
 
 export function AuthGuard({ children, role }: { children: ReactNode; role?: "user" | "admin" }) {
+    const { t } = useT();
     const router = useRouter();
     const pathname = usePathname();
     const { user, setUser, setFetching } = useAuthStore();
@@ -50,7 +52,7 @@ export function AuthGuard({ children, role }: { children: ReactNode; role?: "use
         return (
             <div className="grid min-h-dvh place-items-center bg-canvas" role="status">
                 <div className="size-8 animate-spin rounded-full border-2 border-brand-soft border-t-brand" />
-                <span className="sr-only">Checking your session</span>
+                <span className="sr-only">{t("Checking your session")}</span>
             </div>
         );
     }

@@ -10,13 +10,15 @@ import { sharingService } from "@/features/sharing";
 import type { InvitationDetails } from "@/features/sharing";
 import { clientApi } from "@/lib/api-instance";
 import type { IUserProfileRes } from "@/types/user.type";
+import { DATE_LOCALES, msg, useT } from "@/lib/i18n";
 
 const messageFromError = (error: unknown) =>
     typeof error === "object" && error !== null && "message" in error
         ? String((error as { message: unknown }).message)
-        : "Could not process the invitation.";
+        : msg("Could not process the invitation.");
 
 export default function InvitationPage() {
+    const { t, rich, locale } = useT();
     const { token } = useParams<{ token: string }>();
     const router = useRouter();
     const [invitation, setInvitation] = useState<InvitationDetails | null>(null);
@@ -82,7 +84,7 @@ export default function InvitationPage() {
         <main id="main-content" className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
             <div className="w-full max-w-lg">
                 <div className="mb-5 flex justify-center">
-                    <Link href="/" aria-label="LaTeX Studio home"><Logo /></Link>
+                    <Link href="/" aria-label={t("LaTeX Studio home")}><Logo /></Link>
                 </div>
 
                 <section className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card">
@@ -92,8 +94,8 @@ export default function InvitationPage() {
                                 <FileText className="size-5" aria-hidden />
                             </span>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Collaboration invitation</p>
-                                <h1 className="mt-0.5 text-lg font-bold text-ink">Join project</h1>
+                                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{t("Collaboration invitation")}</p>
+                                <h1 className="mt-0.5 text-lg font-bold text-ink">{t("Join project")}</h1>
                             </div>
                         </div>
                     </div>
@@ -101,31 +103,26 @@ export default function InvitationPage() {
                     <div className="px-6 py-6">
                         {loading ? (
                             <div className="flex min-h-52 items-center justify-center gap-2 text-sm text-ink-muted">
-                                <Loader2 className="size-5 animate-spin text-brand" aria-hidden />
-                                Checking the invitation…
-                            </div>
+                                <Loader2 className="size-5 animate-spin text-brand" aria-hidden />{t("Checking the invitation…")}</div>
                         ) : invitation ? (
                             <div className="space-y-5">
                                 <div>
                                     <p className="text-sm text-ink-muted">
-                                        <strong className="text-ink">{invitation.inviterName}</strong> invited you to join
-                                    </p>
+                                        {rich("<b>{name}</b> invited you to join", { b: (chunk) => <strong className="text-ink">{chunk}</strong> }, { name: invitation.inviterName })}</p>
                                     <p className="mt-2 text-xl font-bold text-ink">{invitation.projectTitle}</p>
                                     <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
                                         <span className="inline-flex items-center gap-1.5 rounded bg-brand-soft px-2.5 py-1.5 text-brand-soft-ink">
                                             <ShieldCheck className="size-3.5" aria-hidden />
-                                            {invitation.role === "editor" ? "Can edit" : "Can view"}
+                                            {invitation.role === "editor" ? t("Can edit") : t("Can view")}
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 rounded bg-canvas-accent px-2.5 py-1.5 text-ink-muted">
-                                            <Clock3 className="size-3.5" aria-hidden />
-                                            Expires {new Date(invitation.expiresAt).toLocaleDateString("en-GB")}
-                                        </span>
+                                            <Clock3 className="size-3.5" aria-hidden />{t("Expires {date}", { date: new Date(invitation.expiresAt).toLocaleDateString(DATE_LOCALES[locale]) })}</span>
                                     </div>
                                 </div>
 
                                 {error && (
                                     <div role="alert" className="rounded-lg border border-danger-line bg-danger-soft px-3.5 py-3 text-[13px] font-medium text-danger-ink">
-                                        {error}
+                                        {t(error)}
                                     </div>
                                 )}
 
@@ -137,26 +134,22 @@ export default function InvitationPage() {
                                             <XCircle className="mx-auto size-8 text-ink-muted" aria-hidden />
                                         )}
                                         <p className="mt-2 text-sm font-bold text-ink">
-                                            {result === "accepted" ? "You joined the project" : "Invitation declined"}
+                                            {result === "accepted" ? t("You joined the project") : t("Invitation declined")}
                                         </p>
                                         {result === "accepted" && (
-                                            <Button className="mt-4" onClick={() => router.push("/dashboard")}>Open dashboard</Button>
+                                            <Button className="mt-4" onClick={() => router.push("/dashboard")}>{t("Open dashboard")}</Button>
                                         )}
                                     </div>
                                 ) : !actionable ? (
-                                    <div className="rounded-lg border border-line bg-canvas-accent px-4 py-3 text-sm text-ink-muted">
-                                        This invitation is <strong>{invitation.status}</strong> and can no longer be used.
-                                    </div>
+                                    <div className="rounded-lg border border-line bg-canvas-accent px-4 py-3 text-sm text-ink-muted">{rich("This invitation is <b>{status}</b> and can no longer be used.", { b: (chunk) => <strong>{chunk}</strong> }, { status: t(invitation.status) })}</div>
                                 ) : !signedInEmail ? (
                                     <div className="rounded-lg border border-line bg-canvas-accent p-4">
-                                        <p className="text-sm text-ink-muted">Sign in as <strong className="text-ink">{invitation.email}</strong> to respond.</p>
+                                        <p className="text-sm text-ink-muted">{rich("Sign in as <b>{email}</b> to respond.", { b: (chunk) => <strong className="text-ink">{chunk}</strong> }, { email: invitation.email })}</p>
                                         <Link href={signInUrl} className="mt-3 inline-flex h-10 items-center gap-2 rounded bg-brand px-4 text-sm font-medium text-brand-ink hover:opacity-90">
-                                            <LogIn className="size-4" aria-hidden /> Sign in
-                                        </Link>
+                                            <LogIn className="size-4" aria-hidden />{" "}{t("Sign in")}</Link>
                                     </div>
                                 ) : !emailMatches ? (
-                                    <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
-                                        You are signed in as <strong>{signedInEmail}</strong>, but this invitation is for <strong>{invitation.email}</strong>.
+                                    <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">{rich("You are signed in as <b>{signedIn}</b>, but this invitation is for <b>{invited}</b>.", { b: (chunk) => <strong>{chunk}</strong> }, { signedIn: signedInEmail, invited: invitation.email })}
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -166,26 +159,20 @@ export default function InvitationPage() {
                                                 window.location.href = signInUrl;
                                             }}
                                             className="mt-3 block cursor-pointer font-semibold underline"
-                                        >
-                                            Sign in with another account
-                                        </button>
+                                        >{t("Sign in with another account")}</button>
                                     </div>
                                 ) : (
                                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                                        <Button variant="secondary" loading={action === "decline"} disabled={Boolean(action)} onClick={() => void respond("decline")}>
-                                            Decline
-                                        </Button>
-                                        <Button loading={action === "accept"} disabled={Boolean(action)} onClick={() => void respond("accept")}>
-                                            Accept and join
-                                        </Button>
+                                        <Button variant="secondary" loading={action === "decline"} disabled={Boolean(action)} onClick={() => void respond("decline")}>{t("Decline")}</Button>
+                                        <Button loading={action === "accept"} disabled={Boolean(action)} onClick={() => void respond("accept")}>{t("Accept and join")}</Button>
                                     </div>
                                 )}
                             </div>
                         ) : (
                             <div className="min-h-48 text-center">
                                 <XCircle className="mx-auto size-9 text-danger-ink" aria-hidden />
-                                <p className="mt-3 font-bold text-ink">Invitation not found</p>
-                                <p className="mt-1 text-sm text-ink-muted">The link may be wrong or the invitation was revoked.</p>
+                                <p className="mt-3 font-bold text-ink">{t("Invitation not found")}</p>
+                                <p className="mt-1 text-sm text-ink-muted">{t("The link may be wrong or the invitation was revoked.")}</p>
                             </div>
                         )}
                     </div>

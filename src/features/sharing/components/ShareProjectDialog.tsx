@@ -24,12 +24,13 @@ import type {
     ProjectMember,
     ProjectRole,
 } from "../types/sharing.type";
+import { msg, useT } from "@/lib/i18n";
 
 type InviteRole = Exclude<ProjectRole, "owner">;
 
 const ROLE_OPTIONS: Array<{ value: InviteRole; label: string }> = [
-    { value: "editor", label: "Can edit" },
-    { value: "viewer", label: "Can view" },
+    { value: "editor", label: msg("Can edit") },
+    { value: "viewer", label: msg("Can view") },
 ];
 
 interface ShareProjectDialogProps {
@@ -40,9 +41,9 @@ interface ShareProjectDialogProps {
 }
 
 const roleLabel: Record<ProjectRole, string> = {
-    owner: "Owner",
-    editor: "Can edit",
-    viewer: "Can view",
+    owner: msg("Owner"),
+    editor: msg("Can edit"),
+    viewer: msg("Can view"),
 };
 
 const errorMessage = (error: unknown) =>
@@ -50,7 +51,7 @@ const errorMessage = (error: unknown) =>
         ? error.message
         : typeof error === "object" && error !== null && "message" in error
           ? String((error as { message: unknown }).message)
-          : "The action could not be completed.";
+          : msg("The action could not be completed.");
 
 export function ShareProjectDialog({
     open,
@@ -58,6 +59,7 @@ export function ShareProjectDialog({
     projectTitle,
     onClose,
 }: ShareProjectDialogProps) {
+    const { t } = useT();
     const [members, setMembers] = useState<ProjectMember[]>([]);
     const [invitations, setInvitations] = useState<ProjectInvitation[]>([]);
     const [currentUserRole, setCurrentUserRole] = useState<ProjectRole>("viewer");
@@ -143,7 +145,7 @@ export function ShareProjectDialog({
             setCopiedId(invitation.id);
             window.setTimeout(() => setCopiedId((id) => id === invitation.id ? null : id), 1800);
         } catch {
-            setError("Could not copy the link. Allow the browser to use the clipboard.");
+            setError(t("Could not copy the link. Allow the browser to use the clipboard."));
         }
     };
 
@@ -166,10 +168,10 @@ export function ShareProjectDialog({
 
     const removeMember = async (member: ProjectMember) => {
         const confirmed = await confirm({
-            title: "Remove member?",
+            title: t("Remove member?"),
             subject: member.name,
-            description: "They will no longer be able to open the project.",
-            confirmLabel: "Remove from project",
+            description: t("They will no longer be able to open the project."),
+            confirmLabel: t("Remove from project"),
         });
         if (!confirmed) return;
         setBusyId(member.id);
@@ -218,9 +220,7 @@ export function ShareProjectDialog({
                                 <UserRoundPlus className="size-[18px]" aria-hidden />
                             </span>
                             <div className="min-w-0">
-                                <h2 id="share-dialog-title" className="text-base font-bold text-ink">
-                                    Share project
-                                </h2>
+                                <h2 id="share-dialog-title" className="text-base font-bold text-ink">{t("Share project")}</h2>
                                 <p className="truncate text-[13px] text-ink-muted">{projectTitle}</p>
                             </div>
                         </div>
@@ -228,7 +228,7 @@ export function ShareProjectDialog({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close the share dialog"
+                        aria-label={t("Close the share dialog")}
                         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-canvas-accent hover:text-ink"
                     >
                         <X className="size-5" aria-hidden />
@@ -238,20 +238,16 @@ export function ShareProjectDialog({
                 <div className="scrollbar-slim overflow-y-auto px-5 py-5 sm:px-6">
                     {loading ? (
                         <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-ink-muted">
-                            <Loader2 className="size-5 animate-spin text-brand" aria-hidden />
-                            Loading access…
-                        </div>
+                            <Loader2 className="size-5 animate-spin text-brand" aria-hidden />{t("Loading access…")}</div>
                     ) : (
                         <div className="space-y-6">
                             {canManage && (
                                 <section>
-                                    <h3 className="text-sm font-bold text-ink">Invite collaborators</h3>
-                                    <p className="mt-1 text-[13px] text-ink-muted">
-                                        The link works only for the invited email and expires after 7 days.
-                                    </p>
+                                    <h3 className="text-sm font-bold text-ink">{t("Invite collaborators")}</h3>
+                                    <p className="mt-1 text-[13px] text-ink-muted">{t("The link works only for the invited email and expires after 7 days.")}</p>
                                     <form onSubmit={invite} className="mt-3 flex flex-col gap-2 sm:flex-row">
                                         <label className="relative min-w-0 flex-1">
-                                            <span className="sr-only">Email of the person to invite</span>
+                                            <span className="sr-only">{t("Email of the person to invite")}</span>
                                             <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
                                             <input
                                                 ref={emailRef}
@@ -266,31 +262,27 @@ export function ShareProjectDialog({
                                         <Select
                                             value={role}
                                             onChange={setRole}
-                                            options={ROLE_OPTIONS}
-                                            label="Role of the invited person"
+                                            options={ROLE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
+                                            label={t("Role of the invited person")}
                                             className="shrink-0 sm:w-32"
                                         />
-                                        <Button type="submit" loading={submitting} className="shrink-0">
-                                            Send invitation
-                                        </Button>
+                                        <Button type="submit" loading={submitting} className="shrink-0">{t("Send invitation")}</Button>
                                     </form>
                                     {MOCK_MODE && (
-                                        <p className="mt-2 rounded bg-canvas-accent px-3 py-2 text-xs leading-relaxed text-ink-muted">
-                                            Mock mode: copy the link, sign out, then sign in with the invited email to try accepting the project.
-                                        </p>
+                                        <p className="mt-2 rounded bg-canvas-accent px-3 py-2 text-xs leading-relaxed text-ink-muted">{t("Mock mode: copy the link, sign out, then sign in with the invited email to try accepting the project.")}</p>
                                     )}
                                 </section>
                             )}
 
                             {error && (
                                 <div role="alert" className="rounded-lg border border-danger-line bg-danger-soft px-3.5 py-3 text-[13px] font-medium text-danger-ink">
-                                    {error}
+                                    {t(error)}
                                 </div>
                             )}
 
                             <section>
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-bold text-ink">People with access</h3>
+                                    <h3 className="text-sm font-bold text-ink">{t("People with access")}</h3>
                                     <span className="text-xs text-ink-subtle">{members.length} {members.length === 1 ? 'person' : 'people'}</span>
                                 </div>
                                 <div className="mt-2 divide-y divide-line rounded-lg border border-line">
@@ -311,8 +303,8 @@ export function ShareProjectDialog({
                                                             value={member.role as InviteRole}
                                                             disabled={busyId === member.id}
                                                             onChange={(next) => void updateRole(member.id, next)}
-                                                            options={ROLE_OPTIONS}
-                                                            label={`Role of ${member.name}`}
+                                                            options={ROLE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
+                                                            label={t("Role of {name}", { name: member.name })}
                                                             size="sm"
                                                             className="w-28"
                                                         />
@@ -320,8 +312,8 @@ export function ShareProjectDialog({
                                                             type="button"
                                                             disabled={busyId === member.id}
                                                             onClick={() => void removeMember(member)}
-                                                            aria-label={`Remove ${member.name} from the project`}
-                                                            title="Remove from the project"
+                                                            aria-label={t("Remove {name} from the project", { name: member.name })}
+                                                            title={t("Remove from the project")}
                                                             className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                                                         >
                                                             {busyId === member.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
@@ -330,7 +322,7 @@ export function ShareProjectDialog({
                                                 ) : (
                                                     <span className="flex items-center gap-1 text-xs font-medium text-ink-muted">
                                                         {isOwner && <ShieldCheck className="size-3.5 text-brand" aria-hidden />}
-                                                        {roleLabel[member.role]}
+                                                        {t(roleLabel[member.role])}
                                                     </span>
                                                 )}
                                             </div>
@@ -341,7 +333,7 @@ export function ShareProjectDialog({
 
                             {canManage && pendingInvitations.length > 0 && (
                                 <section>
-                                    <h3 className="text-sm font-bold text-ink">Waiting for acceptance</h3>
+                                    <h3 className="text-sm font-bold text-ink">{t("Waiting for acceptance")}</h3>
                                     <div className="mt-2 divide-y divide-line rounded-lg border border-line">
                                         {pendingInvitations.map((invitation) => (
                                             <div key={invitation.id} className="flex items-center gap-3 px-3 py-3">
@@ -350,14 +342,14 @@ export function ShareProjectDialog({
                                                 </span>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-medium text-ink">{invitation.email}</p>
-                                                    <p className="text-xs text-ink-muted">{roleLabel[invitation.role]} · pending</p>
+                                                    <p className="text-xs text-ink-muted">{t("{role} · pending", { role: t(roleLabel[invitation.role]) })}</p>
                                                 </div>
                                                 {invitation.inviteUrl && (
                                                     <button
                                                         type="button"
                                                         onClick={() => void copyInvitation(invitation)}
-                                                        title="Copy the invite link"
-                                                        aria-label={`Copy the invite link for ${invitation.email}`}
+                                                        title={t("Copy the invite link")}
+                                                        aria-label={t("Copy the invite link for {email}", { email: invitation.email })}
                                                         className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-soft hover:text-brand"
                                                     >
                                                         {copiedId === invitation.id ? <Check className="size-4" /> : <Copy className="size-4" />}
@@ -367,8 +359,8 @@ export function ShareProjectDialog({
                                                     type="button"
                                                     disabled={busyId === invitation.id}
                                                     onClick={() => void revokeInvitation(invitation)}
-                                                    title="Revoke the invitation"
-                                                    aria-label={`Revoke the invitation for ${invitation.email}`}
+                                                    title={t("Revoke the invitation")}
+                                                    aria-label={t("Revoke the invitation for {email}", { email: invitation.email })}
                                                     className="grid size-8 cursor-pointer place-items-center rounded text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                                                 >
                                                     {busyId === invitation.id ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}

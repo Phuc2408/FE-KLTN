@@ -7,6 +7,7 @@ import { AiDetectionResult } from '@/features/ai/types/ai.type';
 import ResearchAssistantPanel from '@/features/research/components/ResearchAssistantPanel';
 import PaperFeedbackPanel from '@/features/conferences/components/PaperFeedbackPanel';
 import PdfPreview from './PdfPreview';
+import { useT } from '@/lib/i18n';
 import PdfPageNavigation from './PdfPageNavigation';
 import type { PdfViewerHandle } from '../types/editor.type';
 
@@ -86,6 +87,7 @@ function PreviewPane({
     onJumpToLine,
     onApplyReplacement,
 }: PreviewPaneProps) {
+    const { t } = useT();
     const pdfViewerRef = useRef<PdfViewerHandle | null>(null);
     const [pdfPosition, setPdfPosition] = useState<{ url: string; page: number; total: number } | null>(null);
     const position = pdfPosition?.url === pdfUrl ? pdfPosition : null;
@@ -110,7 +112,7 @@ function PreviewPane({
                     active={activeTab === 'pdf'}
                     onClick={() => onTabChange('pdf')}
                     icon={<FileText className="size-4" aria-hidden />}
-                    label="PDF"
+                    label={t("PDF")}
                 />
 
                 {showAssistantTab && (
@@ -119,7 +121,7 @@ function PreviewPane({
                         onClick={() => onTabChange('assistant')}
                         icon={<Sparkles className="size-4" aria-hidden />}
                         badge={highRiskCount > 0 ? highRiskCount : undefined}
-                        label="Research Assistant"
+                        label={t("Research Assistant")}
                         collapsible
                     />
                 )}
@@ -129,7 +131,7 @@ function PreviewPane({
                         active={activeTab === 'review'}
                         onClick={() => onTabChange('review')}
                         icon={<GraduationCap className="size-4" aria-hidden />}
-                        label="Review"
+                        label={t("Review")}
                     />
                 )}
 
@@ -148,8 +150,8 @@ function PreviewPane({
                             href={pdfUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            title="Open in a new tab"
-                            aria-label="Open the PDF in a new tab"
+                            title={t("Open in a new tab")}
+                            aria-label={t("Open the PDF in a new tab")}
                             className="grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                         >
                             <ExternalLink className="size-4" aria-hidden />

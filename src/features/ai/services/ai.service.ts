@@ -2,12 +2,13 @@ import { clientApi } from '@/lib/api-instance';
 import { IBackendRes } from '@/types/base.type';
 import { AiDetectRequest, AiDetectionResult } from '../types/ai.type';
 import { AI_TIMEOUT_MS, validateAiFile } from '../utils/detection';
+import { msg } from '@/lib/i18n';
 
 function readDetection(response: IBackendRes<AiDetectionResult>): AiDetectionResult {
     const data = response.data;
     if (!response.success || !data || data.offsetEncoding !== 'utf-16' || !Array.isArray(data.units)
         || typeof data.text !== 'string' || !data.input || !data.estimation || !data.decision) {
-        throw new Error(!response.success && response.message ? response.message : 'The AI result does not match the detector version.');
+        throw new Error(!response.success && response.message ? response.message : msg("The AI result does not match the detector version."));
     }
     return data;
 }

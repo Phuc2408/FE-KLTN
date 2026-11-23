@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 type PageItem = number | "gap-start" | "gap-end";
 
@@ -42,12 +43,14 @@ interface PaginationProps {
     onPageChange: (page: number) => void;
 }
 
-export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) => (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) => {
+    const { t } = useT();
+    return (
+    <nav aria-label={t("Pagination")} className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
         {pageCount > 1 && (
             <ArrowButton
                 icon={ChevronLeft}
-                label="Previous page"
+                label={t("Previous page")}
                 atEdge={page <= 1}
                 onClick={() => onPageChange(page - 1)}
             />
@@ -59,7 +62,7 @@ export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) =
                     key={item}
                     type="button"
                     onClick={() => onPageChange(item)}
-                    aria-label={`Page ${item}`}
+                    aria-label={t("Page {item}", { item })}
                     aria-current={item === page ? "page" : undefined}
                     className={cn(CIRCLE, item === page ? "border-brand bg-brand font-semibold text-brand-ink" : IDLE)}
                 >
@@ -75,13 +78,14 @@ export const Pagination = ({ page, pageCount, onPageChange }: PaginationProps) =
         {pageCount > 1 && (
             <ArrowButton
                 icon={ChevronRight}
-                label="Next page"
+                label={t("Next page")}
                 atEdge={page >= pageCount}
                 onClick={() => onPageChange(page + 1)}
             />
         )}
     </nav>
 );
+};
 
 function ArrowButton({
     icon: Icon,

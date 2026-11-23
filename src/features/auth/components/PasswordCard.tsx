@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { StatusMessage } from '@/components/ui/StatusMessage';
 import { PASSWORD_SECTION_ID } from '../utils/passwordSection';
+import { msg, useT } from '@/lib/i18n';
 
 type Status = { type: 'success' | 'error' | null; text: string };
 
@@ -16,11 +17,11 @@ type Status = { type: 'success' | 'error' | null; text: string };
  * Anything else about how the account signs in follows under a divider.
  */
 export function PasswordCard({
-    title = 'Password',
+    title = msg("Password"),
     description,
     onSubmit,
     saving,
-    submitLabel = 'Change password',
+    submitLabel = msg("Change password"),
     forgot,
     status,
     children,
@@ -35,6 +36,7 @@ export function PasswordCard({
     status: Status;
     children?: ReactNode;
 }) {
+    const { t } = useT();
     return (
         <section
             id={PASSWORD_SECTION_ID}
@@ -43,18 +45,18 @@ export function PasswordCard({
             className="scroll-mt-[calc(var(--sticky-header,0px)+1.5rem)] rounded-xl border border-line-strong bg-surface p-5 shadow-sm sm:p-7"
         >
             <h2 id={`${PASSWORD_SECTION_ID}-title`} className="flex items-center gap-2 text-lg font-semibold text-ink">
-                <KeyRound className="size-5 text-brand" aria-hidden /> {title}
+                <KeyRound className="size-5 text-brand" aria-hidden /> {t(title)}
             </h2>
-            <p className="mt-1 text-[13px] text-ink-muted">{description}</p>
+            <p className="mt-1 text-[13px] text-ink-muted">{t(description)}</p>
 
             <form onSubmit={onSubmit} className="mt-5">
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Input name="current_password" label="Current password" type="password" autoComplete="current-password" required />
-                    <Input wrapperClassName="sm:col-start-1" name="new_password" label="New password" type="password" autoComplete="new-password" minLength={8} required />
-                    <Input name="confirm_password" label="Confirm the new password" type="password" autoComplete="new-password" minLength={8} required />
+                    <Input name="current_password" label={t("Current password")} type="password" autoComplete="current-password" required />
+                    <Input wrapperClassName="sm:col-start-1" name="new_password" label={t("New password")} type="password" autoComplete="new-password" minLength={8} required />
+                    <Input name="confirm_password" label={t("Confirm the new password")} type="password" autoComplete="new-password" minLength={8} required />
                 </div>
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Button type="submit" loading={saving}>{submitLabel}</Button>
+                    <Button type="submit" loading={saving}>{t(submitLabel)}</Button>
                     {forgot}
                 </div>
             </form>

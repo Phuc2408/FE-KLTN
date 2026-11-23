@@ -1,3 +1,5 @@
+import { translate, type MessageValues } from "@/lib/i18n/translate";
+
 /** Mirrors the backend's per-asset limit, so a large file is refused before it is sent. */
 export const MAX_ASSET_BYTES = 10 * 1024 * 1024;
 
@@ -124,15 +126,19 @@ export const figureSnippets = (paths: string[], source: string) => {
 };
 
 /** A message for a failed upload, in the words the user needs to fix it. */
-export const uploadErrorMessage = (error: unknown, fileName: string) => {
+export const uploadErrorMessage = (
+    error: unknown,
+    fileName: string,
+    t: (text: string, values?: MessageValues) => string = (text, values) => translate('en', text, values),
+) => {
     // The HTTP client rejects with the contract's `{ code, message }` body.
     const code = (error as { code?: string } | null)?.code;
 
     if (code === 'NODE_NAME_CONFLICT') {
-        return `A file named “${fileName}” already exists in this folder. Rename the file and try again.`;
+        return t("A file named “{name}” already exists in this folder. Rename the file and try again.", { name: fileName });
     }
     if (code === 'UPLOAD_TOO_LARGE') {
-        return `“${fileName}” is larger than 10 MB.`;
+        return t("“{name}” is larger than 10 MB.", { name: fileName });
     }
-    return `Could not upload “${fileName}”.`;
+    return t("Could not upload “{name}”.", { name: fileName });
 };

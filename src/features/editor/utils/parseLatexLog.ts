@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n";
 export type LogSeverity = "error" | "warning" | "info";
 
 export interface LatexLogEntry {
@@ -65,7 +66,7 @@ export const parseLatexLog = (log: string): LatexLogEntry[] => {
             entries.push({
                 id: (id += 1),
                 severity: "error",
-                message: cleaned || "LaTeX error",
+                message: cleaned || msg("LaTeX error"),
                 detail: detailLine?.trim(),
                 line: lineNumber,
                 file: currentFile,
@@ -98,7 +99,7 @@ export const parseLatexLog = (log: string): LatexLogEntry[] => {
                 id: (id += 1),
                 severity: "info",
                 message: `${boxMatch[1]} \\${boxMatch[2]}box (${boxMatch[3]})`,
-                detail: "A line overflows the margin; usually this only affects the layout.",
+                detail: msg("A line overflows the margin; usually this only affects the layout."),
                 line: atLine ? Number(atLine) : undefined,
                 file: currentFile,
             });

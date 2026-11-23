@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Logo } from '@/components/Logo';
 import { AccountMenu } from '@/features/auth/components/AccountMenu';
 import { NotificationBell } from './NotificationBell';
 import { cn } from '@/lib/cn';
 import { useConferenceWorkspace } from './ConferenceWorkspace';
+import { msg, useT } from '@/lib/i18n';
 
 /** Where the back button leads, and how it is announced since it has no text. */
 interface BackLink {
@@ -14,8 +16,8 @@ interface BackLink {
     label: string;
 }
 
-export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: 'Back to projects' };
-export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: 'Back to conferences' };
+export const BACK_TO_PROJECTS: BackLink = { href: '/dashboard', label: msg("Back to projects") };
+export const BACK_TO_CONFERENCES: BackLink = { href: '/conferences', label: msg("Back to conferences") };
 
 interface ConferenceHeaderProps {
     back?: BackLink;
@@ -53,13 +55,14 @@ export function ConferencePage({
 
 /** Navigation and account controls; each page owns its title in the main content. */
 export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderProps) {
+    const { t } = useT();
     const { administration, basePath } = useConferenceWorkspace();
     if (administration) {
         return (
             <div className="mb-4 shrink-0">
                 <Link href={back.href.replace(/^\/conferences(?=\/|$)/, basePath)} className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-ink-muted hover:text-brand focus-visible:ring-2 focus-visible:ring-brand-line">
                     <ChevronLeft className="size-4" aria-hidden />
-                    {back.label}
+                    {t(back.label)}
                 </Link>
             </div>
         );
@@ -71,8 +74,8 @@ export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderPr
                 <div className="flex min-w-0 items-center gap-4">
                     <Link
                         href={back.href}
-                        aria-label={back.label}
-                        title={back.label}
+                        aria-label={t(back.label)}
+                        title={t(back.label)}
                         className="grid size-9 shrink-0 place-items-center rounded-xl border border-line/60 bg-surface text-ink-muted shadow-2xs transition-all hover:border-brand-line hover:bg-canvas-accent hover:text-brand hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line"
                     >
                         <ChevronLeft className="size-5" aria-hidden />
@@ -82,6 +85,7 @@ export function ConferenceHeader({ back = BACK_TO_PROJECTS }: ConferenceHeaderPr
 
                 {/* Same padding and spacing as the dashboard header, so the account sits in the same place. */}
                 <div className="flex shrink-0 items-center gap-2">
+                    <LanguageSwitcher />
                     <NotificationBell />
                     <AccountMenu />
                 </div>

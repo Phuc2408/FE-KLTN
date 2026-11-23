@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useT } from '@/lib/i18n';
 
 const AdministrationContext = createContext(false);
 
@@ -17,6 +18,7 @@ export function useConferenceWorkspace() {
 
 /** Keep old links and notifications usable while Admin manages everything in its console. */
 export function ParticipantConferenceWorkspace({ children }: { children: React.ReactNode }) {
+    const { t } = useT();
     const user = useAuthStore((state) => state.user);
     const pathname = usePathname();
     const router = useRouter();
@@ -31,6 +33,6 @@ export function ParticipantConferenceWorkspace({ children }: { children: React.R
         }
     }, [isAdmin, pathname, router]);
 
-    if (isAdmin) return <div role="status" className="grid min-h-dvh place-items-center bg-canvas text-sm text-ink-muted">Opening conference management…</div>;
+    if (isAdmin) return <div role="status" className="grid min-h-dvh place-items-center bg-canvas text-sm text-ink-muted">{t("Opening conference management…")}</div>;
     return children;
 }

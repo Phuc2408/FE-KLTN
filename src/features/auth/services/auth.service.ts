@@ -14,18 +14,19 @@ import type {
     IdentityUser,
     IChangePasswordRequest,
 } from "../types/auth.type";
+import { msg } from "@/lib/i18n";
 
 export const authService = {
     async login(data: Omit<ILoginRequest, 'client_id'>, remember = false) {
         const configuration = await getAuthConfiguration();
-        if (configuration.provider === 'ftisu') throw new Error('Choose Continue with FTISU.');
+        if (configuration.provider === 'ftisu') throw new Error(msg("Choose Continue with FTISU."));
         return clientApi.post<ILoginRequest, ILoginResponse>("/v1/auth/login", { ...data, client_id: configuration.local_client_id },
             { headers: { 'x-aio-remember': String(remember) } });
     },
 
     async register(data: Omit<IRegisterRequest, 'client_id'>) {
         const configuration = await getAuthConfiguration();
-        if (configuration.provider === 'ftisu') throw new Error('Accounts are created and managed at FTISU.');
+        if (configuration.provider === 'ftisu') throw new Error(msg("Accounts are created and managed at FTISU."));
         return clientApi.post<IRegisterRequest, IRegisterResponse>("/v1/auth/register", { ...data, client_id: configuration.local_client_id });
     },
 

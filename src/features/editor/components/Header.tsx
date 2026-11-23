@@ -19,6 +19,8 @@ import { Logo } from '@/components/Logo';
 import { cn } from '@/lib/cn';
 import { pdfFileName } from '@/lib/format';
 import type { CollaborationPeer, CollaborationStatus } from '@/features/collaboration';
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useT } from '@/lib/i18n';
 
 interface HeaderProps {
     projectName: string;
@@ -53,6 +55,7 @@ function Header({
     canOpenSharing = false,
     onOpenSharing,
 }: HeaderProps) {
+    const { t } = useT();
     const [isRenamingProject, setIsRenamingProject] = useState(false);
     const [projectTitleDraft, setProjectTitleDraft] = useState(projectName);
     const [isSavingProjectTitle, setIsSavingProjectTitle] = useState(false);
@@ -75,7 +78,7 @@ function Header({
     const commitProjectTitle = async () => {
         const nextTitle = projectTitleDraft.trim();
         if (!nextTitle) {
-            setRenameError('The project name cannot be empty.');
+            setRenameError(t("The project name cannot be empty."));
             projectTitleInputRef.current?.focus();
             return;
         }
@@ -92,7 +95,7 @@ function Header({
             await onRenameProject(nextTitle);
             setIsRenamingProject(false);
         } catch (error) {
-            setRenameError(error instanceof Error ? error.message : 'Could not rename the project.');
+            setRenameError(error instanceof Error ? error.message : t("Could not rename the project."));
             projectTitleInputRef.current?.focus();
         } finally {
             setIsSavingProjectTitle(false);
@@ -110,8 +113,8 @@ function Header({
             <div className="flex min-w-0 items-center gap-2">
                 <Link
                     href="/dashboard"
-                    aria-label="Back to projects"
-                    title="Back to projects"
+                    aria-label={t("Back to projects")}
+                    title={t("Back to projects")}
                     className="grid size-8 shrink-0 place-items-center rounded text-chrome-ink transition-colors hover:bg-canvas-accent hover:text-brand"
                 >
                     <ChevronLeft className="size-5" aria-hidden />
@@ -125,9 +128,9 @@ function Header({
                             ref={projectTitleInputRef}
                             value={projectTitleDraft}
                             disabled={isSavingProjectTitle}
-                            aria-label="Project name"
+                            aria-label={t("Project name")}
                             aria-invalid={Boolean(renameError)}
-                            title={renameError || 'Enter to save · Escape to cancel'}
+                            title={renameError || t("Enter to save · Escape to cancel")}
                             maxLength={120}
                             onChange={(event) => setProjectTitleDraft(event.target.value)}
                             onBlur={() => void commitProjectTitle()}
@@ -154,10 +157,10 @@ function Header({
                                 setRenameError(null);
                                 setIsRenamingProject(true);
                             }}
-                            title={canRenameProject ? 'Rename project' : undefined}
+                            title={canRenameProject ? t("Rename project") : undefined}
                             className="group/title flex min-w-0 items-center gap-1 text-left text-[13px] font-semibold text-ink disabled:cursor-default"
                         >
-                            <span className="truncate">{projectName || 'Untitled project'}</span>
+                            <span className="truncate">{projectName || t("Untitled project")}</span>
                             {canRenameProject && (
                                 <Pencil
                                     className="size-3 shrink-0 opacity-0 transition-opacity group-hover/title:opacity-60 group-focus-visible/title:opacity-60"
@@ -166,7 +169,7 @@ function Header({
                             )}
                         </button>
                     )}
-                    <span className="text-[11px] text-ink-subtle">FTISU · LaTeX Studio</span>
+                    <span className="text-[11px] text-ink-subtle">{t("FTISU · LaTeX Studio")}</span>
                 </div>
             </div>
 
@@ -181,16 +184,12 @@ function Header({
 
                 {compileStatus === 'success' && (
                     <span className="flex items-center gap-1.5 rounded bg-brand-soft px-2.5 py-1.5 text-[12px] font-medium text-brand-soft-ink">
-                        <CheckCircle2 className="size-3.5" aria-hidden />
-                        Compiled
-                    </span>
+                        <CheckCircle2 className="size-3.5" aria-hidden />{t("Compiled")}</span>
                 )}
 
                 {compileStatus === 'error' && (
                     <span className="flex items-center gap-1.5 rounded bg-danger-soft px-2.5 py-1.5 text-[12px] font-medium text-danger-ink">
-                        <AlertCircle className="size-3.5" aria-hidden />
-                        Compile error
-                    </span>
+                        <AlertCircle className="size-3.5" aria-hidden />{t("Compile error")}</span>
                 )}
 
                 {collaborationStatus !== 'disabled' && (
@@ -206,12 +205,12 @@ function Header({
                 {collaborationPeers.length > 0 && (
                     <div
                         className="hidden items-center -space-x-1.5 sm:flex"
-                        aria-label={`${collaborationPeers.length} ${collaborationPeers.length === 1 ? 'person has' : 'people have'} the document open`}
+                        aria-label={collaborationPeers.length === 1 ? t("1 person has the document open") : t("{count} people have the document open", { count: collaborationPeers.length })}
                     >
                         {collaborationPeers.slice(0, 4).map((peer) => (
                             <span
                                 key={peer.clientId}
-                                title={`${peer.name}${peer.isCurrentUser ? ' (you)' : ''}`}
+                                title={peer.isCurrentUser ? t("{name} (you)", { name: peer.name }) : peer.name}
                                 className="grid size-7 place-items-center rounded-full border-2 border-chrome text-[10px] font-bold text-white"
                                 style={{ backgroundColor: peer.color }}
                             >
@@ -226,15 +225,17 @@ function Header({
                     </div>
                 )}
 
+                <LanguageSwitcher />
+
                 {canOpenSharing && onOpenSharing && (
                     <button
                         type="button"
                         onClick={onOpenSharing}
-                        title="Share and manage access"
+                        title={t("Share and manage access")}
                         className="inline-flex h-9 cursor-pointer items-center gap-2 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
                     >
                         <Share2 className="size-4" aria-hidden />
-                        <span className="hidden xl:inline">Share</span>
+                        <span className="hidden xl:inline">{t("Share")}</span>
                     </button>
                 )}
 
@@ -242,7 +243,7 @@ function Header({
                     type="button"
                     onClick={onCompile}
                     disabled={isCompiling || !canCompile}
-                    title={!canCompile ? 'Wait for the realtime document to sync before compiling' : 'Compile (Ctrl+S)'}
+                    title={!canCompile ? t("Wait for the realtime document to sync before compiling") : t("Compile (Ctrl+S)")}
                     aria-keyshortcuts="Control+s Meta+s"
                     aria-busy={isCompiling || undefined}
                     className={cn(
@@ -260,7 +261,7 @@ function Header({
                     ) : (
                         <Play className="size-4" fill="currentColor" aria-hidden />
                     )}
-                    {isCompiling ? 'Building…' : 'Compile'}
+                    {isCompiling ? t("Building…") : t("Compile")}
                 </button>
 
                 {pdfUrl ? (
@@ -268,20 +269,20 @@ function Header({
                         href={pdfUrl}
                         // The URL is a blob: address, whose random id would become the file name.
                         download={pdfFileName(projectName)}
-                        title="Download PDF"
+                        title={t("Download PDF")}
                         className="inline-flex h-9 cursor-pointer items-center gap-2 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
                     >
                         <Download className="size-4" aria-hidden />
-                        <span className="hidden sm:inline">PDF</span>
+                        <span className="hidden sm:inline">{t("PDF")}</span>
                     </a>
                 ) : (
                     <span
-                        title="Compile the document first"
+                        title={t("Compile the document first")}
                         aria-disabled
                         className="inline-flex h-9 cursor-not-allowed items-center gap-2 rounded border border-line bg-surface px-3 text-[13px] font-medium text-ink-subtle opacity-60"
                     >
                         <Download className="size-4" aria-hidden />
-                        <span className="hidden sm:inline">PDF</span>
+                        <span className="hidden sm:inline">{t("PDF")}</span>
                     </span>
                 )}
             </div>
@@ -306,16 +307,17 @@ function CollaborationStatusBadge({
     status: CollaborationStatus;
     error: string | null;
 }) {
+    const { t } = useT();
     const connecting = status === 'connecting' || status === 'connected';
     const failed = status === 'offline' || status === 'unauthorized' || status === 'error';
     const label = {
-        connecting: 'Connecting',
-        connected: 'Connecting',
-        syncing: 'Syncing',
-        synced: 'Synced',
-        offline: 'Offline',
-        unauthorized: 'No access',
-        error: 'Sync error',
+        connecting: t("Connecting"),
+        connected: t("Connecting"),
+        syncing: t("Syncing"),
+        synced: t("Synced"),
+        offline: t("Offline"),
+        unauthorized: t("No access"),
+        error: t("Sync error"),
         disabled: '',
     }[status];
     const Icon = connecting ? Loader2 : failed ? CloudOff : Cloud;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { msg, useT } from "@/lib/i18n";
 
 export interface ConfirmOptions {
     title: string;
@@ -24,12 +25,13 @@ function ConfirmDialog({
     title,
     subject,
     description,
-    confirmLabel = "Delete",
+    confirmLabel = msg("Delete"),
     tone = "danger",
     icon: Icon = Trash2,
     onConfirm,
     onCancel,
 }: ConfirmOptions & { onConfirm: () => void; onCancel: () => void }) {
+    const { t } = useT();
     const titleId = useId();
     const descriptionId = useId();
     const cancelRef = useRef<HTMLButtonElement>(null);
@@ -100,7 +102,7 @@ function ConfirmDialog({
 
                     <div className="min-w-0 flex-1">
                         <h2 id={titleId} className="font-display text-lg font-bold text-ink">
-                            {title}
+                            {t(title)}
                         </h2>
                         <div id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                             {subject && (
@@ -108,17 +110,15 @@ function ConfirmDialog({
                                     {subject}
                                 </p>
                             )}
-                            <p>{description}</p>
+                            <p>{t(description)}</p>
                         </div>
                     </div>
                 </div>
 
                 <div className="mt-6 flex justify-end gap-2">
-                    <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>
-                        Cancel
-                    </Button>
+                    <Button ref={cancelRef} type="button" variant="secondary" onClick={onCancel}>{t("Cancel")}</Button>
                     <Button ref={confirmRef} type="button" variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm}>
-                        {confirmLabel}
+                        {t(confirmLabel)}
                     </Button>
                 </div>
             </div>

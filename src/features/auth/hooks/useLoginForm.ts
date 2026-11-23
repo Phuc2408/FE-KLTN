@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authService } from "../services/auth.service";
 import { markLocalSession } from '@/lib/auth/session';
+import { msg, useT } from '@/lib/i18n';
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
-        return String((error as { message?: unknown }).message || "Login failed. Please try again.");
+        return String((error as { message?: unknown }).message || msg("Login failed. Please try again."));
     }
 
-    return "Login failed. Please try again.";
+    return msg("Login failed. Please try again.");
 };
 
 export const useLoginForm = () => {
+    const { t } = useT();
     const { setUser, setFetching } = useAuthStore();
     const [statusMsg, setStatusMsg] = useState<{ text: string; type: "success" | "error" | null }>({
         text: "", type: null
@@ -46,7 +48,7 @@ export const useLoginForm = () => {
                 if (userData) {
                     setUser(userData);
                 }
-                setStatusMsg({ text: "Login successful!", type: "success" });
+                setStatusMsg({ text: t("Login successful!"), type: "success" });
 
                 setTimeout(() => {
                     router.push("/dashboard");

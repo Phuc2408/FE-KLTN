@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import type { ProjectView } from "../types/project.type";
 import { DashboardHeader } from "./DashboardHeader";
 import { Sidebar } from "./Sidebar";
+import { useT } from "@/lib/i18n";
 
 interface UserShellProps {
     children: ReactNode;
@@ -36,6 +37,7 @@ export function UserShell({
     onSignOut,
     contentRef,
 }: UserShellProps) {
+    const { t } = useT();
     const { user } = useAuthStore();
     // On wide screens the sidebar folds to an icon rail, remembered in this browser like the admin one.
     const [sidebarCollapsed, setSidebarCollapsed] = usePersistentFlag("dashboard-sidebar-collapsed", false);
@@ -48,7 +50,7 @@ export function UserShell({
                 ref={zipInputRef}
                 type="file"
                 accept=".zip,application/zip,application/x-zip-compressed"
-                aria-label="Choose a ZIP file to import as a project"
+                aria-label={t("Choose a ZIP file to import as a project")}
                 className="hidden"
                 disabled={creating}
                 onChange={(event) => {

@@ -4,12 +4,18 @@ import dynamic from 'next/dynamic';
 import type { Ref } from 'react';
 import { FileText } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useT } from '@/lib/i18n';
 import type { PdfViewerHandle } from '../types/editor.type';
 
 const PdfDocumentViewer = dynamic(() => import('./PdfDocumentViewer'), {
     ssr: false,
-    loading: () => <p className="p-8 text-center text-sm text-white/70">Opening PDF…</p>,
+    loading: () => <OpeningPdf />,
 });
+
+function OpeningPdf() {
+    const { t } = useT();
+    return <p className="p-8 text-center text-sm text-white/70">{t("Opening PDF…")}</p>;
+}
 
 interface PdfPreviewProps {
     pdfUrl: string | null;
@@ -22,6 +28,7 @@ interface PdfPreviewProps {
 
 /** Body of the PDF tab. The surrounding panel/tab bar lives in PreviewPane. */
 export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError, onPageChange, navigationRef }: PdfPreviewProps) {
+    const { t } = useT();
     return (
         <div className="relative h-full w-full flex-1 overflow-hidden bg-viewer">
             {pdfUrl ? (
@@ -32,12 +39,12 @@ export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError, 
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
                     <FileText className="size-14 text-white/15" strokeWidth={1} aria-hidden />
                     <p className="mt-4 text-sm font-medium text-white/70">
-                        {hasError ? 'Compile failed' : 'Nothing to preview yet'}
+                        {hasError ? t("Compile failed") : t("Nothing to preview yet")}
                     </p>
                     <p className="mt-1.5 max-w-[250px] text-xs leading-relaxed text-white/40">
                         {hasError
-                            ? 'See the error panel below the editor for the lines to fix.'
-                            : 'Click Compile in the toolbar to build the document; the PDF appears here.'}
+                            ? t("See the error panel below the editor for the lines to fix.")
+                            : t("Click Compile in the toolbar to build the document; the PDF appears here.")}
                     </p>
                 </div>
             )}
@@ -49,7 +56,7 @@ export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError, 
                             className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
                             aria-hidden
                         />
-                        <span className="text-[13px] font-medium text-ink">Compiling TeX…</span>
+                        <span className="text-[13px] font-medium text-ink">{t("Compiling TeX…")}</span>
                     </div>
                 </div>
             )}

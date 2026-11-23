@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Download, ImageOff, Loader2, X } from 'lucide-react';
 import { conferenceService } from '../services/conference.service';
 import type { CommentAttachment } from '../types/conference.type';
+import { useT } from '@/lib/i18n';
 
 /**
  * Object URLs per attachment, shared by every thumbnail and the lightbox so an
@@ -79,6 +80,7 @@ function Thumbnail({
     attachment: CommentAttachment;
     onOpen: () => void;
 }) {
+    const { t } = useT();
     const { url, failed } = useAttachmentUrl(paperId, attachment.id);
 
     return (
@@ -87,7 +89,7 @@ function Thumbnail({
             onClick={onOpen}
             disabled={!url}
             title={attachment.name}
-            aria-label={`View image ${attachment.name}`}
+            aria-label={t("View image {name}", { name: attachment.name })}
             className="grid size-16 cursor-zoom-in place-items-center overflow-hidden rounded-lg border border-line bg-surface-muted transition-colors hover:border-brand disabled:cursor-default"
         >
             {url ? (
@@ -111,6 +113,7 @@ function Lightbox({
     attachment: CommentAttachment;
     onClose: () => void;
 }) {
+    const { t } = useT();
     const { url } = useAttachmentUrl(paperId, attachment.id);
 
     useEffect(() => {
@@ -138,7 +141,7 @@ function Lightbox({
                         <a
                             href={url}
                             download={attachment.name}
-                            aria-label="Download image"
+                            aria-label={t("Download image")}
                             className="grid size-9 place-items-center rounded-full transition-colors hover:bg-white/10"
                         >
                             <Download className="size-4" aria-hidden />
@@ -147,7 +150,7 @@ function Lightbox({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t("Close")}
                         className="grid size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/10"
                     >
                         <X className="size-5" aria-hidden />

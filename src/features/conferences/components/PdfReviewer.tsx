@@ -10,6 +10,7 @@ import { orderComments } from '../utils/paper';
 import { selectionFromRects } from '../utils/pdf-selection';
 import '../utils/pdfjs';
 import 'react-pdf/dist/Page/TextLayer.css';
+import { useT } from '@/lib/i18n';
 
 interface PdfReviewerProps {
     file: Blob | null;
@@ -31,6 +32,7 @@ export default function PdfReviewer({
     draft,
     onDraft,
 }: PdfReviewerProps) {
+    const { t } = useT();
     const containerRef = useRef<HTMLDivElement>(null);
     const pageRefs = useRef(new Map<number, HTMLDivElement>());
     const pinRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -88,10 +90,10 @@ export default function PdfReviewer({
             return selection;
         } catch (error) {
             setPending(null);
-            setSelectionError(error instanceof Error ? error.message : 'Select the passage to comment on again.');
+            setSelectionError(error instanceof Error ? error.message : t("Select the passage to comment on again."));
             return null;
         }
-    }, [canComment, pointMode]);
+    }, [canComment, pointMode, t]);
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -145,7 +147,7 @@ export default function PdfReviewer({
         <div
             ref={containerRef}
             role="region"
-            aria-label="PDF document"
+            aria-label={t("PDF document")}
             tabIndex={0}
             className="scrollbar-slim relative h-full overflow-auto bg-slate-100 outline-none"
             onMouseDownCapture={(event) => {
@@ -169,7 +171,7 @@ export default function PdfReviewer({
                 <div className="flex items-center rounded-lg border border-line bg-surface">
                     <button
                         type="button"
-                        aria-label="Zoom out"
+                        aria-label={t("Zoom out")}
                         onClick={() => setZoom((value) => Math.max(0.5, Math.round((value - 0.1) * 10) / 10))}
                         disabled={zoom <= 0.5}
                         className="grid size-8 place-items-center disabled:opacity-35"
@@ -179,7 +181,7 @@ export default function PdfReviewer({
                     <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
                     <button
                         type="button"
-                        aria-label="Zoom in"
+                        aria-label={t("Zoom in")}
                         onClick={() => setZoom((value) => Math.min(2, Math.round((value + 0.1) * 10) / 10))}
                         disabled={zoom >= 2}
                         className="grid size-8 place-items-center disabled:opacity-35"
@@ -190,15 +192,15 @@ export default function PdfReviewer({
                 <button
                     type="button"
                     onClick={() => setZoom(1)}
-                    title="Fit to width"
-                    aria-label="Fit to width"
+                    title={t("Fit to width")}
+                    aria-label={t("Fit to width")}
                     className="grid size-8 place-items-center rounded hover:bg-surface-muted"
                 >
                     <Maximize2 className="size-4" aria-hidden />
                 </button>
                 {pageCount > 0 && (
                     <div className="flex items-center gap-1.5">
-                        <span aria-hidden>Page</span>
+                        <span aria-hidden>{t("Page")}</span>
                         <Select
                             value={jumpPage}
                             onChange={(next) => {
@@ -209,7 +211,7 @@ export default function PdfReviewer({
                                 value: String(index + 1),
                                 label: `${index + 1}/${pageCount}`,
                             }))}
-                            label="Go to page"
+                            label={t("Go to page")}
                             size="sm"
                         />
                     </div>
@@ -227,9 +229,7 @@ export default function PdfReviewer({
                             pointMode ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-white text-ink-muted',
                         )}
                     >
-                        <MessageSquarePlus className="size-4" aria-hidden />
-                        Pin to a spot
-                    </button>
+                        <MessageSquarePlus className="size-4" aria-hidden />{t("Pin to a spot")}</button>
                 )}
             </div>
             {canComment && file && (
@@ -239,8 +239,8 @@ export default function PdfReviewer({
                 >
                     <MousePointer2 className="size-3.5 shrink-0" aria-hidden />
                     {pointMode
-                        ? 'Click the figure or spot you want to comment on.'
-                        : 'Select the passage to comment on, then choose “Add comment”.'}
+                        ? t("Click the figure or spot you want to comment on.")
+                        : t("Select the passage to comment on, then choose “Add comment”.")}
                 </p>
             )}
             {selectionError && (
@@ -251,7 +251,7 @@ export default function PdfReviewer({
             {!file ? (
                 <div className="flex min-h-[45vh] flex-col items-center justify-center px-8 text-center text-ink-muted">
                     <FileText className="size-14 text-ink-subtle" strokeWidth={1} aria-hidden />
-                    <p className="mt-4 text-sm">No PDF has been submitted yet</p>
+                    <p className="mt-4 text-sm">{t("No PDF has been submitted yet")}</p>
                 </div>
             ) : (
                 <Document
@@ -259,11 +259,9 @@ export default function PdfReviewer({
                     onLoadSuccess={({ numPages }) => setPageCount(numPages)}
                     loading={
                         <div className="flex items-center justify-center gap-2 py-20 text-sm text-ink-muted">
-                            <Loader2 className="size-4 animate-spin" aria-hidden />
-                            Opening the PDF…
-                        </div>
+                            <Loader2 className="size-4 animate-spin" aria-hidden />{t("Opening the PDF…")}</div>
                     }
-                    error={<p className="py-20 text-center text-sm text-danger-ink">Could not open the PDF.</p>}
+                    error={<p className="py-20 text-center text-sm text-danger-ink">{t("Could not open the PDF.")}</p>}
                     onMouseUp={() => {
                         captureSelection();
                     }}
@@ -281,13 +279,11 @@ export default function PdfReviewer({
                                 onClick={(event) => clickPage(page, event)}
                                 className={cn(
                                     'relative isolate scroll-mt-16 bg-white shadow-card',
-                                    pointMode && 'cursor-crosshair select-none [&_.textLayer]:pointer-events-none',
+                                    pointMode && "cursor-crosshair select-none [&_.textLayer]:pointer-events-none",
                                 )}
                             >
                                 <Page pageNumber={page} width={width} renderTextLayer renderAnnotationLayer={false} />
-                                <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">
-                                    Page {page}/{pageCount}
-                                </span>
+                                <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">{t("Page {page}/{pageCount}", { page, pageCount })}</span>
                                 {ordered.flatMap((comment) =>
                                     (comment.selection?.rects ?? [])
                                         .filter((rect) => rect.page === page)
@@ -329,8 +325,8 @@ export default function PdfReviewer({
                                                 else pinRefs.current.delete(comment.id);
                                             }}
                                             onClick={() => onSelectComment(comment.id)}
-                                            title={comment.text || 'Comment with images'}
-                                            aria-label={`Comment ${numberOf.get(comment.id)}: ${comment.text || 'attached images'}`}
+                                            title={comment.text || t("Comment with images")}
+                                            aria-label={t("Comment {number}: {text}", { number: numberOf.get(comment.id), text: comment.text || t("attached images") })}
                                             style={{
                                                 left: comment.selection ? 'calc(100% + 4px)' : `${comment.x * 100}%`,
                                                 top: `${comment.y * 100}%`,
@@ -366,9 +362,7 @@ export default function PdfReviewer({
                                         }}
                                         className="absolute z-10 mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-brand-line bg-white px-3 py-2 text-xs font-semibold text-brand shadow-pop"
                                     >
-                                        <MessageSquarePlus className="size-4" aria-hidden />
-                                        Add comment
-                                    </button>
+                                        <MessageSquarePlus className="size-4" aria-hidden />{t("Add comment")}</button>
                                 )}
                             </div>
                         ))}

@@ -46,6 +46,7 @@ import {
     conferenceErrorMessage,
     deleteConferenceConfirmation,
     finalFileName,
+    deadlineSummary,
     formatDeadline,
     PAPER_STATUS_META,
     saveBlob,
@@ -60,6 +61,7 @@ import { parseEmails } from './Modal';
 import { MyGroupCard } from './MyGroupCard';
 import type { PaperAction } from './PaperActionsMenu';
 import { ReviewerList } from './ReviewerList';
+import { useT } from '@/lib/i18n';
 
 type StatusFilter = 'all' | PaperStatus;
 
@@ -72,6 +74,7 @@ const urgency = (papers: Paper[]) =>
             : 2;
 
 export default function ConferenceDetailPage({ conferenceId }: { conferenceId: string }) {
+    const { t } = useT();
     const router = useRouter();
     const { basePath } = useConferenceWorkspace();
     const [conference, setConference] = useState<Conference | null>(null);
@@ -115,11 +118,11 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             ));
             setError(null);
         } catch (loadError) {
-            setError(conferenceErrorMessage(loadError, 'Could not load the conference.'));
+            setError(conferenceErrorMessage(loadError, t("Could not load the conference.")));
         } finally {
             setLoading(false);
         }
-    }, [conferenceId]);
+    }, [conferenceId, t]);
 
     useEffect(() => {
         void load();
@@ -165,7 +168,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             const blob = await conferenceService.getVersionPdf(paper.id, version.id);
             saveBlob(blob, finalFileName(conference.name, paper, version.number));
         } catch (downloadError) {
-            fail(downloadError, 'Could not download the final version.');
+            fail(downloadError, t("Could not download the final version."));
         } finally {
             setDownloadingId(null);
         }
@@ -173,19 +176,19 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
     const removePaper = async (paper: Paper) => {
         const confirmed = await confirm({
-            title: 'Remove the paper from the conference?',
+            title: t("Remove the paper from the conference?"),
             subject: paper.title,
-            description: 'Its submitted PDFs, comments and review history will be deleted. The LaTeX project stays in your projects.',
-            confirmLabel: 'Remove paper',
+            description: t("Its submitted PDFs, comments and review history will be deleted. The LaTeX project stays in your projects."),
+            confirmLabel: t("Remove paper"),
         });
         if (!confirmed) return;
 
         try {
             await conferenceService.removePaper(paper.id);
             setPapers((current) => current.filter((item) => item.id !== paper.id));
-            report(`Removed “${paper.title}” from the conference.`);
+            report(t("Removed “{title}” from the conference.", { title: paper.title }));
         } catch (removeError) {
-            fail(removeError, 'Could not remove the paper.');
+            fail(removeError, t("Could not remove the paper."));
         }
     };
 
@@ -194,18 +197,18 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             return [];
         }
         if (role === 'admin') {
-            return [{ label: 'Remove from conference', icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
+            return [{ label: t("Remove from conference"), icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
         }
         const approved = paper.status === 'approved' || paper.status === 'completed';
         return [
-            { label: 'Rename paper', icon: PencilLine, onSelect: () => setEditingPaper(paper) },
-            ...(SHARING_ENABLED ? [{ label: 'Share project', icon: Share2, onSelect: () => setSharingPaper(paper) }] : []),
+            { label: t("Rename paper"), icon: PencilLine, onSelect: () => setEditingPaper(paper) },
+            ...(SHARING_ENABLED ? [{ label: t("Share project"), icon: Share2, onSelect: () => setSharingPaper(paper) }] : []),
             {
-                label: 'Remove from conference',
+                label: t("Remove from conference"),
                 icon: Trash2,
                 tone: 'danger',
                 onSelect: () => void removePaper(paper),
-                disabledReason: approved ? 'The paper is approved; only an administrator can remove it.' : undefined,
+                disabledReason: approved ? t("The paper is approved; only an administrator can remove it.") : undefined,
             },
         ];
     };
@@ -218,25 +221,25 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         if (!group.inviteCode) return;
         try {
             await navigator.clipboard.writeText(`${window.location.origin}/conferences/join/${group.inviteCode}`);
-            report(`Copied the invite link for ${group.name}. Students who open it join the conference and this group.`);
+            report(t("Copied the invite link for {name}. Students who open it join the conference and this group.", { name: group.name }));
         } catch {
-            setError('Could not copy the link. Please try again.');
+            setError(t("Could not copy the link. Please try again."));
         }
     };
 
     const regenerateGroupLink = async (group: ConferenceGroup) => {
         const confirmed = await confirm({
-            title: 'Create a new group link?',
+            title: t("Create a new group link?"),
             subject: group.name,
-            description: 'The group’s old link will stop working. Current members stay in the group.',
-            confirmLabel: 'Create new link',
+            description: t("The group’s old link will stop working. Current members stay in the group."),
+            confirmLabel: t("Create new link"),
         });
         if (!confirmed || !conference) return;
         try {
             replaceGroup(await conferenceService.regenerateGroupInvite(conference.id, group.id));
-            report(`Created a new link for ${group.name}.`);
+            report(t("Created a new link for {name}.", { name: group.name }));
         } catch (regenerateError) {
-            fail(regenerateError, 'Could not create a new link.');
+            fail(regenerateError, t("Could not create a new link."));
         }
     };
 
@@ -244,26 +247,26 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         if (!conference) return;
         try {
             await conferenceService.remindGroup(conference.id, group.id);
-            report(`Sent a reminder to ${group.name}.`);
+            report(t("Sent a reminder to {name}.", { name: group.name }));
         } catch (remindError) {
-            fail(remindError, 'Could not send the reminder.');
+            fail(remindError, t("Could not send the reminder."));
         }
     };
 
     const deleteGroup = async (group: ConferenceGroup) => {
         const confirmed = await confirm({
-            title: 'Delete group?',
+            title: t("Delete group?"),
             subject: group.name,
-            description: 'Its members stay in the conference without a group. The group’s invite link will stop working.',
-            confirmLabel: 'Delete group',
+            description: t("Its members stay in the conference without a group. The group’s invite link will stop working."),
+            confirmLabel: t("Delete group"),
         });
         if (!confirmed || !conference) return;
         try {
             await conferenceService.deleteGroup(conference.id, group.id);
             await load();
-            report(`Deleted ${group.name}.`);
+            report(t("Deleted {name}.", { name: group.name }));
         } catch (deleteError) {
-            fail(deleteError, 'Could not delete the group.');
+            fail(deleteError, t("Could not delete the group."));
         }
     };
 
@@ -272,24 +275,24 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         const leaving = email === selfEmail;
         const confirmed = await confirm(leaving
             ? {
-                title: 'Leave the group?',
+                title: t("Leave the group?"),
                 subject: group.name,
-                description: 'You will no longer see the group’s papers in this conference. You keep access to its projects until their owners remove you.',
-                confirmLabel: 'Leave group',
+                description: t("You will no longer see the group’s papers in this conference. You keep access to its projects until their owners remove you."),
+                confirmLabel: t("Leave group"),
             }
             : {
-                title: 'Remove from the group?',
+                title: t("Remove from the group?"),
                 subject: email,
-                description: `They stay in the conference but no longer see the papers of ${group.name}.`,
-                confirmLabel: 'Remove from group',
+                description: t("They stay in the conference but no longer see the papers of {name}.", { name: group.name }),
+                confirmLabel: t("Remove from group"),
             });
         if (!confirmed || !conference) return;
         try {
             await conferenceService.removeGroupMember(conference.id, group.id, email);
             await load();
-            report(leaving ? `You left ${group.name}.` : `Removed ${email} from ${group.name}.`);
+            report(leaving ? t("You left {name}.", { name: group.name }) : t("Removed {email} from {name}.", { email, name: group.name }));
         } catch (removeError) {
-            fail(removeError, 'Could not update the group.');
+            fail(removeError, t("Could not update the group."));
         }
     };
 
@@ -300,7 +303,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             await conferenceService.remove(conference.id);
             router.push(basePath);
         } catch (deleteError) {
-            fail(deleteError, 'Could not delete the conference.');
+            fail(deleteError, t("Could not delete the conference."));
         }
     };
 
@@ -309,7 +312,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
-                    <span className="sr-only">Loading the conference</span>
+                    <span className="sr-only">{t("Loading the conference")}</span>
                 </div>
             </ConferencePage>
         );
@@ -319,10 +322,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <ConferenceContent className="py-16">
-                    <StatusMessage type="error" text={error ?? 'Conference not found.'} />
-                    <Link href={basePath} className="mt-4 inline-block text-sm font-semibold text-brand">
-                        ← Back to conferences
-                    </Link>
+                    <StatusMessage type="error" text={error ?? t("Conference not found.")} />
+                    <Link href={basePath} className="mt-4 inline-block text-sm font-semibold text-brand">{t("← Back to conferences")}</Link>
                 </ConferenceContent>
             </ConferencePage>
         );
@@ -342,9 +343,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-semibold text-ink-muted">
-                                    <GraduationCap className="size-3.5 text-brand" aria-hidden />
-                                    Academic conference
-                                </span>
+                                    <GraduationCap className="size-3.5 text-brand" aria-hidden />{t("Academic conference")}</span>
                                 <span
                                     className={cn(
                                         'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border',
@@ -353,7 +352,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                             : 'bg-surface-muted text-ink-muted border-line'
                                     )}
                                 >
-                                    {canManage ? 'Administrator' : isAdvisor ? 'Reviewer' : 'Author'}
+                                    {canManage ? t("Administrator") : isAdvisor ? t("Reviewer") : t("Author")}
                                 </span>
                             </div>
 
@@ -363,14 +362,11 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
                             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-ink-muted">
                                 <span className={cn('inline-flex items-center gap-1.5 font-medium', deadline.overdue && 'text-danger-ink')}>
-                                    <CalendarClock className="size-4 text-ink-subtle" aria-hidden />
-                                    Deadline: {deadline.label}
-                                    {deadline.daysLeft !== null &&
-                                        (deadline.overdue ? ' · passed' : ` · ${deadline.daysLeft} ${deadline.daysLeft === 1 ? 'day' : 'days'} left`)}
+                                    <CalendarClock className="size-4 text-ink-subtle" aria-hidden />{deadlineSummary(deadline, t)}
                                 </span>
                                 <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
                                     <UserRound className="size-4 shrink-0 text-ink-subtle" aria-hidden />
-                                    <span className="shrink-0">Lecturers:</span>
+                                    <span className="shrink-0">{t("Lecturers:")}</span>
                                     <ReviewerList reviewers={conference.reviewers} />
                                 </span>
                                 {conference.website && (
@@ -379,8 +375,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
-                                    >
-                                        Website <ExternalLink className="size-3.5" aria-hidden />
+                                    >{t("Website")}{" "}<ExternalLink className="size-3.5" aria-hidden />
                                     </a>
                                 )}
                             </div>
@@ -396,19 +391,15 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                             <div className="flex shrink-0 items-center gap-2">
                                 {groups.length > 0 && (
                                     <Button onClick={() => setGroupDialog({ kind: 'create' })} className="shadow-xs">
-                                        <Users className="size-4" aria-hidden />
-                                        New group
-                                    </Button>
+                                        <Users className="size-4" aria-hidden />{t("New group")}</Button>
                                 )}
                                 <Button variant="secondary" onClick={() => setIsEditing(true)} className="shadow-xs">
-                                    <Settings2 className="size-4" aria-hidden />
-                                    Settings
-                                </Button>
+                                    <Settings2 className="size-4" aria-hidden />{t("Settings")}</Button>
                                 <Button
                                     variant="ghost"
                                     onClick={() => void deleteConference()}
-                                    aria-label="Delete conference"
-                                    title="Delete conference"
+                                    aria-label={t("Delete conference")}
+                                    title={t("Delete conference")}
                                     className="text-danger-ink hover:bg-danger-soft hover:text-danger-ink"
                                 >
                                     <Trash2 className="size-4" aria-hidden />
@@ -419,12 +410,11 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
 
                     <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-[12.5px]">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 font-medium text-ink shadow-2xs">
-                            <FileCode2 className="size-3.5 text-brand" aria-hidden />
-                            Template: <strong>{conference.templateName}</strong>
+                            <FileCode2 className="size-3.5 text-brand" aria-hidden />{t("Template:")}{" "}<strong>{conference.templateName}</strong>
                         </span>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-3 py-1 font-medium text-ink shadow-2xs">
                             <Ruler className="size-3.5 text-brand" aria-hidden />
-                            {conference.maxPages ? `At most ${conference.maxPages} pages` : 'No page limit'}
+                            {conference.maxPages ? t("At most {maxPages} pages", { maxPages: conference.maxPages }) : t("No page limit")}
                         </span>
                         {conference.templateContent && (
                             <button
@@ -437,9 +427,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                 }
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand/30 bg-surface px-3 py-1 text-xs font-semibold text-brand transition-colors hover:bg-canvas-accent shadow-2xs"
                             >
-                                <Download className="size-3.5" aria-hidden />
-                                Download template .tex
-                            </button>
+                                <Download className="size-3.5" aria-hidden />{t("Download template .tex")}</button>
                         )}
                     </div>
                 </div>
@@ -491,8 +479,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                     onClick={() => setShowMembers((current) => !current)}
                                     aria-controls="conference-members"
                                     aria-expanded={showMembers}
-                                    aria-label={showMembers ? 'Collapse the invite link and students' : 'Expand the invite link and students'}
-                                    title={showMembers ? 'Collapse' : 'Expand the invite link and students'}
+                                    aria-label={showMembers ? t("Collapse the invite link and students") : t("Expand the invite link and students")}
+                                    title={showMembers ? t("Collapse") : t("Expand the invite link and students")}
                                     className="absolute -left-3.5 top-5 z-10 hidden size-7 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink-muted shadow-sm transition-colors hover:border-brand hover:text-brand lg:grid"
                                 >
                                     {showMembers ? <ChevronRight className="size-4" aria-hidden /> : <ChevronLeft className="size-4" aria-hidden />}
@@ -510,7 +498,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                                             <Users className="size-4 text-brand" />
                                             <span className="text-[11px] font-semibold tabular-nums">{conference.memberEmails.length}</span>
                                         </span>
-                                        <span className="text-xs font-semibold [writing-mode:vertical-rl]">Invite & students</span>
+                                        <span className="text-xs font-semibold [writing-mode:vertical-rl]">{t("Invite & students")}</span>
                                     </button>
                                 )}
                                 <MembersPanel
@@ -541,10 +529,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-line bg-canvas-accent text-brand shadow-2xs">
                             <Users className="size-7" aria-hidden />
                         </div>
-                        <p className="mt-4 text-base font-bold text-ink">You are not in a group in this conference</p>
-                        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            Ask an administrator to add you to a group, or join through a group invite link they send you.
-                        </p>
+                        <p className="mt-4 text-base font-bold text-ink">{t("You are not in a group in this conference")}</p>
+                        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">{t("Ask an administrator to add you to a group, or join through a group invite link they send you.")}</p>
                     </section>
                 )}
             </ConferenceContent>
@@ -563,8 +549,8 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                         setExpanded((current) => new Set(current).add(group.id));
                         void load();
                         report(isAdvisor
-                            ? `Created ${group.name}. Click “Group link” to copy an invite link for students.`
-                            : `Created ${group.name}. Click “Add members” to invite classmates.`);
+                            ? t("Created {name}. Click “Group link” to copy an invite link for students.", { name: group.name })
+                            : t("Created {name}. Click “Add members” to invite classmates.", { name: group.name }));
                     }}
                 />
             )}
@@ -576,7 +562,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                     onSaved={() => {
                         setGroupDialog(null);
                         void load();
-                        report('Group renamed.');
+                        report(t("Group renamed."));
                     }}
                 />
             )}
@@ -603,7 +589,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                     onSaved={(saved) => {
                         setEditingPaper(null);
                         setPapers((current) => current.map((item) => (item.id === saved.id ? saved : item)));
-                        report('Paper renamed.');
+                        report(t("Paper renamed."));
                     }}
                 />
             )}
@@ -660,6 +646,7 @@ function AdvisorGroups({
     renderGroup: (group: ConferenceGroup, papers: Paper[], isOpen: boolean, toggle: () => void) => React.ReactNode;
     onCreateGroup?: () => void;
 }) {
+    const { t, rich } = useT();
     const term = normalizeForSearch(query);
     const narrowing = filter !== 'all' || term.length > 0;
     const allPapers = [...papersByGroup.values()].flat();
@@ -698,19 +685,24 @@ function AdvisorGroups({
         <section className="min-w-0">
             <div className="flex flex-col gap-3">
                 <p className="shrink-0 text-[13px] text-ink-muted">
-                    <strong className="text-ink">{groups.length}</strong> {groups.length === 1 ? 'group' : 'groups'} · <strong className="text-ink">{paperCount}</strong> {paperCount === 1 ? 'paper' : 'papers'}
-                    {pending > 0 && <> · <strong className="text-accent-soft-ink">{pending} awaiting review</strong></>}
+                    {rich("<b>{groups}</b> {groupWord} · <b>{papers}</b> {paperWord}", { b: (chunk) => <strong className="text-ink">{chunk}</strong> }, {
+                        groups: groups.length,
+                        groupWord: groups.length === 1 ? t("group") : t("groups"),
+                        papers: paperCount,
+                        paperWord: paperCount === 1 ? t("paper") : t("papers"),
+                    })}
+                    {pending > 0 && <> · <strong className="text-accent-soft-ink">{t("{pending} awaiting review", { pending })}</strong></>}
                 </p>
                 <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-md">
-                    <SearchInput value={query} onChange={onQueryChange} placeholder="Search groups, papers or emails…" label="Search groups or papers" className="min-w-0 flex-1" />
+                    <SearchInput value={query} onChange={onQueryChange} placeholder={t("Search groups, papers or emails…")} label={t("Search groups or papers")} className="min-w-0 flex-1" />
                     {shown.length > 0 && !narrowing && (
                         <Button
                             size="sm"
                             variant="ghost"
                             className="h-9 shrink-0"
                             onClick={() => onExpandedChange(allOpen ? new Set() : new Set(shown.map(({ group }) => group.id)))}
-                            title={allOpen ? 'Collapse all' : 'Expand all'}
-                            aria-label={allOpen ? 'Collapse all groups' : 'Expand all groups'}
+                            title={allOpen ? t("Collapse all") : t("Expand all")}
+                            aria-label={allOpen ? t("Collapse all groups") : t("Expand all groups")}
                         >
                             {allOpen ? <ChevronsDownUp className="size-4" aria-hidden /> : <ChevronsUpDown className="size-4" aria-hidden />}
                         </Button>
@@ -732,7 +724,7 @@ function AdvisorGroups({
                                 : 'border border-slate-200 bg-surface text-slate-600 hover:border-slate-300 hover:text-slate-900'
                         )}
                     >
-                        {value === 'all' ? `All (${allPapers.length})` : `${PAPER_STATUS_META[value].label} (${counts[value]})`}
+                        {value === 'all' ? t("All ({count})", { count: allPapers.length }) : t("{status} ({count})", { status: t(PAPER_STATUS_META[value].label), count: counts[value] })}
                     </button>
                 ))}
             </div>
@@ -743,19 +735,13 @@ function AdvisorGroups({
                         <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-slate-200 bg-slate-100 text-brand shadow-2xs">
                             <Users className="size-7" aria-hidden />
                         </div>
-                        <p className="mt-4 text-base font-bold text-ink">No groups yet</p>
-                        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">
-                            An administrator creates groups and sends students their invite links.
-                        </p>
+                        <p className="mt-4 text-base font-bold text-ink">{t("No groups yet")}</p>
+                        <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-ink-muted">{t("An administrator creates groups and sends students their invite links.")}</p>
                         {onCreateGroup && <Button className="mt-5 shadow-xs" onClick={onCreateGroup}>
-                            <Users className="size-4" aria-hidden />
-                            New group
-                        </Button>}
+                            <Users className="size-4" aria-hidden />{t("New group")}</Button>}
                     </div>
                 ) : shown.length === 0 ? (
-                    <p className="rounded-2xl border border-slate-200 bg-surface px-6 py-10 text-center text-[13px] text-ink-muted shadow-2xs">
-                        No groups or papers match.
-                    </p>
+                    <p className="rounded-2xl border border-slate-200 bg-surface px-6 py-10 text-center text-[13px] text-ink-muted shadow-2xs">{t("No groups or papers match.")}</p>
                 ) : (
                     shown.map(({ group, papers }) =>
                         renderGroup(group, papers, narrowing || expanded.has(group.id), () => toggle(group.id))
@@ -777,6 +763,7 @@ function MembersPanel({
     onChange: () => void;
     className?: string;
 }) {
+    const { t } = useT();
     const [draft, setDraft] = useState('');
     const [busy, setBusy] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -808,7 +795,7 @@ function MembersPanel({
         event.preventDefault();
         const emails = parseEmails(draft);
         if (emails.length === 0) {
-            setError('Invalid email address.');
+            setError(t("Invalid email address."));
             return;
         }
         if (await save([...conference.memberEmails, ...emails])) {
@@ -822,15 +809,15 @@ function MembersPanel({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 2000);
         } catch {
-            setError('Could not copy. Select the link and copy it by hand.');
+            setError(t("Could not copy. Select the link and copy it by hand."));
         }
     };
 
     const regenerate = async () => {
         const confirmed = await confirm({
-            title: 'Create a new invite link?',
-            description: 'The current link stops working, so share the new one with anyone who still needs to join.',
-            confirmLabel: 'Create new link',
+            title: t("Create a new invite link?"),
+            description: t("The current link stops working, so share the new one with anyone who still needs to join."),
+            confirmLabel: t("Create new link"),
             tone: 'default',
             icon: RefreshCw,
         });
@@ -840,52 +827,44 @@ function MembersPanel({
     return (
         <aside id="conference-members" className={cn('h-fit rounded-2xl border border-slate-200 bg-surface p-4 shadow-xs', className)}>
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-                <Link2 className="size-4 text-brand" aria-hidden />
-                Conference invite link
-            </h2>
-            <p className="mt-1 text-xs text-ink-muted">
-                Joins the conference without a group. To place students straight into a group, use that group’s “Group link”.
-            </p>
+                <Link2 className="size-4 text-brand" aria-hidden />{t("Conference invite link")}</h2>
+            <p className="mt-1 text-xs text-ink-muted">{t("Joins the conference without a group. To place students straight into a group, use that group’s “Group link”.")}</p>
             <div className="mt-3 flex gap-1.5">
                 <input
                     readOnly
                     value={inviteUrl}
-                    aria-label="Conference invite link"
+                    aria-label={t("Conference invite link")}
                     onFocus={(event) => event.currentTarget.select()}
                     className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-[11.5px] text-ink-muted focus:border-brand focus:outline-none"
                 />
-                <Button size="sm" className="h-9 shadow-xs" onClick={() => void copyLink()} aria-label="Copy link">
+                <Button size="sm" className="h-9 shadow-xs" onClick={() => void copyLink()} aria-label={t("Copy link")}>
                     {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
                 </Button>
-                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={() => void regenerate()} disabled={busy} aria-label="Create a new link" title="Create a new link">
+                <Button size="sm" variant="secondary" className="h-9 shadow-xs" onClick={() => void regenerate()} disabled={busy} aria-label={t("Create a new link")} title={t("Create a new link")}>
                     <RefreshCw className="size-4" aria-hidden />
                 </Button>
             </div>
 
             <h2 className="mt-6 flex items-center gap-2 border-t border-slate-200 pt-5 text-sm font-bold text-ink">
-                <Users className="size-4 text-brand" aria-hidden />
-                Students ({conference.memberEmails.length})
-                {ungroupedEmails.length > 0 && (
-                    <span className="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 shadow-2xs">
-                        {ungroupedEmails.length} without a group
-                    </span>
+                <Users className="size-4 text-brand" aria-hidden />{t("Students ({memberEmailsCount})", { memberEmailsCount: conference.memberEmails.length })}{ungroupedEmails.length > 0 && (
+                    <span className="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 shadow-2xs">{t("{ungroupedEmailsCount} without a group", { ungroupedEmailsCount: ungroupedEmails.length })}</span>
                 )}
             </h2>
-            <p className="mt-1 text-xs text-ink-muted">Add by email; each person added gets a notification.</p>
+            <p className="mt-1 text-xs text-ink-muted">{t("Add by email; each person added gets a notification.")}</p>
 
             <form onSubmit={add} className="mt-3 flex gap-2">
                 <Input
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder="email@gm.uit.edu.vn"
-                    aria-label="Student email"
+                    aria-label={t("Student email")}
                     className="h-9"
                 />
-                <Button type="submit" size="sm" className="h-9 shrink-0 shadow-xs" loading={busy} aria-label="Add student">
+                <Button type="submit" size="sm" className="h-9 shrink-0 shadow-xs" loading={busy} aria-label={t("Add student")}>
                     {!busy && <UserRoundPlus className="size-4" aria-hidden />}
                 </Button>
             </form>
-            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
+            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{t(error)}</p>}
 
             <ul className="mt-4 max-h-96 divide-y divide-slate-100 overflow-y-auto pr-1">
                 {conference.memberEmails.map((email) => (
@@ -895,15 +874,13 @@ function MembersPanel({
                         </span>
                         <span className="min-w-0 flex-1 truncate font-medium">{email}</span>
                         {ungrouped.has(email) && (
-                            <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
-                                No group
-                            </span>
+                            <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">{t("No group")}</span>
                         )}
                         <button
                             type="button"
                             disabled={busy}
                             onClick={() => void save(conference.memberEmails.filter((item) => item !== email))}
-                            aria-label={`Remove ${email}`}
+                            aria-label={t("Remove {email}", { email })}
                             className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-subtle transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                         >
                             <Trash2 className="size-3.5" aria-hidden />

@@ -14,16 +14,18 @@ import type { IUserProfileRes } from "@/types/user.type";
 import { safeInternalPath, markLocalSession } from "@/lib/auth/session";
 import { FtisuSignIn } from './FtisuSignIn';
 import { useAuthConfiguration } from '../hooks/useAuthConfiguration';
+import { msg, useT } from '@/lib/i18n';
 
 const getErrorMessage = (error: unknown) => {
     if (typeof error === "object" && error !== null && "message" in error) {
-        return String((error as { message?: unknown }).message || "Login failed");
+        return String((error as { message?: unknown }).message || msg("Login failed"));
     }
 
-    return "Login failed";
+    return msg("Login failed");
 };
 
 export default function LoginForm() {
+    const { t } = useT();
     const next = useNextPath();
     const { configuration, error: configurationError } = useAuthConfiguration();
     const [loading, setLoading] = useState(false);
@@ -49,7 +51,7 @@ export default function LoginForm() {
             await authService.localSession();
             markLocalSession(isRemember);
 
-            setStatus({ text: "Signed in successfully. Redirecting…", type: "success" });
+            setStatus({ text: t("Signed in successfully. Redirecting…"), type: "success" });
 
             const requestedPath = next;
             let destination = safeInternalPath(requestedPath);
@@ -77,18 +79,16 @@ export default function LoginForm() {
     return (
         <div className="rounded-xl border border-line-strong bg-surface p-6 shadow-sm sm:p-8">
             <div className="mb-7 border-b border-line pb-5">
-                <h1 className="font-display font-bold tracking-tight text-2xl text-ink">Sign in</h1>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                    Pick up where you left off in your lab projects.
-                </p>
+                <h1 className="font-display font-bold tracking-tight text-2xl text-ink">{t("Sign in")}</h1>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t("Pick up where you left off in your lab projects.")}</p>
             </div>
 
             <FtisuSignIn />
             {configurationError && <StatusMessage type="error" text={configurationError} />}
-            {!configuration && !configurationError && <p className="text-sm text-ink-muted">Loading the sign-in options…</p>}
+            {!configuration && !configurationError && <p className="text-sm text-ink-muted">{t("Loading the sign-in options…")}</p>}
             {configuration?.provider === 'local' && <form className="space-y-4" onSubmit={handleLogin}>
                 <Input
-                    label="Email address"
+                    label={t("Email address")}
                     name="email"
                     type="email"
                     autoComplete="email"
@@ -98,7 +98,7 @@ export default function LoginForm() {
                 />
 
                 <Input
-                    label="Password"
+                    label={t("Password")}
                     name="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
@@ -119,35 +119,28 @@ export default function LoginForm() {
                             name="isRemember"
                             type="checkbox"
                             className="size-4 cursor-pointer rounded border-line-strong accent-brand"
-                        />
-                        Remember me
-                    </label>
+                        />{t("Remember me")}</label>
 
                     <Link
                         href="/auth/forgot-password"
                         scroll={false}
                         className="text-[13px] font-medium text-brand underline transition-opacity hover:opacity-80"
-                    >
-                        Forgot password?
-                    </Link>
+                    >{t("Forgot password?")}</Link>
                 </div>
 
                 <StatusMessage type={status.type} text={status.text} />
 
                 <Button type="submit" size="lg" fullWidth loading={loading}>
-                    {loading ? "Signing in…" : "Sign in"}
+                    {loading ? t("Signing in…") : t("Sign in")}
                 </Button>
             </form>}
 
-            <p className="mt-7 text-center text-sm text-ink-muted">
-                Not a member yet?{" "}
+            <p className="mt-7 text-center text-sm text-ink-muted">{t("Not a member yet?")}{" "}
                 <Link
                     href={withNext("/auth/register", next)}
                     scroll={false}
                     className="font-semibold text-brand underline transition-opacity hover:opacity-80"
-                >
-                    Create an account
-                </Link>
+                >{t("Create an account")}</Link>
             </p>
         </div>
     );

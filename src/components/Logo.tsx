@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
+import { useT } from "@/lib/i18n";
 
 /** The lab wordmark exactly as ftisu.vn serves it, so the two sites open with
  *  the same mark in the same corner. Kept at its native 453×176 ratio. */
@@ -27,13 +28,14 @@ interface LogoProps {
  * has with ftisu.vn.
  */
 export const Logo = ({ size = "md", markOnly = false, subtitle, className }: LogoProps) => {
+    const { t } = useT();
     const scale = SIZES[size];
 
     return (
         <span className={cn("flex items-center gap-2.5", className)}>
             <Image
                 src={LOGO_SRC}
-                alt="FTISU Research Lab"
+                alt={t("FTISU Research Lab")}
                 width={453}
                 height={176}
                 /* The header lockup is above the fold on every page; the smaller
@@ -43,14 +45,12 @@ export const Logo = ({ size = "md", markOnly = false, subtitle, className }: Log
             />
 
             {markOnly ? (
-                <span className="sr-only">LaTeX Studio</span>
+                <span className="sr-only">{t("LaTeX Studio")}</span>
             ) : (
                 <>
                     <span className="h-6 w-px shrink-0 bg-chrome-line" aria-hidden />
                     <span className="flex flex-col leading-none">
-                        <span className={cn("font-semibold tracking-tight text-ink", scale.name)}>
-                            LaTeX Studio
-                        </span>
+                        <span className={cn("font-semibold tracking-tight text-ink", scale.name)}>{t("LaTeX Studio")}</span>
                         {subtitle && (
                             <span
                                 className={cn(

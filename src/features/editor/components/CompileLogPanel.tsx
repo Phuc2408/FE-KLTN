@@ -4,6 +4,7 @@ import { memo, useState } from 'react';
 import { AlertCircle, AlertTriangle, ChevronDown, Info, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { LatexLogEntry, LogSeverity, countBySeverity } from '../utils/parseLatexLog';
+import { msg, useT } from '@/lib/i18n';
 
 interface CompileLogPanelProps {
     entries: LatexLogEntry[];
@@ -13,9 +14,9 @@ interface CompileLogPanelProps {
 }
 
 const SEVERITY_STYLE: Record<LogSeverity, { icon: typeof AlertCircle; className: string; label: string }> = {
-    error: { icon: AlertCircle, className: 'text-danger', label: 'Error' },
-    warning: { icon: AlertTriangle, className: 'text-warn', label: 'Warning' },
-    info: { icon: Info, className: 'text-ink-subtle', label: 'Info' },
+    error: { icon: AlertCircle, className: 'text-danger', label: msg("Error") },
+    warning: { icon: AlertTriangle, className: 'text-warn', label: msg("Warning") },
+    info: { icon: Info, className: 'text-ink-subtle', label: msg("Info") },
 };
 
 /** Memoised: the log only changes on compile, not while typing. */
@@ -25,24 +26,23 @@ function CompileLogPanel({
     onJumpToLine,
     onClose,
 }: CompileLogPanelProps) {
+    const { t, rich } = useT();
     const [showRaw, setShowRaw] = useState(false);
     const counts = countBySeverity(entries);
 
     return (
         <section
-            aria-label="Compile result"
+            aria-label={t("Compile result")}
             className="flex max-h-64 shrink-0 flex-col border-t border-line bg-surface"
         >
             <header className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-3">
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-                    <AlertCircle className="size-4 text-danger" aria-hidden />
-                    Compile failed
-                </span>
+                    <AlertCircle className="size-4 text-danger" aria-hidden />{t("Compile failed")}</span>
 
                 <span className="flex items-center gap-2 text-[11px] text-ink-muted">
-                    {counts.error > 0 && <Badge tone="error">{counts.error} {counts.error === 1 ? 'error' : 'errors'}</Badge>}
-                    {counts.warning > 0 && <Badge tone="warning">{counts.warning} {counts.warning === 1 ? 'warning' : 'warnings'}</Badge>}
-                    {counts.info > 0 && <Badge tone="info">{counts.info} {counts.info === 1 ? 'note' : 'notes'}</Badge>}
+                    {counts.error > 0 && <Badge tone="error">{counts.error === 1 ? t("1 error") : t("{count} errors", { count: counts.error })}</Badge>}
+                    {counts.warning > 0 && <Badge tone="warning">{counts.warning === 1 ? t("1 warning") : t("{count} warnings", { count: counts.warning })}</Badge>}
+                    {counts.info > 0 && <Badge tone="info">{counts.info === 1 ? t("1 note") : t("{count} notes", { count: counts.info })}</Badge>}
                 </span>
 
                 <div className="ml-auto flex items-center gap-1">
@@ -50,9 +50,7 @@ function CompileLogPanel({
                         type="button"
                         onClick={() => setShowRaw((value) => !value)}
                         className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-                    >
-                        Raw log
-                        <ChevronDown
+                    >{t("Raw log")}<ChevronDown
                             className={cn('size-3 transition-transform', showRaw && 'rotate-180')}
                             aria-hidden
                         />
@@ -60,7 +58,7 @@ function CompileLogPanel({
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close the error panel"
+                        aria-label={t("Close the error panel")}
                         className="grid size-7 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                     >
                         <X className="size-4" aria-hidden />
@@ -74,9 +72,7 @@ function CompileLogPanel({
                         {rawLog}
                     </pre>
                 ) : entries.length === 0 ? (
-                    <p className="p-4 text-[13px] text-ink-muted">
-                        No specific errors could be read from the log. Open the <strong>Raw log</strong> for details.
-                    </p>
+                    <p className="p-4 text-[13px] text-ink-muted">{rich("No specific errors could be read from the log. Open the <b>Raw log</b> for details.", { b: (chunk) => <strong>{chunk}</strong> })}</p>
                 ) : (
                     <ul className="divide-y divide-line">
                         {entries.map((entry) => {
@@ -100,19 +96,19 @@ function CompileLogPanel({
 
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-[13px] font-medium text-ink">
-                                                {entry.message}
+                                                {t(entry.message)}
                                             </span>
                                             {entry.detail && (
                                                 <span className="mt-0.5 block truncate font-mono text-[11.5px] text-ink-subtle">
-                                                    {entry.detail}
+                                                    {t(entry.detail)}
                                                 </span>
                                             )}
                                         </span>
 
                                         <span className="shrink-0 font-mono text-[11px] text-ink-subtle">
-                                            <span className="sr-only">{label} </span>
+                                            <span className="sr-only">{t(label)} </span>
                                             {entry.file && <span className="mr-2">{entry.file}</span>}
-                                            {entry.line ? `line ${entry.line}` : '—'}
+                                            {entry.line ? t("line {line}", { line: entry.line }) : '—'}
                                         </span>
                                     </button>
                                 </li>

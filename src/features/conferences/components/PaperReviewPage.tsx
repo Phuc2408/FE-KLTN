@@ -33,6 +33,7 @@ import { canReviewConference } from '@/lib/permissions';
 import { ReviewProgress } from './ReviewProgress';
 import { CommentComposer } from './CommentComposer';
 import { commentRootId } from '../utils/comment-threads';
+import { msg, useT } from '@/lib/i18n';
 
 const PdfReviewer = dynamic(() => import('./PdfReviewer'), {
     ssr: false,
@@ -46,6 +47,7 @@ const PdfReviewer = dynamic(() => import('./PdfReviewer'), {
 type SideTab = 'comments' | 'history';
 
 export default function PaperReviewPage({ paperId }: { paperId: string }) {
+    const { t } = useT();
     const { administration, basePath } = useConferenceWorkspace();
     const searchParams = useSearchParams();
     const { user } = useAuthStore();
@@ -72,7 +74,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <div className="grid place-items-center py-32" role="status">
                     <Loader2 className="size-7 animate-spin text-brand" aria-hidden />
-                    <span className="sr-only">Loading the paper</span>
+                    <span className="sr-only">{t("Loading the paper")}</span>
                 </div>
             </ConferencePage>
         );
@@ -82,7 +84,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
         return (
             <ConferencePage back={BACK_TO_CONFERENCES}>
                 <ConferenceContent className="py-16">
-                    <StatusMessage type="error" text={review.error ?? 'Paper not found.'} />
+                    <StatusMessage type="error" text={review.error ?? t("Paper not found.")} />
                 </ConferenceContent>
             </ConferencePage>
         );
@@ -107,14 +109,14 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
             )}
         >
             {/* In the administration the back link joins the title bar instead of taking a row of its own. */}
-            {!administration && <ConferenceHeader back={{ href: `/conferences/${conference.id}`, label: 'Back to the conference' }} />}
+            {!administration && <ConferenceHeader back={{ href: `/conferences/${conference.id}`, label: t("Back to the conference") }} />}
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface px-4 py-2 sm:px-5">
                 {administration && (
                     <Link
                         href={`${basePath}/${conference.id}`}
-                        aria-label="Back to the conference"
-                        title="Back to the conference"
+                        aria-label={t("Back to the conference")}
+                        title={t("Back to the conference")}
                         className="grid size-8 shrink-0 place-items-center rounded-lg border border-line text-ink-muted transition-colors hover:border-brand-line hover:bg-canvas-accent hover:text-brand"
                     >
                         <ChevronLeft className="size-4" aria-hidden />
@@ -131,10 +133,10 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                 <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">
                     {paper.versions.length > 0 && (
                         <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-ink-muted">
-                            <span className="shrink-0 whitespace-nowrap">Version</span>
+                            <span className="shrink-0 whitespace-nowrap">{t("Version")}</span>
                             <Select
                                 size="md"
-                                label="Version"
+                                label={t("Version")}
                                 value={versionId ?? ''}
                                 disabled={commentSaving}
                                 onChange={(id) => {
@@ -146,9 +148,9 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                 options={[...paper.versions].reverse().map((version) => ({
                                     value: version.id,
                                     label: `v${version.number}`
-                                        + (version.id === latest?.id ? ' (latest)' : '')
-                                        + (version.id === paper.approvedVersionId ? ' ✓ approved' : '')
-                                        + (version.pageCount ? ` · ${version.pageCount} ${version.pageCount === 1 ? 'page' : 'pages'}` : '')
+                                        + (version.id === latest?.id ? ` ${t("(latest)")}` : '')
+                                        + (version.id === paper.approvedVersionId ? ` ${t("✓ approved")}` : '')
+                                        + (version.pageCount ? ` · ${version.pageCount === 1 ? t("1 page") : t("{count} pages", { count: version.pageCount })}` : '')
                                         + ` — ${formatDateTime(version.submittedAt)}`,
                                 }))}
                             />
@@ -159,9 +161,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                             href={`/editor/${paper.projectId}`}
                             className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink transition-colors hover:border-brand hover:bg-canvas-accent"
                         >
-                            <PencilLine className="size-4" aria-hidden />
-                            Edit in the editor
-                        </Link>
+                            <PencilLine className="size-4" aria-hidden />{t("Edit in the editor")}</Link>
                     )}
                 </div>
             </div>
@@ -198,12 +198,10 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                     <ReviewProgress conference={conference} paper={paper} />
                     <div className="flex shrink-0 gap-1 border-b border-line px-3 py-2">
                         <SideTabButton active={sideTab === 'comments'} onClick={() => setSideTab('comments')}>
-                            <MessageSquareText className="size-4" aria-hidden /> Comments
-                        </SideTabButton>
+                            <MessageSquareText className="size-4" aria-hidden />{" "}{t("Comments")}</SideTabButton>
                         <SideTabButton active={sideTab === 'history'} onClick={() => setSideTab('history')}>
-                            <History className="size-4" aria-hidden /> History
-                        </SideTabButton>
-                        <a href="#review-pdf" className="ml-auto self-center rounded px-2 py-1 text-xs font-semibold text-brand lg:hidden">View PDF</a>
+                            <History className="size-4" aria-hidden />{" "}{t("History")}</SideTabButton>
+                        <a href="#review-pdf" className="ml-auto self-center rounded px-2 py-1 text-xs font-semibold text-brand lg:hidden">{t("View PDF")}</a>
                     </div>
 
                     {review.error && <StatusMessage type="error" text={review.error} className="m-3" />}
@@ -245,10 +243,10 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                     currentUserId={user?.id ?? null}
                                     emptyText={
                                         paper.versions.length === 0
-                                            ? 'The group has not submitted a version yet.'
+                                            ? t("The group has not submitted a version yet.")
                                             : isAdvisor
-                                              ? 'Select a passage on the PDF, then choose Add comment. Pin a spot instead to comment on a figure or table.'
-                                              : 'No comments on this version yet.'
+                                              ? t("Select a passage on the PDF, then choose Add comment. Pin a spot instead to comment on a figure or table.")
+                                              : t("No comments on this version yet.")
                                     }
                                 />}
                             </>
@@ -313,6 +311,7 @@ function AdvisorActions({
     onDownload: () => Promise<void>;
     onMarkSubmitted: () => Promise<void>;
 }) {
+    const { t } = useT();
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState<ReviewDecision | 'download' | 'submitted' | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -338,7 +337,7 @@ function AdvisorActions({
         try {
             await onDownload();
         } catch (downloadError) {
-            setError(conferenceErrorMessage(downloadError, 'Could not download the final version.'));
+            setError(conferenceErrorMessage(downloadError, t("Could not download the final version.")));
         } finally {
             setBusy(null);
         }
@@ -350,7 +349,7 @@ function AdvisorActions({
         try {
             await onMarkSubmitted();
         } catch (failure) {
-            setError(conferenceErrorMessage(failure, 'Could not mark the paper as submitted.'));
+            setError(conferenceErrorMessage(failure, t("Could not mark the paper as submitted.")));
         } finally {
             setBusy(null);
         }
@@ -363,13 +362,11 @@ function AdvisorActions({
                 <p className="flex items-center gap-2 text-[13px] font-semibold text-brand">
                     <CheckCircle2 className="size-4" aria-hidden />
                     {completed
-                        ? `Submitted · FINAL PDF v${approved.number}`
-                        : `Every lecturer approved v${approved.number}`}
+                        ? t("Submitted · FINAL PDF v{number}", { number: approved.number })
+                        : t("Every lecturer approved v{number}", { number: approved.number })}
                 </p>
                 {!completed && (
-                    <p className="mt-1 text-xs text-ink-muted">
-                        Download the PDF and submit it on the conference website, then click Mark as submitted in AIO.
-                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">{t("Download the PDF and submit it on the conference website, then click Mark as submitted in AIO.")}</p>
                 )}
                 <Button
                     fullWidth
@@ -379,7 +376,7 @@ function AdvisorActions({
                     loading={busy === 'download'}
                 >
                     {busy !== 'download' && <Download className="size-4" aria-hidden />}
-                    {completed ? 'Download the final PDF again' : 'Download the final PDF'}
+                    {completed ? t("Download the final PDF again") : t("Download the final PDF")}
                 </Button>
                 {!completed && (
                     <Button
@@ -389,11 +386,9 @@ function AdvisorActions({
                         loading={busy === 'submitted'}
                         disabled={busy !== null || !viewingLatest}
                         onClick={() => void markSubmitted()}
-                    >
-                        Mark v{approved.number} as submitted
-                    </Button>
+                    >{t("Mark v{number} as submitted", { number: approved.number })}</Button>
                 )}
-                {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
+                {error && <p className="mt-2 text-xs font-medium text-danger-ink">{t(error)}</p>}
             </div>
         );
     }
@@ -402,17 +397,15 @@ function AdvisorActions({
         return (
             <p className="text-[13px] text-ink-muted">
                 {paper.status === 'draft'
-                    ? 'The group has not submitted the paper for review yet.'
-                    : 'Changes requested; waiting for the group to submit a new version.'}
+                    ? t("The group has not submitted the paper for review yet.")
+                    : t("Changes requested; waiting for the group to submit a new version.")}
             </p>
         );
     }
 
     if (!viewingLatest) {
         return (
-            <p className="text-[13px] text-ink-muted">
-                You are viewing an older version. Choose v{latest?.number} (latest) to review it.
-            </p>
+            <p className="text-[13px] text-ink-muted">{t("You are viewing an older version. Choose v{number} (latest) to review it.", { number: latest?.number })}</p>
         );
     }
 
@@ -422,8 +415,8 @@ function AdvisorActions({
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="General feedback for the group (optional)"
-                aria-label="General feedback"
+                placeholder={t("General feedback for the group (optional)")}
+                aria-label={t("General feedback")}
                 className={cn(textareaClass, 'text-[13px]')}
             />
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -433,30 +426,27 @@ function AdvisorActions({
                     loading={busy === 'changes_requested'}
                     disabled={busy !== null}
                 >
-                    {busy !== 'changes_requested' && <RotateCcw className="size-4" aria-hidden />}
-                    Request changes
-                </Button>
+                    {busy !== 'changes_requested' && <RotateCcw className="size-4" aria-hidden />}{t("Request changes")}</Button>
                 <Button onClick={() => void decide('approved')} loading={busy === 'approved'} disabled={busy !== null}>
-                    {busy !== 'approved' && <CheckCircle2 className="size-4" aria-hidden />}
-                    Approve v{latest?.number}
-                </Button>
+                    {busy !== 'approved' && <CheckCircle2 className="size-4" aria-hidden />}{t("Approve v{number}", { number: latest?.number })}</Button>
             </div>
-            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{error}</p>}
+            {error && <p className="mt-2 text-xs font-medium text-danger-ink">{t(error)}</p>}
         </div>
     );
 }
 
 function StudentStatus({ paper }: { paper: Paper }) {
+    const { t } = useT();
     const lastDecision = [...paper.history]
         .reverse()
         .find((event) => event.type === 'changes_requested' || event.type === 'approved');
 
     const message: Record<Paper['status'], string> = {
-        draft: 'Not submitted yet. Open the editor, compile, then click “Submit for review” in the Review tab.',
-        submitted: 'Submitted; waiting for the lecturers’ review.',
-        changes_requested: 'Changes requested. Revise in the editor, then submit a new version.',
-        approved: 'Approved. A lecturer will download the final version to submit it.',
-        completed: 'A lecturer confirmed the FINAL PDF was submitted to the conference.',
+        draft: t("Not submitted yet. Open the editor, compile, then click “Submit for review” in the Review tab."),
+        submitted: t("Submitted; waiting for the lecturers’ review."),
+        changes_requested: t("Changes requested. Revise in the editor, then submit a new version."),
+        approved: t("Approved. A lecturer will download the final version to submit it."),
+        completed: t("A lecturer confirmed the FINAL PDF was submitted to the conference."),
     };
 
     return (
@@ -487,12 +477,12 @@ function StudentStatus({ paper }: { paper: Paper }) {
 }
 
 const EVENT_LABEL: Record<PaperEventType, string> = {
-    created: 'Added to the conference',
-    submitted: 'Submitted for review',
-    changes_requested: 'Changes requested',
-    approved: 'Approved',
-    completed: 'Marked as submitted',
-    legacy_downloaded: 'PDF downloaded (older history, not marked as submitted)',
+    created: msg("Added to the conference"),
+    submitted: msg("Submitted for review"),
+    changes_requested: msg("Changes requested"),
+    approved: msg("Approved"),
+    completed: msg("Marked as submitted"),
+    legacy_downloaded: msg("PDF downloaded (older history, not marked as submitted)"),
 };
 
 const EVENT_DOT: Record<PaperEventType, string> = {
@@ -505,6 +495,7 @@ const EVENT_DOT: Record<PaperEventType, string> = {
 };
 
 function HistoryList({ paper }: { paper: Paper }) {
+    const { t } = useT();
     return (
         <ol className="relative px-5 py-4">
             {[...paper.history].reverse().map((event) => (
@@ -517,7 +508,7 @@ function HistoryList({ paper }: { paper: Paper }) {
                         aria-hidden
                     />
                     <p className="text-[13px] font-semibold text-ink">
-                        {EVENT_LABEL[event.type]}
+                        {t(EVENT_LABEL[event.type])}
                         {event.versionNumber !== null && ` · v${event.versionNumber}`}
                     </p>
                     <p className="text-[11.5px] text-ink-subtle">

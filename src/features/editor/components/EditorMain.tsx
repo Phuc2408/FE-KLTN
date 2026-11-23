@@ -49,6 +49,7 @@ import CodeEditor, { type CodeEditorHandle, type ReferenceTarget } from './CodeE
 import CompileLogPanel from './CompileLogPanel';
 import EditorNotice, { EditorNoticeData } from './EditorNotice';
 import PreviewPane, { PreviewTab } from './PreviewPane';
+import { msg, useT } from '@/lib/i18n';
 
 interface EditorMainProps {
     projectId: string;
@@ -56,7 +57,7 @@ interface EditorMainProps {
 
 class PdfCompilationError extends Error {
     constructor() {
-        super('Could not build the PDF to scan. Check the compile errors and try again.');
+        super(msg("Could not build the PDF to scan. Check the compile errors and try again."));
     }
 }
 
@@ -71,14 +72,19 @@ const imagesFolderId = (tree: ProjectNode[]) => tree.find(
 )?.id;
 
 /** Splits dropped files into those to upload and a message for each refused one. */
-const screenFiles = (files: File[], accepts: (file: File) => boolean, refusal: (file: File) => string) => {
+const screenFiles = (
+    files: File[],
+    accepts: (file: File) => boolean,
+    refusal: (file: File) => string,
+    tooLarge: (file: File) => string,
+) => {
     const accepted: File[] = [];
     const refused: string[] = [];
     files.forEach((file) => {
         if (!accepts(file)) {
             refused.push(refusal(file));
         } else if (file.size > MAX_ASSET_BYTES) {
-            refused.push(`“${file.name}” is larger than 10 MB.`);
+            refused.push(tooLarge(file));
         } else {
             accepted.push(file);
         }
@@ -130,6 +136,7 @@ const replaceSharedText = (text: import('yjs').Text, previous: string, next: str
 };
 
 export default function EditorMain({ projectId }: EditorMainProps) {
+    const { t } = useT();
     const { projectName, fileTree, mainFile, mainNodeId, currentUserRole, loading, refreshProject } =
         useProject(projectId);
 
@@ -300,12 +307,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 setAssetPreviewCandidates([]);
                 setAssetPreviewIndex(0);
             })
-            .catch((error) => console.error('Failed to load selected file:', error));
+            .catch((error) => console.error("Failed to load selected file:", error));
 
         return () => {
             isActive = false;
         };
-    }, [projectId, selectedNodeId, selectedNodeType]);
+    }, [projectId, selectedNodeId, selectedNodeType, t]);
 
     // Once a file whose image references were updated while closed is shown,
     // highlight them. The editor applied the loaded text in its own effect,
@@ -356,7 +363,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             };
                         });
                     } catch (error) {
-                        console.error('Asset preview fetch failed, fallback to direct URLs:', error);
+                        console.error("Asset preview fetch failed, fallback to direct URLs:", error);
                     }
                 }
 
@@ -376,7 +383,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         return () => {
             isActive = false;
         };
-    }, [projectId, selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates]);
+    }, [projectId, selectedNode, uploadedAssetPreviewMap, getAssetPreviewCandidates, t]);
 
     useEffect(() => {
         return () => {
@@ -393,17 +400,17 @@ export default function EditorMain({ projectId }: EditorMainProps) {
      * on every keystroke with it.
      */
     const prepareLatestPdf = useCallback(async (signal?: AbortSignal) => {
-        if (!canEditProject) throw new Error('You need the owner or editor role to scan the document.');
-        if (!mainNodeIdRef.current) throw new Error('Choose the main LaTeX file before scanning the whole document.');
+        if (!canEditProject) throw new Error(t("You need the owner or editor role to scan the document."));
+        if (!mainNodeIdRef.current) throw new Error(t("Choose the main LaTeX file before scanning the whole document."));
         const currentFile = selectedFileRef.current;
         const currentCode = codeRef.current;
         const currentCollaboration = collaborationRef.current;
         const node = fileTreeRef.current.find((entry) => entry.id === selectedNodeIdRef.current);
         if (node?.type === 'file' && currentFile?.nodeId !== node.id) {
-            throw new Error('The file is still opening. Wait for it to load, then try again.');
+            throw new Error(t("The file is still opening. Wait for it to load, then try again."));
         }
         if (currentCollaboration.enabled && !currentCollaboration.canEdit) {
-            throw new Error('The realtime content has not synced yet. Wait for the connection to come back.');
+            throw new Error(t("The realtime content has not synced yet. Wait for the connection to come back."));
         }
         // A file deleted moments ago must be gone from the build too.
         await flushDeletesRef.current();
@@ -414,7 +421,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         signal?.throwIfAborted();
         if (!url) throw new PdfCompilationError();
         return url;
-    }, [canEditProject, projectId]);
+    }, [canEditProject, projectId, t]);
 
     const reportCompileError = compiler.reportError;
     const handleCompileLatest = useCallback(async () => {
@@ -427,12 +434,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         } catch (error) {
             // compilePdf has already recorded the real TeX log on failure.
             if (!(error instanceof PdfCompilationError)) {
-                reportCompileError(error instanceof Error ? error.message : 'Could not save the content before compiling.');
+                reportCompileError(error instanceof Error ? error.message : t("Could not save the content before compiling."));
             }
         } finally {
             manualCompileInFlightRef.current = false;
         }
-    }, [prepareLatestPdf, reportCompileError]);
+    }, [prepareLatestPdf, reportCompileError, t]);
 
     useEffect(() => {
         const saveAndCompile = (event: KeyboardEvent) => {
@@ -482,8 +489,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 try {
                     paths.push((await uploadAssetFile(file, parentId)).path);
                 } catch (error) {
-                    console.error('Asset upload failed:', error);
-                    failures.push(uploadErrorMessage(error, file.name));
+                    console.error("Asset upload failed:", error);
+                    failures.push(uploadErrorMessage(error, file.name, t));
                 }
             }
             if (paths.length > 0) {
@@ -493,19 +500,19 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             setIsUploadingAsset(false);
         }
         return { paths, failures };
-    }, [refreshProject, uploadAssetFile]);
+    }, [refreshProject, uploadAssetFile, t]);
 
     const reportUploads = useCallback((uploaded: number, failures: string[], where: string) => {
         if (failures.length === 0) {
             if (uploaded > 0) {
-                showNotice({ tone: 'info', text: `Uploaded ${uploaded} ${uploaded === 1 ? 'file' : 'files'} to ${where}.` });
+                showNotice({ tone: 'info', text: uploaded === 1 ? t("Uploaded 1 file to {place}.", { place: where }) : t("Uploaded {count} files to {place}.", { count: uploaded, place: where }) });
             }
             return;
         }
-        const others = failures.length > 1 ? ` (and ${failures.length - 1} more ${failures.length === 2 ? 'file' : 'files'} failed)` : '';
-        const done = uploaded > 0 ? ` Uploaded ${uploaded} ${uploaded === 1 ? 'file' : 'files'}.` : '';
-        showNotice({ tone: 'error', text: `${failures[0]}${others}${done}` });
-    }, [showNotice]);
+        const others = failures.length === 2 ? t("(1 more file failed)") : failures.length > 2 ? t("({count} more files failed)", { count: failures.length - 1 }) : '';
+        const done = uploaded === 1 ? t("Uploaded 1 file.") : uploaded > 1 ? t("Uploaded {count} files.", { count: uploaded }) : '';
+        showNotice({ tone: 'error', text: [failures[0], others, done].filter(Boolean).join(' ') });
+    }, [showNotice, t]);
 
     /** Files dragged from the computer onto the file tree: upload only, the text is untouched. */
     const handleDropFilesToTree = useCallback(async (files: File[], parentId?: string) => {
@@ -516,15 +523,16 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isUploadableAsset,
-            (file) => `“${file.name}” is not an image, PDF or EPS, so it was not uploaded.`
+            (file) => t("“{name}” is not an image, PDF or EPS, so it was not uploaded.", { name: file.name }),
+            (file) => t("“{name}” is larger than 10 MB.", { name: file.name }),
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, parentId)
             : { paths: [], failures: [] };
 
         const folderName = parentId ? fileTreeRef.current.find((node) => node.id === parentId)?.name : null;
-        reportUploads(paths.length, [...refused, ...failures], folderName ? `the “${folderName}” folder` : 'the root folder');
-    }, [canChangeFiles, reportUploads, uploadAll]);
+        reportUploads(paths.length, [...refused, ...failures], folderName ? t("the “{name}” folder", { name: folderName }) : t("the root folder"));
+    }, [canChangeFiles, reportUploads, uploadAll, t]);
 
     /** Images dropped onto the text; the editor inserts a figure for each path returned. */
     const handleDropImagesToEditor = useCallback(async (files: File[]) => {
@@ -535,7 +543,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         const { accepted, refused } = screenFiles(
             files,
             isLatexGraphic,
-            (file) => `pdfLaTeX cannot include “${file.name}”: only PNG, JPG, PDF or EPS are supported.`
+            (file) => t("pdfLaTeX cannot include “{name}”: only PNG, JPG, PDF or EPS are supported.", { name: file.name }),
+            (file) => t("“{name}” is larger than 10 MB.", { name: file.name }),
         );
         const { paths, failures } = accepted.length > 0
             ? await uploadAll(accepted, imagesFolderId(fileTreeRef.current))
@@ -546,7 +555,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             reportUploads(paths.length, [...refused, ...failures], '');
         }
         return paths;
-    }, [canChangeFiles, reportUploads, uploadAll]);
+    }, [canChangeFiles, reportUploads, uploadAll, t]);
 
     const handleUploadAsset = useCallback(async (file: File) => {
         if (!canChangeFiles()) {
@@ -578,12 +587,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await refreshProject();
             setSelectedNodeId(uploaded.nodeId);
         } catch (error) {
-            console.error('Asset upload failed:', error);
-            showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name) });
+            console.error("Asset upload failed:", error);
+            showNotice({ tone: 'error', text: uploadErrorMessage(error, file.name, t) });
         } finally {
             setIsUploadingAsset(false);
         }
-    }, [canChangeFiles, projectId, refreshProject, showNotice, uploadAssetFile]);
+    }, [canChangeFiles, projectId, refreshProject, showNotice, uploadAssetFile, t]);
 
     // ---------------------------------------------------------- node CRUD
 
@@ -609,7 +618,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 setSelectedNodeId(newNodeId);
             }
         } catch (error) {
-            console.error('Create node failed:', error);
+            console.error("Create node failed:", error);
         }
     }, [canEditProject, projectId, refreshProject]);
 
@@ -621,10 +630,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 showNotice({ tone: 'info', text: undone });
             }
         } catch (error) {
-            console.error('Undo failed:', error);
-            showNotice({ tone: 'error', text: 'This action could not be undone.' });
+            console.error("Undo failed:", error);
+            showNotice({ tone: 'error', text: t("This action could not be undone.") });
         }
-    }, [fileUndoLast, showNotice]);
+    }, [fileUndoLast, showNotice, t]);
 
     // Outside the text, Ctrl+Z undoes the latest file action.
     const canUndoFileAction = fileUndo.canUndo;
@@ -646,11 +655,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         showNotice({
             tone: 'info',
             text,
-            action: { label: 'Undo', run: () => void handleUndoFileAction() },
+            action: { label: t("Undo"), run: () => void handleUndoFileAction() },
             undoable: true,
             durationMs,
         });
-    }, [handleUndoFileAction, showNotice]);
+    }, [handleUndoFileAction, showNotice, t]);
 
     /**
      * Keeps references to a renamed file or folder pointing at it in every `.tex`
@@ -677,7 +686,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             try {
                 closed.push({ node, file: await editorService.getFileContent(projectId, node.id) });
             } catch (error) {
-                console.error('Reading a file for references failed:', error);
+                console.error("Reading a file for references failed:", error);
                 failed.push(node.name);
             }
         }
@@ -699,7 +708,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 updated.push({ name: node.name, count: edits.length });
                 pendingFlashesRef.current.set(node.id, [...(pendingFlashesRef.current.get(node.id) ?? []), highlight]);
             } catch (error) {
-                console.error('Updating references failed:', error);
+                console.error("Updating references failed:", error);
                 failed.push(node.name);
             }
         }
@@ -717,12 +726,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await editorService.renameNode(projectId, nodeId, newName);
             await refreshProject();
         } catch (error) {
-            console.error('Rename node failed:', error);
+            console.error("Rename node failed:", error);
             showNotice({
                 tone: 'error',
                 text: (error as { code?: string } | null)?.code === 'NODE_NAME_CONFLICT'
-                    ? `A file named “${newName}” already exists in this folder.`
-                    : `Could not rename “${oldName ?? newName}”.`,
+                    ? t("A file named “{newName}” already exists in this folder.", { newName })
+                    : t("Could not rename “{value}”.", { value: oldName ?? newName }),
             });
             return;
         }
@@ -739,7 +748,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             ? await syncReferences(rename)
             : { updated: [], failed: [] };
 
-        recordUndo(`Renamed back to “${oldName}”.`, async () => {
+        recordUndo(t("Renamed back to “{oldName}”.", { oldName }), async () => {
             await editorService.renameNode(projectId, nodeId, oldName);
             await refreshProject();
             if (rename) {
@@ -748,21 +757,20 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         });
 
         const total = updated.reduce((sum, file) => sum + file.count, 0);
-        const synced = total > 0
-            ? ` and updated ${total} ${total === 1 ? 'reference' : 'references'} in ${updated.map((file) => file.name).join(', ')}`
-            : '';
-        const missed = failed.length > 0 ? ` Could not update ${failed.join(', ')}.` : '';
+        const files = updated.map((file) => file.name).join(', ');
+        const synced = total === 1 ? t("Updated 1 reference in {files}.", { files }) : total > 1 ? t("Updated {count} references in {files}.", { count: total, files }) : '';
+        const missed = failed.length > 0 ? t("Could not update {files}.", { files: failed.join(', ') }) : '';
         // pdfLaTeX copes with spaces in file names, but BibTeX cannot find such a .bib.
         const bibWarning = target === 'bib' && /\s/.test(newName)
-            ? ' Note: BibTeX cannot read a .bib name that contains spaces.'
+            ? t("Note: BibTeX cannot read a .bib name that contains spaces.")
             : '';
-        offerUndo(`Renamed “${oldName}” to “${newName}”${synced}.${missed}${bibWarning}`);
-    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences]);
+        offerUndo([t("Renamed “{from}” to “{to}”.", { from: oldName, to: newName }), synced, missed, bibWarning].filter(Boolean).join(' '));
+    }, [canEditProject, offerUndo, projectId, recordUndo, refreshProject, showNotice, syncReferences, t]);
 
     const deleteLater = fileUndo.deleteLater;
     const handleDeleteNode = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
-        const label = node.type === 'folder' ? 'folder' : 'file';
+        const label = node.type === 'folder' ? t('folder') : t('file');
 
         // Leave a file that is open in the editor, also when it sits inside a deleted folder.
         const openId = selectedNodeIdRef.current;
@@ -776,7 +784,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         }
 
         deleteLater(node.id, {
-            undone: `Restored the ${label} “${node.name}”.`,
+            undone: t("Restored the {label} “{name}”.", { label, name: node.name }),
             onRestore: () => {
                 if (wasOpen) setSelectedNodeId(openId);
             },
@@ -784,15 +792,15 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 try {
                     await editorService.deleteNode(projectId, node.id);
                 } catch (error) {
-                    console.error('Delete node failed:', error);
-                    showNotice({ tone: 'error', text: `Could not delete the ${label} “${node.name}”, so it was kept.` });
+                    console.error("Delete node failed:", error);
+                    showNotice({ tone: 'error', text: t("Could not delete the {label} “{name}”, so it was kept.", { label, name: node.name }) });
                     throw error;
                 }
                 await refreshProject();
             },
         });
-        offerUndo(`Deleted the ${label} “${node.name}”.`, DELETE_UNDO_MS);
-    }, [canEditProject, deleteLater, offerUndo, projectId, refreshProject, showNotice]);
+        offerUndo(t("Deleted the {label} “{name}”.", { label, name: node.name }), DELETE_UNDO_MS);
+    }, [canEditProject, deleteLater, offerUndo, projectId, refreshProject, showNotice, t]);
 
     const handleSetMainEntry = useCallback(async (node: ProjectNode) => {
         if (!canEditProject) return;
@@ -800,7 +808,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             await projectService.setMainEntry(projectId, node.id);
             await refreshProject();
         } catch (error) {
-            console.error('Set main entry failed:', error);
+            console.error("Set main entry failed:", error);
         }
     }, [canEditProject, projectId, refreshProject]);
 
@@ -928,12 +936,12 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     editedCode
                 );
             } catch (error) {
-                console.error('Auto-save failed:', error);
+                console.error("Auto-save failed:", error);
             }
         }, 1000);
 
         return () => clearTimeout(timeoutId);
-    }, [collaboration.enabled, editedCode, projectId, selectedFile]);
+    }, [collaboration.enabled, editedCode, projectId, selectedFile, t]);
 
     if (loading) {
         return (
@@ -946,7 +954,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             className="size-7 animate-spin rounded-full border-[3px] border-brand border-t-transparent"
                             aria-hidden
                         />
-                        <p className="text-sm text-ink-muted">Opening the project…</p>
+                        <p className="text-sm text-ink-muted">{t("Opening the project…")}</p>
                     </div>
                     <div className="hidden w-[45%] animate-shimmer bg-viewer lg:block" />
                 </div>
@@ -1018,9 +1026,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                                 }}
                             />
                         ) : (
-                            <p className="text-sm text-ink-subtle">
-                                This file cannot be previewed.
-                            </p>
+                            <p className="text-sm text-ink-subtle">{t("This file cannot be previewed.")}</p>
                         )}
                     </main>
                 ) : selectedNode?.type === 'file' ? (
@@ -1053,10 +1059,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 ) : (
                     <main className="flex flex-1 flex-col items-center justify-center gap-2 bg-surface p-6 text-center">
                         <FileText className="size-10 text-ink-subtle/40" strokeWidth={1.5} aria-hidden />
-                        <p className="text-sm font-medium text-ink">No file is open</p>
-                        <p className="max-w-xs text-[13px] text-ink-muted">
-                            Choose a file in the sidebar to start editing.
-                        </p>
+                        <p className="text-sm font-medium text-ink">{t("No file is open")}</p>
+                        <p className="max-w-xs text-[13px] text-ink-muted">{t("Choose a file in the sidebar to start editing.")}</p>
                     </main>
                 )}
 
@@ -1079,9 +1083,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     }}
                     role="separator"
                     aria-orientation="vertical"
-                    aria-label="Resize the preview: arrow keys adjust, Enter or double-click resets"
+                    aria-label={t("Resize the preview: arrow keys adjust, Enter or double-click resets")}
                     tabIndex={0}
-                    title="Drag to resize · double-click to reset"
+                    title={t("Drag to resize · double-click to reset")}
                     className={`group z-[var(--z-resizer)] hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line transition-colors focus-visible:outline-none lg:flex
                         ${layout.isResizingX ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
                 >

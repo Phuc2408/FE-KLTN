@@ -15,6 +15,7 @@ import { OutlineItem, ProjectNode } from '../types/editor.type';
 import { ASSET_ACCEPT, hasDraggedFiles } from '../utils/assetFiles';
 import { buildFileTree, getAncestorIds } from '../utils/buildFileTree';
 import FileTree from './FileTree';
+import { useT } from '@/lib/i18n';
 
 /** Drop target meaning the project's top level rather than a folder. */
 const ROOT_DROP = '';
@@ -66,6 +67,7 @@ function Sidebar({
     onDeleteNode,
     onDropFiles,
 }: SidebarProps) {
+    const { t, rich } = useT();
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
     const [query, setQuery] = useState('');
     const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -237,27 +239,25 @@ function Sidebar({
             >
                 <div className="shrink-0 border-b border-line px-3 py-2.5">
                     <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-                            Files
-                        </span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{t("Files")}</span>
 
                         <div className="flex items-center gap-0.5">
                             <IconButton
-                                label="New file"
+                                label={t("New file")}
                                 disabled={!canManageNodes}
                                 onClick={() => setDraft({ type: 'file' })}
                             >
                                 <FilePlus className="size-3.5" aria-hidden />
                             </IconButton>
                             <IconButton
-                                label="New folder"
+                                label={t("New folder")}
                                 disabled={!canManageNodes}
                                 onClick={() => setDraft({ type: 'folder' })}
                             >
                                 <FolderPlus className="size-3.5" aria-hidden />
                             </IconButton>
                             <IconButton
-                                label="Upload images"
+                                label={t("Upload images")}
                                 disabled={isUploadingAsset || !canManageNodes}
                                 onClick={() => fileInputRef.current?.click()}
                             >
@@ -286,8 +286,8 @@ function Sidebar({
                             type="text"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search files…"
-                            aria-label="Search files"
+                            placeholder={t("Search files…")}
+                            aria-label={t("Search files")}
                             className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-2 text-xs text-ink transition-colors placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
                         />
                     </div>
@@ -304,7 +304,7 @@ function Sidebar({
 
                     {tree.length === 0 ? (
                         <p className="px-4 py-3 text-xs text-ink-subtle">
-                            {term ? 'No files match.' : 'No files yet.'}
+                            {term ? t("No files match.") : t("No files yet.")}
                         </p>
                     ) : (
                         <FileTree
@@ -332,7 +332,7 @@ function Sidebar({
 
                 {dropTarget !== null && (
                     <p className="pointer-events-none shrink-0 border-t border-brand-line bg-brand-soft px-3 py-2 text-center text-xs font-medium text-brand-soft-ink">
-                        {dropFolderName ? `Drop to upload to the “${dropFolderName}” folder` : 'Drop to upload to the root folder'}
+                        {dropFolderName ? t("Drop to upload to the “{dropFolderName}” folder", { dropFolderName }) : t("Drop to upload to the root folder")}
                     </p>
                 )}
             </div>
@@ -342,7 +342,7 @@ function Sidebar({
                 onMouseDown={startResizingY}
                 role="separator"
                 aria-orientation="horizontal"
-                aria-label="Resize the file list"
+                aria-label={t("Resize the file list")}
                 className={cn(
                     'group flex h-1.5 shrink-0 cursor-row-resize items-center justify-center border-y border-line transition-colors',
                     isResizingY ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40'
@@ -361,24 +361,19 @@ function Sidebar({
             <div className="flex min-h-0 flex-1 flex-col">
                 <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
                     <ListTree className="size-3.5 text-ink-subtle" aria-hidden />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-                        Outline
-                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{t("Outline")}</span>
                 </div>
 
                 <div className="scrollbar-slim flex-1 overflow-y-auto py-1.5">
                     {outlineData.length === 0 ? (
-                        <p className="px-4 py-3 text-center text-xs leading-relaxed text-ink-subtle">
-                            No sections yet. Add a <code className="font-mono">\section{'{}'}</code> to
-                            build the outline.
-                        </p>
+                        <p className="px-4 py-3 text-center text-xs leading-relaxed text-ink-subtle">{rich("No sections yet. Add a <code>\\section{}</code> to build the outline.", { code: (chunk) => <code className="font-mono">{chunk}</code> })}</p>
                     ) : (
                         outlineData.map((item) => (
                             <button
                                 key={item.id}
                                 type="button"
                                 onClick={() => onSelectOutline?.(item)}
-                                title={`Line ${item.lineNumber}`}
+                                title={t("Line {lineNumber}", { lineNumber: item.lineNumber })}
                                 className={cn(
                                     'group flex w-full cursor-pointer items-center gap-2 py-1.5 pr-3 text-left text-[13px] transition-colors hover:bg-brand-soft hover:text-brand-soft-ink',
                                     item.type === 'section' && 'pl-3 font-medium text-ink',

@@ -41,7 +41,7 @@ describe("project ZIP import", () => {
         const image = nodes.find((node) => node.name === "figure.png")!;
         expect(image).toMatchObject({ type: "asset", parentId: nodes.find((node) => node.name === "images")!.id });
         expect(mockStore.getAsset(image.id)).toEqual({ dataUrl: "data:image/png;base64,iVBORw0KGgo=", mimeType: "image/png" });
-        expect(progress).toHaveBeenLastCalledWith("Importing file 4/4…");
+        expect(progress).toHaveBeenLastCalledWith("Importing file {current}/{total}…", { current: 4, total: 4 });
         const saved = JSON.parse(localStorage.getItem("kltn-mock-db-v2")!);
         expect(saved.nodes.find((node: { id: string }) => node.id === main.id).content).toBe(source);
     });
