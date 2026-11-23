@@ -5,6 +5,7 @@ import { AlertCircle, AlertTriangle, ChevronDown, Info, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { LatexLogEntry, LogSeverity, countBySeverity } from '../utils/parseLatexLog';
 import { msg, useT } from '@/lib/i18n';
+import { useCompileLogResize } from '../hooks/useCompileLogResize';
 
 interface CompileLogPanelProps {
     entries: LatexLogEntry[];
@@ -28,13 +29,30 @@ function CompileLogPanel({
 }: CompileLogPanelProps) {
     const { t, rich } = useT();
     const [showRaw, setShowRaw] = useState(false);
+    const { panelRef, height, maxHeight, minHeight, isResizing, collapsed, toggleCollapsed, resizeHandlers } = useCompileLogResize();
     const counts = countBySeverity(entries);
 
     return (
         <section
+            ref={panelRef}
             aria-label={t("Compile result")}
-            className="flex max-h-64 shrink-0 flex-col border-t border-line bg-surface"
+            style={{ height }}
+            className="flex min-h-0 shrink-0 flex-col overflow-hidden bg-surface"
         >
+            <div
+                {...resizeHandlers}
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label={t("Resize the error panel: arrow keys adjust, Enter or double-click resets")}
+                aria-valuemin={minHeight}
+                aria-valuemax={maxHeight}
+                aria-valuenow={height}
+                tabIndex={0}
+                title={t("Drag to resize · double-click to reset")}
+                className={cn('group flex h-2 shrink-0 touch-none cursor-row-resize items-center justify-center border-y border-line outline-none hover:bg-brand/20 focus-visible:bg-brand/20', isResizing ? 'bg-brand/20' : 'bg-surface-muted')}
+            >
+                <span aria-hidden className="h-0.5 w-10 rounded-full bg-line-strong group-hover:bg-brand group-focus-visible:bg-brand" />
+            </div>
             <header className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-3">
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
                     <AlertCircle className="size-4 text-danger" aria-hidden />{t("Compile failed")}</span>
@@ -48,12 +66,24 @@ function CompileLogPanel({
                 <div className="ml-auto flex items-center gap-1">
                     <button
                         type="button"
-                        onClick={() => setShowRaw((value) => !value)}
+                        onClick={() => {
+                            setShowRaw((value) => !value);
+                            if (collapsed) toggleCollapsed();
+                        }}
                         className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
                     >{t("Raw log")}<ChevronDown
                             className={cn('size-3 transition-transform', showRaw && 'rotate-180')}
                             aria-hidden
                         />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={toggleCollapsed}
+                        aria-label={t(collapsed ? "Expand the error panel" : "Collapse the error panel")}
+                        aria-expanded={!collapsed}
+                        className="grid size-7 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                    >
+                        <ChevronDown className={cn('size-4 transition-transform', collapsed && 'rotate-180')} aria-hidden />
                     </button>
                     <button
                         type="button"
@@ -66,7 +96,7 @@ function CompileLogPanel({
                 </div>
             </header>
 
-            <div className="scrollbar-slim flex-1 overflow-y-auto">
+            <div hidden={collapsed} className="scrollbar-slim min-h-0 flex-1 overflow-y-auto">
                 {showRaw ? (
                     <pre className="whitespace-pre-wrap p-3 font-mono text-[11.5px] leading-relaxed text-ink-muted">
                         {rawLog}

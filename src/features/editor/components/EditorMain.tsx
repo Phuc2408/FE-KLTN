@@ -1030,7 +1030,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                         )}
                     </main>
                 ) : selectedNode?.type === 'file' ? (
-                    <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                         <CodeEditor
                             key={selectedNode.id}
                             handleRef={editorHandleRef}
