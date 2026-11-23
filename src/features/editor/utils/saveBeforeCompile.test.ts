@@ -38,6 +38,22 @@ describe('saving the source before a document scan', () => {
         expect(editorService.updateFileContent).not.toHaveBeenCalled();
     });
 
+    it('saves a revert to the opened snapshot when the server has a later autosave', async () => {
+        vi.mocked(editorService.getFileContent)
+            .mockResolvedValueOnce({ ...file, content: 'autosaved broken edit' })
+            .mockResolvedValueOnce(file);
+        await saveBeforeCompile('project', file, 'old');
+        expect(editorService.updateFileContent).toHaveBeenCalledWith('project', 'chapter', 'old');
+        expect(editorService.getFileContent).toHaveBeenCalledTimes(2);
+    });
+
+    it('avoids an unnecessary write after confirming unchanged server content', async () => {
+        vi.mocked(editorService.getFileContent).mockResolvedValue(file);
+        await saveBeforeCompile('project', file, 'old');
+        expect(editorService.getFileContent).toHaveBeenCalledWith('project', 'chapter');
+        expect(editorService.updateFileContent).not.toHaveBeenCalled();
+    });
+
     it('does not save after cancellation', async () => {
         const controller = new AbortController();
         controller.abort();

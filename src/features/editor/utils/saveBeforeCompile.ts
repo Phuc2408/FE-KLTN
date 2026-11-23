@@ -13,7 +13,14 @@ export async function saveBeforeCompile(
     signal?.throwIfAborted();
     if (flush) {
         await flush();
-    } else if (file && content !== file.content) {
+    } else if (file) {
+        // The opened snapshot may be older than an autosave. Reverting to that
+        // snapshot still needs saving if the server now contains a later edit.
+        if (content === file.content) {
+            const current = await editorService.getFileContent(projectId, file.nodeId);
+            signal?.throwIfAborted();
+            if (current.content === content) return;
+        }
         await editorService.updateFileContent(projectId, file.nodeId, content);
         for (let attempt = 0; attempt < 5; attempt += 1) {
             signal?.throwIfAborted();
