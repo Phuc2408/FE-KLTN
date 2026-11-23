@@ -8,6 +8,7 @@ import { ProjectTable } from "@/features/projects/components/ProjectTable";
 import { dashboardViewHref } from "@/features/projects/components/Sidebar";
 import { UserShell } from "@/features/projects/components/UserShell";
 import { useDashboard } from "@/features/projects/hooks/useDashboard";
+import { useProjectDownloads } from "@/features/projects/hooks/useProjectDownloads";
 import { SHARING_ENABLED, SUPPORTS_PROJECT_ACTIONS, MOCK_MODE } from "@/lib/capabilities";
 import { ShareProjectDialog } from "@/features/sharing";
 import type { ProjectView } from "@/features/projects/types/project.type";
@@ -80,6 +81,7 @@ export default function DashboardPage() {
         handleRestoreProject,
         handleSignOut,
     } = useDashboard(activeView, query);
+    const { downloads, downloadZip, downloadPdf } = useProjectDownloads();
 
     const visibleProjects = useMemo(() => {
         const term = query.trim().toLowerCase();
@@ -173,6 +175,9 @@ export default function DashboardPage() {
                     onTrash={handleTrashProject}
                     onRestore={handleRestoreProject}
                     onShare={SHARING_ENABLED ? setSharingProject : undefined}
+                    onDownloadZip={(project) => void downloadZip(project)}
+                    onDownloadPdf={(project) => void downloadPdf(project)}
+                    downloads={downloads}
                     isFiltered={query.trim().length > 0}
                     view={activeView}
                     paperLinks={paperLinks}

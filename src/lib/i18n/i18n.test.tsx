@@ -55,7 +55,8 @@ describe("translations", () => {
         }
         expect(missing).toEqual([]);
         expect(mismatched).toEqual([]);
-    });
+    // It parses every source file, which can outlast the default 5 s on a busy machine.
+    }, 30_000);
 
     it("fills placeholders, falls back to English and leaves translated text alone", () => {
         expect(translate("en", "Deadline: {date} · {days} days left", { date: "09/12/2026", days: 20 })).toBe("Deadline: 09/12/2026 · 20 days left");

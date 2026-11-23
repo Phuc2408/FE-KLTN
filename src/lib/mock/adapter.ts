@@ -418,6 +418,11 @@ async function handleProjects(context: MockContext) {
         return ok(config, mockStore.cloneProject(rest[0], user));
     }
 
+    // GET /projects/:projectId/zip
+    if (method === "get" && rest[1] === "zip" && rest.length === 2) {
+        return ok(config, await mockStore.exportZip(rest[0]));
+    }
+
     // GET /projects/:projectId
     if (method === "get" && rest.length === 1) {
         const project = mockStore.getProject(rest[0], user);
@@ -434,6 +439,7 @@ async function handleProjects(context: MockContext) {
             mainNodeId: project.mainNodeId ?? "",
             currentUserRole: project.currentUserRole,
             ownerName: project.ownerName,
+            ...(project.pdfUrl ? { pdfUrl: project.pdfUrl } : {}),
         });
     }
 
