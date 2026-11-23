@@ -206,6 +206,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const assetPreviewUrl = assetPreviewCandidates[assetPreviewIndex] || null;
     const permissions = projectPermissions(currentUserRole);
     const canEditProject = permissions.canEdit;
+    const canCompile = canEditProject && !ai.isScanning && (
+        !collaboration.enabled || collaboration.status === 'synced' || collaboration.status === 'syncing'
+    );
     const handleOpenSharing = useCallback(() => setIsShareOpen(true), []);
     const handleCloseSharing = useCallback(() => setIsShareOpen(false), []);
 
@@ -223,6 +226,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const selectedNodeIdRef = useRef(selectedNodeId);
     const selectedTextRef = useRef(selectedText);
     const compileRef = useRef(compiler.compilePdf);
+    const manualCompileInFlightRef = useRef(false);
     const collaborationRef = useRef(collaboration);
     const flushDeletesRef = useRef(fileUndo.flush);
     const editorHandleRef = useRef<CodeEditorHandle>(null);
@@ -421,6 +425,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
     const reportCompileError = compiler.reportError;
     const handleCompileLatest = useCallback(async () => {
+        // Include saving so repeated Ctrl+S presses cannot queue duplicate jobs.
+        if (manualCompileInFlightRef.current) return;
+        manualCompileInFlightRef.current = true;
         setPreviewTab('pdf');
         try {
             await prepareLatestPdf();
@@ -429,8 +436,21 @@ export default function EditorMain({ projectId }: EditorMainProps) {
             if (!(error instanceof PdfCompilationError)) {
                 reportCompileError(error instanceof Error ? error.message : t("Could not save the content before compiling."));
             }
+        } finally {
+            manualCompileInFlightRef.current = false;
         }
     }, [prepareLatestPdf, reportCompileError, t]);
+
+    useEffect(() => {
+        const saveAndCompile = (event: KeyboardEvent) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 's') return;
+            event.preventDefault();
+            if (event.repeat || event.isComposing || loading || !mainNodeId || compiler.isCompiling || !canCompile) return;
+            void handleCompileLatest();
+        };
+        window.addEventListener('keydown', saveAndCompile, true);
+        return () => window.removeEventListener('keydown', saveAndCompile, true);
+    }, [loading, mainNodeId, compiler.isCompiling, canCompile, handleCompileLatest]);
 
     const canChangeFiles = useCallback(() => {
         const currentCollaboration = collaborationRef.current;
@@ -956,13 +976,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                 collaborationStatus={collaboration.status}
                 collaborationPeers={collaboration.peers}
                 collaborationError={collaboration.error}
-                canCompile={
-                    canEditProject && !ai.isScanning && (
-                        !collaboration.enabled ||
-                        collaboration.status === 'synced' ||
-                        collaboration.status === 'syncing'
-                    )
-                }
+                canCompile={canCompile}
                 canRenameProject={SUPPORTS_PROJECT_ACTIONS && permissions.canRenameOrDeleteProject}
                 onRenameProject={handleRenameProject}
                 canOpenSharing={SHARING_ENABLED}

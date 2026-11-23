@@ -77,6 +77,10 @@ export interface PdfPreviewResource {
     revoke: boolean;
 }
 
+export interface PdfViewerHandle {
+    goToPage: (page: number) => void;
+}
+
 export interface UploadAssetResponse {
     nodeId: string;
     name: string;

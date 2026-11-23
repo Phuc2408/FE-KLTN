@@ -243,7 +243,8 @@ function Header({
                     type="button"
                     onClick={onCompile}
                     disabled={isCompiling || !canCompile}
-                    title={!canCompile ? t("Wait for the realtime document to sync before compiling") : undefined}
+                    title={!canCompile ? t("Wait for the realtime document to sync before compiling") : t("Compile (Ctrl+S)")}
+                    aria-keyshortcuts="Control+s Meta+s"
                     aria-busy={isCompiling || undefined}
                     className={cn(
                         'inline-flex h-9 min-w-[112px] cursor-pointer items-center justify-center gap-2 rounded px-4 text-[13px] font-semibold text-brand-ink transition-all duration-200',

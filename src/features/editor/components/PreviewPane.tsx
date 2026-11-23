@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { ExternalLink, FileText, GraduationCap, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AiDetectionResult } from '@/features/ai/types/ai.type';
@@ -8,6 +8,8 @@ import ResearchAssistantPanel from '@/features/research/components/ResearchAssis
 import PaperFeedbackPanel from '@/features/conferences/components/PaperFeedbackPanel';
 import PdfPreview from './PdfPreview';
 import { useT } from '@/lib/i18n';
+import PdfPageNavigation from './PdfPageNavigation';
+import type { PdfViewerHandle } from '../types/editor.type';
 
 export type PreviewTab = 'pdf' | 'assistant' | 'review';
 
@@ -86,6 +88,13 @@ function PreviewPane({
     onApplyReplacement,
 }: PreviewPaneProps) {
     const { t } = useT();
+    const pdfViewerRef = useRef<PdfViewerHandle | null>(null);
+    const [pdfPosition, setPdfPosition] = useState<{ url: string; page: number; total: number } | null>(null);
+    const position = pdfPosition?.url === pdfUrl ? pdfPosition : null;
+    const handlePdfPageChange = useCallback((page: number, total: number) => {
+        if (pdfUrl) setPdfPosition({ url: pdfUrl, page, total });
+    }, [pdfUrl]);
+
     const highRiskCount =
         aiResult?.n_flagged_units ?? 0;
 
@@ -128,16 +137,26 @@ function PreviewPane({
 
                 {/* Downloading lives in the header's PDF button, so it is not repeated here. */}
                 {activeTab === 'pdf' && pdfUrl && (
-                    <a
-                        href={pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={t("Open in a new tab")}
-                        aria-label={t("Open the PDF in a new tab")}
-                        className="ml-auto grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
-                    >
-                        <ExternalLink className="size-4" aria-hidden />
-                    </a>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                        {position && (
+                            <PdfPageNavigation
+                                key={pdfUrl}
+                                page={position.page}
+                                total={position.total}
+                                onNavigate={(page) => pdfViewerRef.current?.goToPage(page)}
+                            />
+                        )}
+                        <a
+                            href={pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={t("Open in a new tab")}
+                            aria-label={t("Open the PDF in a new tab")}
+                            className="grid size-7 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                        >
+                            <ExternalLink className="size-4" aria-hidden />
+                        </a>
+                    </div>
                 )}
             </div>
 
@@ -147,6 +166,8 @@ function PreviewPane({
                     isCompiling={isCompiling}
                     isResizing={isResizing}
                     hasError={hasCompileError}
+                    onPageChange={handlePdfPageChange}
+                    navigationRef={pdfViewerRef}
                 />
             </div>
 
