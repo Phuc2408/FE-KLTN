@@ -1,8 +1,10 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { Ref } from 'react';
 import { FileText } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import type { PdfViewerHandle } from '../types/editor.type';
 
 const PdfDocumentViewer = dynamic(() => import('./PdfDocumentViewer'), {
     ssr: false,
@@ -15,15 +17,16 @@ interface PdfPreviewProps {
     isResizing: boolean;
     hasError: boolean;
     onPageChange: (page: number, total: number) => void;
+    navigationRef: Ref<PdfViewerHandle>;
 }
 
 /** Body of the PDF tab. The surrounding panel/tab bar lives in PreviewPane. */
-export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError, onPageChange }: PdfPreviewProps) {
+export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError, onPageChange, navigationRef }: PdfPreviewProps) {
     return (
         <div className="relative h-full w-full flex-1 overflow-hidden bg-viewer">
             {pdfUrl ? (
                 <div className={cn('h-full w-full', isResizing && 'pointer-events-none')}>
-                    <PdfDocumentViewer key={pdfUrl} url={pdfUrl} onPageChange={onPageChange} />
+                    <PdfDocumentViewer key={pdfUrl} url={pdfUrl} onPageChange={onPageChange} navigationRef={navigationRef} />
                 </div>
             ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">

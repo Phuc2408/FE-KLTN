@@ -1,8 +1,9 @@
 'use client';
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Document, Page } from 'react-pdf';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import type { PdfViewerHandle } from '../types/editor.type';
 import '@/features/conferences/utils/pdfjs';
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -10,14 +11,16 @@ import 'react-pdf/dist/Page/AnnotationLayer.css';
 interface PdfDocumentViewerProps {
     url: string;
     onPageChange: (page: number, total: number) => void;
+    navigationRef: Ref<PdfViewerHandle>;
 }
 
 /** Owns the scroll area so pagination follows the pages actually in view. */
-function PdfDocumentViewer({ url, onPageChange }: PdfDocumentViewerProps) {
+function PdfDocumentViewer({ url, onPageChange, navigationRef }: PdfDocumentViewerProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const pageRefs = useRef(new Map<number, HTMLDivElement>());
     const mountedRef = useRef(false);
     const currentPageRef = useRef(1);
+    const totalPagesRef = useRef(0);
     const [width, setWidth] = useState(0);
     const [document, setDocument] = useState<{ total: number; aspect: number } | null>(null);
     const [nearbyPages, setNearbyPages] = useState(new Set([1]));
@@ -43,6 +46,7 @@ function PdfDocumentViewer({ url, onPageChange }: PdfDocumentViewerProps) {
             const firstPage = await pdf.getPage(1);
             if (!mountedRef.current) return;
             const viewport = firstPage.getViewport({ scale: 1 });
+            totalPagesRef.current = pdf.numPages;
             setDocument({ total: pdf.numPages, aspect: viewport.height / viewport.width });
             onPageChange(1, pdf.numPages);
         } catch {
@@ -123,13 +127,32 @@ function PdfDocumentViewer({ url, onPageChange }: PdfDocumentViewerProps) {
         else pageRefs.current.delete(number);
     }, []);
 
+    const goToPage = useCallback((page: number) => {
+        const container = containerRef.current;
+        const element = pageRefs.current.get(page);
+        // React-PDF retains its initial link handler, so read the loaded count
+        // from a ref rather than capturing the document's initial null state.
+        const total = totalPagesRef.current;
+        if (!container || !element || !Number.isInteger(page) || page < 1 || page > total) return;
+        const padding = Number.parseFloat(getComputedStyle(container).paddingTop) || 0;
+        const top = element.getBoundingClientRect().top - container.getBoundingClientRect().top
+            + container.scrollTop - container.clientTop - padding;
+        // Jump directly so distant pages do not render every intermediate canvas.
+        container.scrollTo({ top, behavior: 'instant' });
+        currentPageRef.current = page;
+        onPageChange(page, total);
+        container.focus({ preventScroll: true });
+    }, [onPageChange]);
+
+    useImperativeHandle(navigationRef, () => ({ goToPage }), [goToPage]);
+
     return (
         <div ref={containerRef} role="region" aria-label="PDF preview" tabIndex={0}
             className="h-full w-full overflow-auto overscroll-contain p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
             <Document
                 file={url}
                 onLoadSuccess={loaded}
-                onItemClick={({ pageNumber }) => pageRefs.current.get(pageNumber)?.scrollIntoView({ block: 'start' })}
+                onItemClick={({ pageNumber }) => goToPage(pageNumber)}
                 externalLinkTarget="_blank"
                 externalLinkRel="noopener noreferrer"
                 loading={<p className="p-8 text-center text-sm text-white/70">Opening PDF…</p>}

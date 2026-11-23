@@ -1,12 +1,14 @@
 'use client';
 
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { ExternalLink, FileText, GraduationCap, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AiDetectionResult } from '@/features/ai/types/ai.type';
 import ResearchAssistantPanel from '@/features/research/components/ResearchAssistantPanel';
 import PaperFeedbackPanel from '@/features/conferences/components/PaperFeedbackPanel';
 import PdfPreview from './PdfPreview';
+import PdfPageNavigation from './PdfPageNavigation';
+import type { PdfViewerHandle } from '../types/editor.type';
 
 export type PreviewTab = 'pdf' | 'assistant' | 'review';
 
@@ -84,6 +86,7 @@ function PreviewPane({
     onJumpToLine,
     onApplyReplacement,
 }: PreviewPaneProps) {
+    const pdfViewerRef = useRef<PdfViewerHandle | null>(null);
     const [pdfPosition, setPdfPosition] = useState<{ url: string; page: number; total: number } | null>(null);
     const position = pdfPosition?.url === pdfUrl ? pdfPosition : null;
     const handlePdfPageChange = useCallback((page: number, total: number) => {
@@ -134,14 +137,12 @@ function PreviewPane({
                 {activeTab === 'pdf' && pdfUrl && (
                     <div className="ml-auto flex shrink-0 items-center gap-2">
                         {position && (
-                            <span
-                                role="status"
-                                aria-label={`PDF page ${position.page} of ${position.total}`}
-                                title={`Page ${position.page} of ${position.total}`}
-                                className="whitespace-nowrap rounded-md bg-surface-muted px-2 py-1 text-xs font-medium tabular-nums text-ink-muted"
-                            >
-                                {position.page}/{position.total}
-                            </span>
+                            <PdfPageNavigation
+                                key={pdfUrl}
+                                page={position.page}
+                                total={position.total}
+                                onNavigate={(page) => pdfViewerRef.current?.goToPage(page)}
+                            />
                         )}
                         <a
                             href={pdfUrl}
@@ -164,6 +165,7 @@ function PreviewPane({
                     isResizing={isResizing}
                     hasError={hasCompileError}
                     onPageChange={handlePdfPageChange}
+                    navigationRef={pdfViewerRef}
                 />
             </div>
 
