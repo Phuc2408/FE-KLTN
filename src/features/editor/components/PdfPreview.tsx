@@ -1,25 +1,40 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import type { Ref } from 'react';
 import { FileText } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n';
+import type { PdfViewerHandle } from '../types/editor.type';
+
+const PdfDocumentViewer = dynamic(() => import('./PdfDocumentViewer'), {
+    ssr: false,
+    loading: () => <OpeningPdf />,
+});
+
+function OpeningPdf() {
+    const { t } = useT();
+    return <p className="p-8 text-center text-sm text-white/70">{t("Opening PDF…")}</p>;
+}
 
 interface PdfPreviewProps {
     pdfUrl: string | null;
     isCompiling: boolean;
     isResizing: boolean;
     hasError: boolean;
+    onPageChange: (page: number, total: number) => void;
+    navigationRef: Ref<PdfViewerHandle>;
 }
 
 /** Body of the PDF tab. The surrounding panel/tab bar lives in PreviewPane. */
-export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError }: PdfPreviewProps) {
+export default function PdfPreview({ pdfUrl, isCompiling, isResizing, hasError, onPageChange, navigationRef }: PdfPreviewProps) {
     const { t } = useT();
     return (
         <div className="relative h-full w-full flex-1 overflow-hidden bg-viewer">
             {pdfUrl ? (
-                <iframe
-                    src={`${pdfUrl}#toolbar=0&view=FitH&navpanes=0`}
-                    title={t("PDF preview")}
-                    className={cn('h-full w-full border-none', isResizing && 'pointer-events-none')}
-                />
+                <div className={cn('h-full w-full', isResizing && 'pointer-events-none')}>
+                    <PdfDocumentViewer key={pdfUrl} url={pdfUrl} onPageChange={onPageChange} navigationRef={navigationRef} />
+                </div>
             ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
                     <FileText className="size-14 text-white/15" strokeWidth={1} aria-hidden />
