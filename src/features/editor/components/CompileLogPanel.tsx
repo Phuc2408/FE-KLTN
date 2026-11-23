@@ -28,7 +28,7 @@ function CompileLogPanel({
     onClose,
 }: CompileLogPanelProps) {
     const { t, rich } = useT();
-    const [showRaw, setShowRaw] = useState(false);
+    const [showRaw, setShowRaw] = useState(entries.length === 0);
     const { panelRef, height, maxHeight, minHeight, isResizing, collapsed, toggleCollapsed, resizeHandlers } = useCompileLogResize();
     const counts = countBySeverity(entries);
 
@@ -67,7 +67,7 @@ function CompileLogPanel({
                     <button
                         type="button"
                         onClick={() => {
-                            setShowRaw((value) => !value);
+                            setShowRaw((value) => collapsed || !value);
                             if (collapsed) toggleCollapsed();
                         }}
                         className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
@@ -96,9 +96,16 @@ function CompileLogPanel({
                 </div>
             </header>
 
-            <div hidden={collapsed} className="scrollbar-slim min-h-0 flex-1 overflow-y-auto">
+            <div
+                hidden={collapsed}
+                role="region"
+                aria-label={t("Compile log contents")}
+                tabIndex={0}
+                style={{ scrollbarGutter: 'stable', scrollbarColor: 'var(--ink-subtle) var(--surface-muted)' }}
+                className="min-h-0 flex-1 overflow-x-auto overflow-y-scroll overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+            >
                 {showRaw ? (
-                    <pre className="whitespace-pre-wrap p-3 font-mono text-[11.5px] leading-relaxed text-ink-muted">
+                    <pre className="min-w-full w-max whitespace-pre p-3 font-mono text-[11.5px] leading-relaxed text-ink-muted">
                         {rawLog}
                     </pre>
                 ) : entries.length === 0 ? (
