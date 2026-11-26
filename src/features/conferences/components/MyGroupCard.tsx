@@ -56,8 +56,9 @@ export function MyGroupCard({ group, papers, selfEmail, onLeave, onAddPaper, tab
                     <h3 className="text-sm font-bold text-ink">{t("Group papers ({papersCount})", { papersCount: papers.length })}</h3>
                     <StatusSummary papers={papers} />
                 </div>
-                <Button size="sm" onClick={onAddPaper} className="shadow-xs">
+                {papers.length === 0 && <Button size="sm" onClick={onAddPaper} className="shadow-xs">
                     <FilePlus2 className="size-3.5" aria-hidden />{t("Add paper")}</Button>
+                }
             </div>
 
             {papers.length > 0 ? (

@@ -45,6 +45,26 @@ const createPaperA = (conferenceId: string) => {
 };
 
 describe("mock conference review workflow", () => {
+    it("limits the whole group to one paper and preserves the existing paper", () => {
+        const conference = createRivf();
+        const firstGroup = createGroup(conference.id, "Same group", [studentA, studentB]);
+        const first = conferenceStore.createPaper(conference.id, { projectId: "first", title: "First" }, studentA);
+        expect(() => conferenceStore.createPaper(conference.id, { projectId: "second", title: "Second" }, studentB))
+            .toThrow("Each group can have only one paper");
+        expect(conferenceStore.getConference(conference.id, studentA).papers.map(p => p.id)).toEqual([first.id]);
+        expect(first.groupId).toBe(firstGroup.id);
+    });
+
+    it("rejects student annotations but accepts replies to the assigned lecturer", () => {
+        const conference = createRivf();
+        const paper = createPaperA(conference.id);
+        const { version } = conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        const at = { versionId: version.id, page: 1, x: 0.2, y: 0.3, text: "Feedback" };
+        expect(() => conferenceStore.addComment(paper.id, at, [], studentA)).toThrow(expect.objectContaining({ status: 403 }));
+        const comment = conferenceStore.addComment(paper.id, at, [], advisor);
+        const reply = conferenceStore.addComment(paper.id, { ...at, parentId: comment.id, x: 0.9, y: 0.9, text: "Reply" }, [], studentA);
+        expect(reply).toMatchObject({ parentId: comment.id, x: 0.2, y: 0.3, authorRole: "student" });
+    });
     beforeEach(() => {
         localStorage.clear();
         conferenceStore.reset();

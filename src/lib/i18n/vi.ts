@@ -3,6 +3,8 @@
  * wording. A test checks that each t("…") in the source has an entry here.
  */
 export const vi: Readonly<Record<string, string>> = {
+    "Each group can have only one paper in a conference. Open the existing paper to edit it or submit a new version.": "Mỗi nhóm chỉ có một bài trong mỗi hội nghị. Hãy mở bài hiện có để chỉnh sửa hoặc nộp phiên bản mới.",
+    "Only assigned lecturers can create comments. Students can reply to comments.": "Chỉ giảng viên được phân công mới được tạo nhận xét. Sinh viên có thể trả lời nhận xét.",
     " · extracted from the current LaTeX file": " · trích từ file LaTeX hiện tại",
     " · selection": " · phần đã chọn",
     " · whole document (PDF)": " · toàn bộ tài liệu (PDF)",

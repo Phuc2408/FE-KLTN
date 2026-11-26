@@ -87,6 +87,8 @@ describe('ConferenceDetailPage', () => {
             expect(container.querySelector('main h1')?.textContent).toBe(conference.name);
             expect(container.querySelector('header')?.textContent).not.toContain(conference.name);
             expect(text()).toContain('Your group');
+            expect(button('Add paper')).toBeUndefined();
+            expect(button('Add a paper')).toBeUndefined();
             expect(text()).toContain('Nhóm A');
             expect(text()).toContain('sv2@gm.uit.edu.vn');
             expect(text()).not.toContain('Open the editor');
@@ -113,6 +115,12 @@ describe('ConferenceDetailPage', () => {
 
             expect(text()).toContain('You are not in a group in this conference');
             expect(text()).not.toContain('Add paper');
+        });
+
+        it('offers the first paper when the group is still empty', async () => {
+            await renderPage({ groups: [mine], papers: [], ungroupedEmails: [], currentUserRole: 'student' });
+            expect(button('Add paper')).toBeDefined();
+            expect(button('Add a paper')).toBeDefined();
         });
     });
 

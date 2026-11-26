@@ -598,7 +598,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 <ShareProjectDialog open projectId={sharingPaper.projectId} projectTitle={sharingPaper.title} onClose={() => setSharingPaper(null)} />
             )}
 
-            {isAddingPaper && myGroup && (
+            {isAddingPaper && myGroup && !(papersByGroup.get(myGroup.id)?.length) && (
                 <AddPaperDialog
                     conference={conference}
                     group={myGroup}

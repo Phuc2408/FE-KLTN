@@ -724,6 +724,9 @@ export const conferenceStore = {
         if (!input.projectId) {
             throw new Error("Choose the project that holds the paper.");
         }
+        if (state.papers.some((paper) => paper.conferenceId === conferenceId && paper.groupId === group.id)) {
+            throw new Error("Each group can have only one paper in a conference. Open the existing paper to edit it or submit a new version.");
+        }
         if (state.papers.some((paper) => paper.projectId === input.projectId)) {
             throw new Error("This project is already attached to another paper.");
         }
@@ -905,6 +908,7 @@ export const conferenceStore = {
     ): PaperComment {
         const { conference, paper, role } = requirePaper(paperId, user);
         if (role !== 'student' && !canReviewConference(conference, user)) throw forbidden('You are not assigned to review this conference.');
+        if (!input.parentId && !canReviewConference(conference, user)) throw forbidden('Only assigned lecturers can create comments. Students can reply to comments.');
         const text = input.text.trim();
         if (!text && images.length === 0) {
             throw new Error("Write a comment or attach an image.");

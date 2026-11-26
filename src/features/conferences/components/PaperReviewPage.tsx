@@ -182,10 +182,10 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                 setActiveCommentId(commentId);
                                 if (commentId) setSideTab('comments');
                             }}
-                            canComment={canDiscuss && !commentSaving}
-                            draft={currentDraft}
+                            canComment={isAdvisor && !commentSaving}
+                            draft={isAdvisor ? currentDraft : null}
                             onDraft={(selection) => {
-                                if (!versionId) return;
+                                if (!isAdvisor || !versionId || commentSaving) return;
                                 setDraft({ ...selection, versionId });
                                 setActiveCommentId(null);
                                 setSideTab('comments');
@@ -209,7 +209,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                     <div className="scrollbar-slim min-h-0 flex-1 overflow-y-auto">
                         {sideTab === 'comments' ? (
                             <>
-                                {currentDraft && (
+                                {isAdvisor && currentDraft && (
                                     <div className="p-3">
                                         <CommentComposer
                                             quote={currentDraft.selection?.quote}
@@ -232,7 +232,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                         />
                                     </div>
                                 )}
-                                {(!currentDraft || versionComments.length > 0) && <CommentList
+                                {(!isAdvisor || !currentDraft || versionComments.length > 0) && <CommentList
                                     paperId={paper.id}
                                     comments={versionComments}
                                     activeCommentId={activeCommentId}

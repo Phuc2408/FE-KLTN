@@ -421,6 +421,10 @@ function AttachPaper({
 
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
+        if (selected && selected.paperCount > 0) {
+            setError(t("Each group can have only one paper in a conference. Open the existing paper to edit it or submit a new version."));
+            return;
+        }
         setSubmitting(true);
         setError(null);
         try {
@@ -481,8 +485,13 @@ function AttachPaper({
                         className="h-10"
                     />
                     <p className="text-xs text-ink-muted">{t("The paper belongs to your group in the conference. Each conference uses its own project; to submit to another conference, make a copy and bring over what you need.")}</p>
+                    {selected && selected.paperCount > 0 && (
+                        <p className="text-xs text-ink-muted">{t("Each group can have only one paper in a conference. Open the existing paper to edit it or submit a new version.")}{' '}
+                            <Link href={`/conferences/${selected.id}`} className="font-semibold text-brand hover:underline">{t("Open conference")}</Link>
+                        </p>
+                    )}
                     {error && <p className="text-xs font-medium text-danger-ink">{t(error)}</p>}
-                    <Button type="submit" loading={submitting} disabled={!conferenceId}>{t("Attach to conference")}</Button>
+                    <Button type="submit" loading={submitting} disabled={!conferenceId || Boolean(selected && selected.paperCount > 0)}>{t("Attach to conference")}</Button>
                 </form>
             )}
         </div>
