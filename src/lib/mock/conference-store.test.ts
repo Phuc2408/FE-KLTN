@@ -45,6 +45,16 @@ const createPaperA = (conferenceId: string) => {
 };
 
 describe("mock conference review workflow", () => {
+    it("keeps whole-paper feedback and student replies independent from review decisions", () => {
+        const conference = createRivf(), paper = createPaperA(conference.id);
+        const { version } = conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        const general = conferenceStore.addComment(paper.id, { scope: 'paper', versionId: version.id, text: 'Fix layout' }, [], advisor);
+        expect(general).toMatchObject({ page: null, x: null, y: null, selection: null });
+        const reply = conferenceStore.addComment(paper.id, { parentId: general.id, versionId: version.id, text: 'Updated', page: 1, x: 0.5, y: 0.5 }, [], studentA);
+        expect(reply).toMatchObject({ parentId: general.id, page: null, x: null, y: null });
+        expect(conferenceStore.getPaper(paper.id, advisor).paper.status).toBe('submitted');
+        expect(() => conferenceStore.addComment(paper.id, { scope: 'paper', versionId: version.id, text: 'Student root' }, [], studentA)).toThrow(expect.objectContaining({ status: 403 }));
+    });
     it("limits the whole group to one paper and preserves the existing paper", () => {
         const conference = createRivf();
         const firstGroup = createGroup(conference.id, "Same group", [studentA, studentB]);

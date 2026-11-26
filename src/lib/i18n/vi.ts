@@ -3,6 +3,16 @@
  * wording. A test checks that each t("…") in the source has an entry here.
  */
 export const vi: Readonly<Record<string, string>> = {
+    "Lecturer": "Giảng viên",
+    "Review decision": "Quyết định duyệt",
+    "Review decision note": "Ghi chú cho quyết định duyệt",
+    "Note with the review decision (optional)": "Ghi chú kèm quyết định duyệt (không bắt buộc)",
+    "Whole paper": "Toàn bài",
+    "Open discussion": "Mở trao đổi",
+    "General feedback text": "Nội dung nhận xét chung",
+    "Feedback on layout, formatting, structure or the whole paper…": "Nhận xét về bố cục, định dạng, cấu trúc hoặc toàn bài…",
+    "Discuss the whole paper without pinning a spot. This does not change the review decision.": "Trao đổi về toàn bài mà không cần ghim vị trí. Gửi nhận xét không làm thay đổi quyết định duyệt.",
+    "General feedback cannot quote a PDF passage.": "Nhận xét chung không gắn với đoạn văn cụ thể trong PDF.",
     "Each group can have only one paper in a conference. Open the existing paper to edit it or submit a new version.": "Mỗi nhóm chỉ có một bài trong mỗi hội nghị. Hãy mở bài hiện có để chỉnh sửa hoặc nộp phiên bản mới.",
     "Only assigned lecturers can create comments. Students can reply to comments.": "Chỉ giảng viên được phân công mới được tạo nhận xét. Sinh viên có thể trả lời nhận xét.",
     " · extracted from the current LaTeX file": " · trích từ file LaTeX hiện tại",

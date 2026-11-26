@@ -29,7 +29,7 @@ export const deleteConferenceConfirmation = (name: string) => ({
 
 /** Reading order — page, then top to bottom — which also numbers the pins. */
 export const orderComments = (comments: PaperComment[]) =>
-    [...comments].sort((first, second) => first.page - second.page || first.y - second.y);
+    [...comments].sort((first, second) => (first.page ?? 0) - (second.page ?? 0) || (first.y ?? 0) - (second.y ?? 0));
 
 export const latestVersion =(paper: Paper) => paper.versions[paper.versions.length - 1] ?? null;
 

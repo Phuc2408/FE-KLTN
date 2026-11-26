@@ -12,13 +12,14 @@ interface CommentComposerProps {
     className?: string;
     quote?: string;
     page?: number;
+    general?: boolean;
 }
 
 /**
  * Sidebar draft with quoted PDF context. Images come from the picker, from a
  * pasted screenshot (Ctrl+V) or from a drop onto the box.
  */
-export function CommentComposer({ onSave, onCancel, className, quote, page }: CommentComposerProps) {
+export function CommentComposer({ onSave, onCancel, className, quote, page, general = false }: CommentComposerProps) {
     const { t } = useT();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [text, setText] = useState('');
@@ -99,7 +100,7 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
             )}
         >
             <div className="mb-3 flex items-center justify-between gap-2 text-[13px] font-semibold text-ink">
-                <span>{t("New comment")}</span>
+                <span>{general ? t("General feedback") : t("New comment")}</span>
                 {page && <span className="text-xs font-normal text-ink-muted">{t("Page {page}", { page })}</span>}
             </div>
             {quote && (
@@ -130,8 +131,8 @@ export function CommentComposer({ onSave, onCancel, className, quote, page }: Co
                     }
                 }}
                 rows={3}
-                placeholder={t("Comment on this passage… (paste images with Ctrl+V)")}
-                aria-label={t("Comment text")}
+                placeholder={general ? t("Feedback on layout, formatting, structure or the whole paper…") : t("Comment on this passage… (paste images with Ctrl+V)")}
+                aria-label={general ? t("General feedback text") : t("Comment text")}
                 className="w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-line"
             />
 

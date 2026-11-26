@@ -54,11 +54,12 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
     const review = usePaperReview(paperId);
     const [activeCommentId, setActiveCommentId] = useState<string | null>(searchParams.get('comment'));
     const [sideTab, setSideTab] = useState<SideTab>('comments');
-    const [draft, setDraft] = useState<(CommentDraft & { versionId: string }) | null>(null);
+    const [draft, setDraft] = useState<((CommentDraft | { scope: 'paper' }) & { versionId: string }) | null>(null);
     const [commentSaving, setCommentSaving] = useState(false);
 
     const { conference, paper, role, versionId } = review;
     const currentDraft = draft?.versionId === versionId ? draft : null;
+    const currentPdfDraft = currentDraft && !('scope' in currentDraft) ? currentDraft : null;
 
     // A deep link to a comment opens the version it was left on.
     useEffect(() => {
@@ -183,7 +184,7 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                                 if (commentId) setSideTab('comments');
                             }}
                             canComment={isAdvisor && !commentSaving}
-                            draft={isAdvisor ? currentDraft : null}
+                            draft={isAdvisor ? currentPdfDraft : null}
                             onDraft={(selection) => {
                                 if (!isAdvisor || !versionId || commentSaving) return;
                                 setDraft({ ...selection, versionId });
@@ -209,11 +210,25 @@ export default function PaperReviewPage({ paperId }: { paperId: string }) {
                     <div className="scrollbar-slim min-h-0 flex-1 overflow-y-auto">
                         {sideTab === 'comments' ? (
                             <>
+                                {isAdvisor && versionId && (
+                                    <div className="border-b border-line p-3">
+                                        <Button fullWidth variant="secondary" disabled={commentSaving}
+                                            onClick={() => {
+                                                setDraft({ scope: 'paper', versionId });
+                                                setActiveCommentId(null);
+                                            }}>
+                                            <MessageSquareText className="size-4" aria-hidden />{t("General feedback")}
+                                        </Button>
+                                        <p className="mt-2 text-xs text-ink-subtle">{t("Discuss the whole paper without pinning a spot. This does not change the review decision.")}</p>
+                                    </div>
+                                )}
                                 {isAdvisor && currentDraft && (
                                     <div className="p-3">
                                         <CommentComposer
-                                            quote={currentDraft.selection?.quote}
-                                            page={currentDraft.page}
+                                            key={`${currentDraft.versionId}-${'scope' in currentDraft ? 'paper' : 'page'}`}
+                                            general={'scope' in currentDraft}
+                                            quote={currentPdfDraft?.selection?.quote}
+                                            page={currentPdfDraft?.page}
                                             onCancel={() => setDraft(null)}
                                             onSave={async (text, images) => {
                                                 setCommentSaving(true);
@@ -411,12 +426,13 @@ function AdvisorActions({
 
     return (
         <div>
+            <p className="mb-2 text-xs font-semibold text-ink-muted">{t("Review decision")}</p>
             <textarea
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder={t("General feedback for the group (optional)")}
-                aria-label={t("General feedback")}
+                placeholder={t("Note with the review decision (optional)")}
+                aria-label={t("Review decision note")}
                 className={cn(textareaClass, 'text-[13px]')}
             />
             <div className="mt-2 grid grid-cols-2 gap-2">

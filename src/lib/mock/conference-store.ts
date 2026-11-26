@@ -928,17 +928,19 @@ export const conferenceStore = {
 
         const parent = input.parentId ? paper.comments.find(comment => comment.id === input.parentId && comment.versionId === input.versionId) : null;
         if (input.parentId && !parent) throw notFound('The parent comment is not on this version.');
+        const general = parent ? parent.page === null : input.scope === 'paper';
+        if (general && input.selection != null) throw new Error('General feedback cannot quote a PDF passage.');
 
-        const clamp = (value: number) => Math.min(1, Math.max(0, Number(value) || 0));
+        const clamp = (value: number | null | undefined) => Math.min(1, Math.max(0, Number(value) || 0));
         const comment: PaperComment = {
             id: uid(),
             versionId: input.versionId,
-            page: parent?.page ?? Math.max(1, Math.floor(Number(input.page) || 1)),
-            x: parent?.x ?? clamp(input.x),
-            y: parent?.y ?? clamp(input.y),
+            page: parent ? parent.page : general ? null : Math.max(1, Math.floor(Number(input.page) || 1)),
+            x: parent ? parent.x : general ? null : clamp(input.x),
+            y: parent ? parent.y : general ? null : clamp(input.y),
             text,
             attachments: images.map((image) => ({ id: uid(), ...image })),
-            selection: parent ? null : input.selection ?? null,
+            selection: parent || general ? null : input.selection ?? null,
             author: toPerson(user),
             authorRole: role === 'student' ? 'student' : 'advisor',
             createdAt: new Date().toISOString(),

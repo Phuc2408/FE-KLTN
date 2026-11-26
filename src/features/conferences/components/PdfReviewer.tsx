@@ -115,7 +115,10 @@ export default function PdfReviewer({
         setPending(null);
         window.getSelection()?.removeAllRanges();
     };
-    const ordered = orderComments(comments);
+    const ordered = orderComments(comments).filter(
+        (comment): comment is PaperComment & { page: number; x: number; y: number } =>
+            comment.page !== null && comment.x !== null && comment.y !== null,
+    );
     const numberOf = new Map(ordered.map((comment, index) => [comment.id, index + 1]));
     const lastPending = pending?.rects.at(-1);
 

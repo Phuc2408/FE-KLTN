@@ -101,6 +101,20 @@ describe('review page comment permissions', () => {
         expect(container.textContent).toContain('New comment');
     });
 
+    it('posts independent whole-paper feedback without fake PDF coordinates or a review decision', async () => {
+        await render(teacher, 'advisor');
+        await act(async () => button('General feedback').click());
+        const field = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="General feedback text"]')!;
+        expect(field).not.toBeNull();
+        await act(async () => {
+            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Please fix the layout.');
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await act(async () => button('Post comment').click());
+        expect(review.addComment).toHaveBeenCalledWith({ scope: 'paper', versionId: 'v1', text: 'Please fix the layout.', images: [] });
+        expect(review.review).not.toHaveBeenCalled();
+    });
+
     it('hides an open annotation draft when the current user loses reviewer access', async () => {
         await render(teacher, 'advisor');
         await act(async () => button('PDF draft event').click());

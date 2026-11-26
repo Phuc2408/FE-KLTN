@@ -42,6 +42,7 @@ export function CommentList({
     const cards = useRef(new Map<string, HTMLLIElement>());
     const replyFields = useRef(new Map<string, HTMLTextAreaElement>());
     const threads = commentThreads(comments);
+    const pinNumbers = new Map(threads.filter(({ root }) => root.page !== null).map(({ root }, index) => [root.id, index + 1]));
     const selectedRoot = commentRootId(comments, activeCommentId);
     const sendingRef = useRef(false);
 
@@ -89,7 +90,7 @@ export function CommentList({
                 })}
             </p>
             <ul className="space-y-3 px-3">
-                {threads.map(({ root, replies }, index) => {
+                {threads.map(({ root, replies }) => {
                     const active = root.id === selectedRoot;
                     const expanded = active || replyTo === root.id;
                     return (
@@ -119,24 +120,29 @@ export function CommentList({
                                         type="button"
                                         onClick={() => onSelect(root.id)}
                                         className="min-w-0 flex-1 text-left"
-                                        title={t("Show on the PDF")}
+                                        title={root.page === null ? t("Open discussion") : t("Show on the PDF")}
                                     >
                                         <span className="block text-[13px] font-semibold text-ink">
                                             {root.author.name}
                                         </span>
                                         <span className="block text-[11px] text-ink-subtle">
-                                            {root.authorRole === 'advisor' ? 'Lecturer · ' : ''}{t("Page {page} ·", { page: root.page })}{' '}
+                                            {root.authorRole === 'advisor' ? `${t("Lecturer")} · ` : ''}
+                                            {root.page === null ? `${t("Whole paper")} ·` : t("Page {page} ·", { page: root.page })}{' '}
                                             {formatRelativeTime(root.createdAt, locale)}
                                         </span>
                                     </button>
-                                    <button
+                                    {root.page === null ? (
+                                        <span aria-label={t("Whole paper")} className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                                            <MessageSquare className="size-3.5" aria-hidden />
+                                        </span>
+                                    ) : <button
                                         type="button"
                                         onClick={() => onSelect(root.id)}
-                                        aria-label={t("Show comment {value} on the PDF", { value: index + 1 })}
+                                        aria-label={t("Show comment {value} on the PDF", { value: pinNumbers.get(root.id) })}
                                         className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-bold text-brand"
                                     >
-                                        {index + 1}
-                                    </button>
+                                        {pinNumbers.get(root.id)}
+                                    </button>}
                                     {root.author.id === currentUserId && (
                                         <button
                                             type="button"
@@ -169,7 +175,7 @@ export function CommentList({
                                 <button
                                     type="button"
                                     onClick={() => onSelect(root.id)}
-                                    title={t("Show on the PDF")}
+                                    title={root.page === null ? t("Open discussion") : t("Show on the PDF")}
                                     className="block w-full text-left"
                                 >
                                     <span

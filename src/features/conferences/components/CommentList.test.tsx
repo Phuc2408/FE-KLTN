@@ -33,12 +33,12 @@ describe('review comment cards', () => {
     const onSelect = vi.fn(),
         onReply = vi.fn(),
         onDelete = vi.fn();
-    const render = async (activeCommentId: string | null = null) =>
+    const render = async (activeCommentId: string | null = null, comments: PaperComment[] = [rootComment, reply]) =>
         act(async () =>
             root.render(
                 createElement(CommentList, {
                     paperId: 'paper',
-                    comments: [rootComment, reply],
+                    comments,
                     activeCommentId,
                     onSelect,
                     onReply,
@@ -99,5 +99,23 @@ describe('review comment cards', () => {
         expect(buttons).toHaveLength(1);
         await act(async () => buttons[0].click());
         expect(onDelete).toHaveBeenCalledWith(reply);
+    });
+
+    it('shows a whole-paper thread and replies without a fake page or shifting PDF pin numbers', async () => {
+        const general = { ...rootComment, id: 'general', page: null, x: null, y: null, text: 'Fix the overall layout', selection: null };
+        const response = { ...reply, id: 'general-reply', parentId: general.id, page: null, x: null, y: null };
+        await render(response.id, [general, rootComment, response]);
+        expect(container.textContent).toContain('Whole paper');
+        expect(container.textContent).not.toContain('Page null');
+        expect(container.textContent).toContain('Student response');
+        expect(container.querySelectorAll('button[aria-label="Show comment 1 on the PDF"]')).toHaveLength(1);
+        expect(container.querySelector('[data-comment-thread="general"] button[aria-label^="Show comment"]')).toBeNull();
+        const field = container.querySelector<HTMLTextAreaElement>('textarea')!;
+        await act(async () => {
+            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Layout updated');
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await act(async () => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+        expect(onReply).toHaveBeenCalledWith(general, 'Layout updated');
     });
 });

@@ -726,6 +726,7 @@ async function handleConferences({ method, segments, body, config }: MockContext
             id,
             {
                 versionId: String(form.get("versionId") ?? ""),
+                ...(form.get('scope') === 'paper' ? { scope: 'paper' as const } : {}),
                 ...(form.get('parentId') ? { parentId: String(form.get('parentId')) } : {}),
                 page: Number(form.get("page")),
                 x: Number(form.get("x")),

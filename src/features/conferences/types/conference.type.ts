@@ -90,11 +90,11 @@ export interface CommentDraft {
 export interface PaperComment {
     id: string;
     versionId: string;
-    /** 1-based page number. */
-    page: number;
+    /** Null means feedback on the whole PDF version. */
+    page: number | null;
     /** Pin position as a fraction (0–1) of the page width/height. */
-    x: number;
-    y: number;
+    x: number | null;
+    y: number | null;
     text: string;
     /** Images (screenshots, sketches) shown under the comment. */
     attachments: CommentAttachment[];
@@ -180,11 +180,12 @@ export interface UpdatePaperInput {
 }
 
 export interface CreateCommentInput {
+    scope?: 'page' | 'paper';
     parentId?: string;
     versionId: string;
-    page: number;
-    x: number;
-    y: number;
+    page?: number | null;
+    x?: number | null;
+    y?: number | null;
     text: string;
     images: File[];
     selection?: PdfTextSelection | null;
