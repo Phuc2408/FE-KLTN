@@ -183,7 +183,7 @@ function Header({
                 )}
 
                 {compileStatus === 'success' && (
-                    <span className="flex items-center gap-1.5 rounded bg-brand-soft px-2.5 py-1.5 text-[12px] font-medium text-brand-soft-ink">
+                    <span className="flex items-center gap-1.5 rounded border border-emerald-600 bg-white px-2.5 py-1.5 text-[12px] font-medium text-emerald-700">
                         <CheckCircle2 className="size-3.5" aria-hidden />{t("Compiled")}</span>
                 )}
 
