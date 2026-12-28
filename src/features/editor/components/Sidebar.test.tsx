@@ -25,6 +25,9 @@ describe('editor sidebar', () => {
     let container: HTMLDivElement;
     let root: Root;
     const props = (overrides: Partial<Parameters<typeof Sidebar>[0]> = {}) => ({
+        width: 256,
+        hidden: false,
+        onHide: vi.fn(),
         fileTree: tree,
         fileTreeHeight: 400,
         startResizingY: vi.fn(),

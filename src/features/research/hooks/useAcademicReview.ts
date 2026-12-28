@@ -106,8 +106,11 @@ export function useAcademicReview(
         const open = state.items.filter((item) => item.state === 'open');
         useAcademicMarksStore.getState().publish(
             markRunRef.current,
-            state.items.map((item) => ({ key: item.key, from: item.sourceStart, to: item.sourceStart + item.original.length,
-                text: item.original, line: item.line })),
+            state.items.map((item) => {
+                // Once accepted, the suggestion is what stands in the paper.
+                const text = item.state === 'accepted' && item.applied ? item.applied : item.original;
+                return { key: item.key, from: item.sourceStart, to: item.sourceStart + text.length, text, line: item.line };
+            }),
             open.map((item) => item.key),
             Object.fromEntries(open.map((item) => [item.key, detailOf(item)])),
         );

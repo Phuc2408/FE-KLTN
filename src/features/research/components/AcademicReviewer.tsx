@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
     Check,
     ChevronLeft,
@@ -87,6 +87,15 @@ function LineButton({ item, onReveal }: { item: AcademicItem; onReveal: (key: st
     );
 }
 
+/** Lets a click anywhere on a card find its sentence; its buttons, and selecting text to copy, keep their own meaning. */
+const revealOnClick = (reveal: () => void) => (event: MouseEvent<HTMLElement>) => {
+    const selection = window.getSelection();
+    // The sentence selected in the editor by the previous card does not count.
+    const isSelecting = Boolean(selection?.toString()) && event.currentTarget.contains(selection!.anchorNode);
+    if ((event.target as Element).closest('button') || isSelecting) return;
+    reveal();
+};
+
 function SuggestionCard({ item, review, active }: { item: AcademicItem; review: AcademicReview; active: boolean }) {
     const { t } = useT();
     const option = item.options[item.current];
@@ -94,7 +103,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
 
     if (item.state === 'accepted') {
         return (
-            <li className="flex items-start gap-2.5 p-3">
+            <li onClick={revealOnClick(() => onReveal(item.key))} className="flex cursor-pointer items-start gap-2.5 p-3 hover:bg-surface-muted">
                 <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
                 <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-semibold text-ink">{t("Applied to the paper ·")}{" "}<LineButton item={item} onReveal={onReveal} />
@@ -114,7 +123,7 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
 
     if (item.state === 'dismissed') {
         return (
-            <li className="flex items-center gap-2.5 p-3">
+            <li onClick={revealOnClick(() => onReveal(item.key))} className="flex cursor-pointer items-center gap-2.5 p-3 hover:bg-surface-muted">
                 <X className="size-4 shrink-0 text-ink-subtle" aria-hidden />
                 <p className="min-w-0 flex-1 truncate text-[11.5px] text-ink-subtle">
                     <LineButton item={item} onReveal={onReveal} /> · {item.original}
@@ -133,7 +142,8 @@ function SuggestionCard({ item, review, active }: { item: AcademicItem; review: 
     return (
         <li
             id={`academic-card-${item.key}`}
-            className={cn('scroll-mt-2 p-3.5 transition-colors', active && 'bg-brand-soft/40 shadow-[inset_3px_0_0_var(--brand)]')}
+            onClick={revealOnClick(() => onReveal(item.key))}
+            className={cn('scroll-mt-2 cursor-pointer p-3.5 transition-colors', active && 'bg-brand-soft/40 shadow-[inset_3px_0_0_var(--brand)]')}
             aria-label={t("Suggestion for line {line}", { line: item.line })}
             aria-current={active || undefined}
         >

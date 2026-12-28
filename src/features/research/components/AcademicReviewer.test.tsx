@@ -157,6 +157,20 @@ describe('Academic reviewer', () => {
         expect(useAcademicMarksStore.getState().openKeys).toEqual(['0:1']);
     });
 
+    it('finds the sentence from a click anywhere on its card, also once accepted', async () => {
+        const reveal = () => useAcademicMarksStore.getState().reveal?.key;
+        await click('Analyze');
+        await act(async () => container.querySelector<HTMLElement>('#academic-card-0\\:1')!.click());
+        expect(reveal()).toBe('0:1');
+
+        await click('Accept');
+        expect(reveal()).toBe('0:1');                                      // a button keeps its own meaning
+        expect(useAcademicMarksStore.getState().marks[0].text).toBe(PROPOSAL);
+        await click('Applied');
+        await act(async () => [...container.querySelectorAll('li')].find((row) => row.textContent?.includes(PROPOSAL))!.click());
+        expect(reveal()).toBe('0:0');
+    });
+
     it('scrolls to the card of a sentence clicked in the editor', async () => {
         const scroll = vi.fn();
         Element.prototype.scrollIntoView = scroll;

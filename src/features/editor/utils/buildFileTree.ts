@@ -68,6 +68,12 @@ export const getAncestorIds = (nodes: ProjectNode[], nodeId: string): string[] =
     return ancestors;
 };
 
+/** The text file at a path reported by LaTeX, or null when it is not one of the project's. */
+export const findFileByPath = (nodes: ProjectNode[], path: string | undefined): ProjectNode | null =>
+    path
+        ? nodes.find((node) => node.type === 'file' && getNodePath(nodes, node.id) === path) ?? null
+        : null;
+
 /**
  * Path of a node from the project root, as the backend reports it and
  * `\includegraphics` expects it, e.g. `images/chart.png`. The root itself is

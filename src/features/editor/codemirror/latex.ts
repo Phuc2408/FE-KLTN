@@ -38,7 +38,10 @@ const COMMANDS: Completion[] = [
     { label: '\\date', type: 'keyword', detail: '{date}', apply: '\\date{}' },
 ];
 
-const ENVIRONMENTS = [
+/** Names without the backslash, also used to recognise typos. */
+export const LATEX_COMMANDS = COMMANDS.map(({ label }) => label.slice(1));
+
+export const ENVIRONMENTS = [
     'document', 'itemize', 'enumerate', 'description', 'figure', 'table', 'tabular',
     'equation', 'align', 'gather', 'center', 'quote', 'verbatim', 'abstract',
     'thebibliography', 'matrix', 'cases', 'algorithm',

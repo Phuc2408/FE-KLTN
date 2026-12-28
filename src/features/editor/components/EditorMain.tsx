@@ -31,7 +31,7 @@ import {
     MAX_ASSET_BYTES,
     uploadErrorMessage,
 } from '../utils/assetFiles';
-import { getAncestorIds, getNodePath } from '../utils/buildFileTree';
+import { findFileByPath, getAncestorIds, getNodePath } from '../utils/buildFileTree';
 import {
     applyEdits,
     graphicsDirs,
@@ -40,11 +40,13 @@ import {
     renameDirs,
     type ReferenceRename,
 } from '../utils/fileReferences';
+import { suggestLatexFix, type LatexFix } from '../utils/latexQuickFix';
+import type { LatexLogEntry } from '../utils/parseLatexLog';
 import { saveBeforeCompile } from '../utils/saveBeforeCompile';
 import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
 import Header from './Header';
-import Sidebar from './Sidebar';
+import Sidebar, { SidebarRail } from './Sidebar';
 import CodeEditor, { type CodeEditorHandle, type ReferenceTarget } from './CodeEditor';
 import CompileLogPanel from './CompileLogPanel';
 import EditorNotice, { EditorNoticeData } from './EditorNotice';
@@ -141,18 +143,31 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         useProject(projectId);
 
     const [editedCode, setEditedCode] = useState<string | null>(null);
+    const fileTreeRef = useRef(fileTree);
     const [isUploadingAsset, setIsUploadingAsset] = useState(false);
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<FileContentResponse | null>(null);
     const [assetPreviewCandidates, setAssetPreviewCandidates] = useState<string[]>([]);
     const [assetPreviewIndex, setAssetPreviewIndex] = useState(0);
     const [uploadedAssetPreviewMap, setUploadedAssetPreviewMap] = useState<Record<string, string>>({});
-    const [gotoLine, setGotoLine] = useState<{ line: number; nonce: number } | null>(null);
+    const [gotoLine, setGotoLine] = useState<{ nodeId: string | null; line: number; nonce: number } | null>(null);
     const [previewTab, setPreviewTab] = useState<PreviewTab>('pdf');
 
     // A click on a sentence the academic reviewer highlighted opens the assistant, where its suggestion is.
     useEffect(() => useAcademicMarksStore.subscribe((state, previous) => {
         if (state.picked && state.picked !== previous.picked) setPreviewTab('assistant');
+    }), []);
+    useEffect(() => useAcademicMarksStore.getState().setOpenNode(selectedNodeId), [selectedNodeId]);
+
+    // A card about a sentence of another file opens that file; its editor then shows the sentence.
+    useEffect(() => useAcademicMarksStore.subscribe((state, previous) => {
+        if (
+            state.reveal && state.reveal !== previous.reveal && state.nodeId && state.nodeId !== state.openNodeId
+            && fileTreeRef.current.some((node) => node.id === state.nodeId)
+        ) {
+            setGotoLine(null);
+            setSelectedNodeId(state.nodeId);
+        }
     }), []);
     const [selectedText, setSelectedText] = useState('');
     const [isShareOpen, setIsShareOpen] = useState(false);
@@ -199,6 +214,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const loadedNodeId = selectedNode?.type === 'file' && (
         collaboration.enabled ? Boolean(collaboration.binding) : selectedFile?.nodeId === selectedNodeId
     ) ? selectedNodeId : null;
+    /** Whether the open file's text is in the editor, so that its line numbers mean something. */
+    const isTextShown = Boolean(loadedNodeId) && (
+        !collaboration.enabled || collaboration.canEdit
+        || collaboration.status === 'synced' || collaboration.status === 'syncing'
+    );
     const projectSnapshot = useProjectSourceSnapshot(projectId, fileTree, mainNodeId, loadedNodeId, code);
     const documentAi = useAiDetector(projectId, null, projectSnapshot);
     const ai = aiScope === 'project' ? documentAi : fileAi;
@@ -219,7 +239,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
      * while the user types.
      */
     const codeRef = useRef(code);
-    const fileTreeRef = useRef(fileTree);
     const mainFileRef = useRef(mainFile);
     const mainNodeIdRef = useRef(mainNodeId);
     const selectedFileRef = useRef(selectedFile);
@@ -818,12 +837,58 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     }, [projectId, refreshProject]);
 
     const handleSelectNode = useCallback((node: ProjectNode) => {
+        setGotoLine(null);
         setSelectedNodeId(node.id);
     }, []);
 
     const handleJumpToLine = useCallback((line: number) => {
-        setGotoLine({ line, nonce: Date.now() });
+        setGotoLine({ nodeId: selectedNodeIdRef.current, line, nonce: Date.now() });
     }, []);
+
+    /** Keyed by path, so typing (which changes neither the tree nor the log) keeps it stable. */
+    const logFiles = useMemo(() => new Map(
+        [...new Set(compiler.logEntries.map((entry) => entry.file))]
+            .map((path) => [path, findFileByPath(visibleFileTree, path)?.id ?? null])
+    ), [compiler.logEntries, visibleFileTree]);
+
+    const canOpenLogEntry = useCallback(
+        (entry: LatexLogEntry) => Boolean(entry.line && logFiles.get(entry.file)),
+        [logFiles]
+    );
+
+    /** Opens the file an entry is about, which need not be the one being edited. */
+    const handleOpenLogEntry = useCallback((entry: LatexLogEntry) => {
+        const nodeId = logFiles.get(entry.file);
+        if (!nodeId || !entry.line) return;
+        setSelectedNodeId(nodeId);
+        setGotoLine({ nodeId, line: entry.line, nonce: Date.now() });
+    }, [logFiles]);
+
+    const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
+    const canEditOpenFile = canEditProject && (!collaboration.enabled || collaboration.canEdit);
+    /** Fixes for the open file's errors, against its current text: they go once the text is corrected. */
+    const logFixes = useMemo(() => {
+        const fixes = new Map<number, LatexFix>();
+        if (showCompileLog && isTextShown && canEditOpenFile) {
+            compiler.logEntries.forEach((entry) => {
+                const fix = logFiles.get(entry.file) === selectedNodeId && suggestLatexFix(code, entry);
+                if (fix) fixes.set(entry.id, fix);
+            });
+        }
+        return fixes;
+    }, [canEditOpenFile, code, compiler.logEntries, isTextShown, logFiles, selectedNodeId, showCompileLog]);
+
+    const handleApplyFix = useCallback(
+        (entry: LatexLogEntry) => editorHandleRef.current?.fixError(entry) ?? false,
+        []
+    );
+
+    const fileDiagnostics = useMemo(
+        () => isTextShown
+            ? compiler.logEntries.filter((entry) => logFiles.get(entry.file) === selectedNodeId)
+            : [],
+        [compiler.logEntries, isTextShown, logFiles, selectedNodeId]
+    );
 
     const handleSelectOutline = useCallback(
         (item: { lineNumber: number }) => handleJumpToLine(item.lineNumber),
@@ -962,7 +1027,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         );
     }
 
-    const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
 
     return (
         <div className="editor-shell flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
@@ -985,6 +1049,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
             <div id="main-content" tabIndex={-1} className="relative flex flex-1 overflow-hidden outline-none">
                 <Sidebar
+                    width={layout.sidebarWidth}
+                    hidden={layout.isSidebarHidden}
+                    onHide={layout.toggleSidebar}
                     fileTree={visibleFileTree}
                     fileTreeHeight={layout.fileTreeHeight}
                     isResizingY={layout.isResizingY}
@@ -1004,6 +1071,39 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onDeleteNode={handleDeleteNode}
                     onDropFiles={handleDropFilesToTree}
                 />
+
+                {layout.isSidebarHidden ? <SidebarRail onShow={layout.toggleSidebar} /> : (
+                    <div
+                        onMouseDown={(event) => {
+                            if (event.button === 0) layout.startResizingSidebar();
+                        }}
+                        onDoubleClick={layout.resetSidebarWidth}
+                        onKeyDown={(event) => {
+                            const step = event.shiftKey ? 80 : 24;
+                            if (event.key === 'ArrowLeft') layout.nudgeSidebarWidth(-step);
+                            else if (event.key === 'ArrowRight') layout.nudgeSidebarWidth(step);
+                            else if (event.key === 'Enter') layout.resetSidebarWidth();
+                            else return;
+                            event.preventDefault();
+                        }}
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-controls="editor-sidebar"
+                        aria-label={t("Resize the sidebar: arrow keys adjust, Enter or double-click resets")}
+                        aria-valuemin={layout.minSidebarWidth}
+                        aria-valuemax={layout.maxSidebarWidth}
+                        aria-valuenow={layout.sidebarWidth}
+                        tabIndex={0}
+                        title={t("Drag to resize · double-click to reset")}
+                        className={`group hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line outline-none transition-colors md:flex
+                            ${layout.isResizingSidebar ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
+                    >
+                        <span
+                            className={`h-8 w-0.5 rounded-full transition-colors ${layout.isResizingSidebar ? 'bg-white/80' : 'bg-line-strong group-hover:bg-brand group-focus-visible:bg-white'}`}
+                            aria-hidden
+                        />
+                    </div>
+                )}
 
                 {selectedNode?.type === 'asset' ? (
                     <main className="flex flex-1 items-center justify-center overflow-auto bg-canvas-accent p-6">
@@ -1040,9 +1140,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             onDropImages={handleDropImagesToEditor}
                             onDropProblem={showDropProblem}
                             isUploadingAsset={isUploadingAsset}
-                            gotoLine={gotoLine}
+                            gotoLine={isTextShown && gotoLine?.nodeId === selectedNodeId ? gotoLine : null}
                             onSelectionChange={setSelectedText}
-                            diagnostics={compiler.logEntries}
+                            diagnostics={fileDiagnostics}
+                            nodeId={selectedNode.id}
+                            isTextShown={isTextShown}
                             collaboration={collaboration.binding}
                             readOnly={!canEditProject || (collaboration.enabled && !collaboration.canEdit)}
                         />
@@ -1051,7 +1153,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             <CompileLogPanel
                                 entries={compiler.logEntries}
                                 rawLog={compiler.rawLog}
-                                onJumpToLine={handleJumpToLine}
+                                canOpenEntry={canOpenLogEntry}
+                                onOpenEntry={handleOpenLogEntry}
+                                fixes={logFixes}
+                                onApplyFix={handleApplyFix}
                                 onClose={compiler.clearLog}
                             />
                         )}
@@ -1107,7 +1212,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     getSource={getCurrentSource}
                     pdfUrl={compiler.pdfUrl}
                     isCompiling={compiler.isCompiling}
-                    isResizing={layout.isResizingX}
+                    isResizing={layout.isResizingX || layout.isResizingSidebar}
                     hasCompileError={compiler.status === 'error'}
                     aiResult={ai.result}
                     isScanning={ai.isScanning}

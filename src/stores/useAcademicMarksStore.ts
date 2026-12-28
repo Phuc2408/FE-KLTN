@@ -23,6 +23,9 @@ export type AcademicViewMode = 'cards' | 'inline';
 interface AcademicMarksState {
     /** Changes on every new analysis; the editor drops the marks of an older one. */
     runId: number;
+    /** The file open in the editor, and the one the marks were found in. */
+    openNodeId: string | null;
+    nodeId: string | null;
     marks: AcademicMark[];
     /** Keys still waiting for the writer; accepted or dismissed sentences are not highlighted. */
     openKeys: string[];
@@ -37,6 +40,9 @@ interface AcademicMarksState {
     picked: { key: string; nonce: number } | null;
     /** The editor tells the panel the writer pressed a button of the inline view. */
     action: { key: string; kind: InlineAction; nonce: number } | null;
+    setOpenNode: (nodeId: string | null) => void;
+    /** The editor showed the sentence, so opening the file again later does not jump to it. */
+    consumeReveal: () => void;
     startRun: () => number;
     publish: (runId: number, marks: AcademicMark[], openKeys: string[], details?: Record<string, InlineDetail>) => void;
     revealMark: (key: string) => void;
@@ -52,6 +58,8 @@ const nextNonce = () => ++nonce;
 
 export const useAcademicMarksStore = create<AcademicMarksState>((set, get) => ({
     runId: 0,
+    openNodeId: null,
+    nodeId: null,
     marks: [],
     openKeys: [],
     details: {},
@@ -62,9 +70,11 @@ export const useAcademicMarksStore = create<AcademicMarksState>((set, get) => ({
     picked: null,
     action: null,
 
+    setOpenNode: (openNodeId) => set({ openNodeId }),
+    consumeReveal: () => set({ reveal: null }),
     startRun: () => {
         const runId = get().runId + 1;
-        set({ runId, marks: [], openKeys: [], details: {}, activeKey: null, reveal: null, picked: null, action: null });
+        set({ runId, nodeId: get().openNodeId, marks: [], openKeys: [], details: {}, activeKey: null, reveal: null, picked: null, action: null });
         return runId;
     },
     publish: (runId, marks, openKeys, details = {}) => {
@@ -77,6 +87,6 @@ export const useAcademicMarksStore = create<AcademicMarksState>((set, get) => ({
     setVisible: (visible) => set({ visible }),
     setMode: (mode) => set({ mode }),
     clear: () => set((state) => ({
-        runId: state.runId + 1, marks: [], openKeys: [], details: {}, activeKey: null, reveal: null, picked: null, action: null,
+        runId: state.runId + 1, nodeId: null, marks: [], openKeys: [], details: {}, activeKey: null, reveal: null, picked: null, action: null,
     })),
 }));

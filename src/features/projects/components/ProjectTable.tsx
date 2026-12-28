@@ -27,14 +27,6 @@ import type { ProjectDownload } from "../hooks/useProjectDownloads";
 import { IProject, ProjectView } from "../types/project.type";
 import { msg, useT } from "@/lib/i18n";
 
-/**
- * A row's buttons appear when the pointer is on the row. They stay while one of
- * them has focus, while the row's menu is open, and on touch screens, which
- * have no hover.
- */
-const SHOWN_ON_HOVER =
-    "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100";
-
 interface ProjectTableProps {
     projects: IProject[];
     loading: boolean;
@@ -236,10 +228,9 @@ export const ProjectTable = ({
                                   </td>
 
                                   <td className="px-6 py-4">
-                                      {/* The row opens the project on a click; its buttons and menu items must not.
-                                          While a download runs, the buttons stay in view to show it. */}
+                                      {/* The row opens the project on a click; its buttons and menu items must not. */}
                                       <div
-                                          className={`flex items-center justify-end gap-1 transition-opacity ${downloading ? '' : SHOWN_ON_HOVER}`}
+                                          className="flex items-center justify-end gap-1"
                                           onClick={(event) => event.stopPropagation()}
                                           onKeyDown={(event) => event.stopPropagation()}
                                       >
