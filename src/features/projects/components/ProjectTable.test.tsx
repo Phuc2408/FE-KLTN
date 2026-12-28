@@ -141,13 +141,9 @@ describe("ProjectTable", () => {
         expect(items.some((item) => item?.includes("Luận văn"))).toBe(false);
     });
 
-    it("shows a row's buttons on hover only, but keeps them while one has focus or the menu is open", async () => {
+    it("shows a row's buttons without waiting for the pointer", async () => {
         await renderWithDownloads();
-
-        expect(actions().className).toContain("[@media(hover:hover)]:opacity-0");
-        expect(actions().className).toContain("group-hover:opacity-100");
-        expect(actions().className).toContain("focus-within:opacity-100");
-        expect(actions().className).toContain("has-[[aria-expanded=true]]:opacity-100");
+        expect(actions().className).not.toContain("opacity-0");
     });
 
     it("copies or downloads a project without opening it", async () => {
@@ -167,7 +163,7 @@ describe("ProjectTable", () => {
         expect(push).not.toHaveBeenCalled();
     });
 
-    it("says the PDF is compiling, and keeps the buttons in view, until it is downloaded", async () => {
+    it("says the PDF is compiling until it is downloaded", async () => {
         await renderWithDownloads({ "1": { kind: "pdf", status: "busy", message: "Compiling the PDF…" } });
 
         expect(row()!.querySelector("[role=status]")?.textContent).toBe("Compiling the PDF…");
@@ -175,7 +171,6 @@ describe("ProjectTable", () => {
         expect(buttonNamed("Download PDF")!.disabled).toBe(true);
         expect(buttonNamed("Download ZIP")!.disabled).toBe(true);
         expect(buttonNamed("Download ZIP")!.hasAttribute("aria-busy")).toBe(false);
-        expect(actions().className).not.toContain("opacity-0");
     });
 
     it("says in the row why a download failed", async () => {
