@@ -143,6 +143,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         useProject(projectId);
 
     const [editedCode, setEditedCode] = useState<string | null>(null);
+    const fileTreeRef = useRef(fileTree);
     const [isUploadingAsset, setIsUploadingAsset] = useState(false);
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<FileContentResponse | null>(null);
@@ -155,6 +156,18 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     // A click on a sentence the academic reviewer highlighted opens the assistant, where its suggestion is.
     useEffect(() => useAcademicMarksStore.subscribe((state, previous) => {
         if (state.picked && state.picked !== previous.picked) setPreviewTab('assistant');
+    }), []);
+    useEffect(() => useAcademicMarksStore.getState().setOpenNode(selectedNodeId), [selectedNodeId]);
+
+    // A card about a sentence of another file opens that file; its editor then shows the sentence.
+    useEffect(() => useAcademicMarksStore.subscribe((state, previous) => {
+        if (
+            state.reveal && state.reveal !== previous.reveal && state.nodeId && state.nodeId !== state.openNodeId
+            && fileTreeRef.current.some((node) => node.id === state.nodeId)
+        ) {
+            setGotoLine(null);
+            setSelectedNodeId(state.nodeId);
+        }
     }), []);
     const [selectedText, setSelectedText] = useState('');
     const [isShareOpen, setIsShareOpen] = useState(false);
@@ -226,7 +239,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
      * while the user types.
      */
     const codeRef = useRef(code);
-    const fileTreeRef = useRef(fileTree);
     const mainFileRef = useRef(mainFile);
     const mainNodeIdRef = useRef(mainNodeId);
     const selectedFileRef = useRef(selectedFile);
@@ -1131,6 +1143,8 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             gotoLine={isTextShown && gotoLine?.nodeId === selectedNodeId ? gotoLine : null}
                             onSelectionChange={setSelectedText}
                             diagnostics={fileDiagnostics}
+                            nodeId={selectedNode.id}
+                            isTextShown={isTextShown}
                             collaboration={collaboration.binding}
                             readOnly={!canEditProject || (collaboration.enabled && !collaboration.canEdit)}
                         />

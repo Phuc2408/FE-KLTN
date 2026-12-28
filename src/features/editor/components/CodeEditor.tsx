@@ -173,6 +173,10 @@ interface CodeEditorProps {
     onSelectionChange?: (selected: string) => void;
     /** Compile errors, rendered inline as squiggles plus gutter markers. */
     diagnostics?: LatexLogEntry[];
+    /** The file shown, to tell its academic marks from those of another file. */
+    nodeId?: string | null;
+    /** False while the file's text is still loading, when nothing can be placed in it yet. */
+    isTextShown?: boolean;
     /** When present, Y.Text is the document source of truth instead of `code`. */
     collaboration?: CodeMirrorCollaborationBinding | null;
     /** Covers both viewer permissions and the initial synchronization window. */
@@ -189,6 +193,8 @@ export default function CodeEditor({
     gotoLine = null,
     onSelectionChange,
     diagnostics = [],
+    nodeId = null,
+    isTextShown = true,
     collaboration = null,
     readOnly = false,
     handleRef,
@@ -221,7 +227,8 @@ export default function CodeEditor({
     const handledJumpRef = useRef<number | null>(null);
 
     const [fontSize, setFontSize] = useState(13);
-    const [isReady, setIsReady] = useState(false);
+    /** The live view. Rebuilding it (realtime room, language) must rerun the effects that draw on it. */
+    const [readyView, setReadyView] = useState<EditorView | null>(null);
     const [isFileDragOver, setIsFileDragOver] = useState(false);
 
     // The status counters are cosmetic, so they run against a deferred copy of
@@ -379,7 +386,7 @@ export default function CodeEditor({
         });
 
         viewRef.current = view;
-        setIsReady(true);
+        setReadyView(view);
 
         // Image drops are caught on the whole editor in the capture phase.
         // CodeMirror's own handlers only cover the text itself, so a drop on the
@@ -461,7 +468,7 @@ export default function CodeEditor({
             view.dom.removeEventListener('drop', handleDrop, true);
             view.destroy();
             viewRef.current = null;
-            setIsReady(false);
+            setReadyView(null);
         };
         // The view is rebuilt only when switching between REST and a Yjs room.
         // `code` remains synchronized by the effect below in REST mode.
@@ -528,8 +535,8 @@ export default function CodeEditor({
     // ------------------------------------------------- academic reviewer marks
 
     useEffect(() => {
-        const view = viewRef.current;
-        if (!view || !isReady) {
+        const view = readyView;
+        if (!view || !isTextShown) {
             return;
         }
 
@@ -549,6 +556,9 @@ export default function CodeEditor({
         const shown = (state: MarksState) => state.visible || state.mode === 'inline';
 
         const apply = (state: MarksState, previous?: MarksState) => {
+            if (state.nodeId !== nodeId) {
+                return; // Another file's sentences; its editor shows them once it is open.
+            }
             const effects = [];
             const fresh = !previous || previous.runId !== state.runId || shown(previous) !== shown(state);
             if (fresh) {
@@ -569,6 +579,7 @@ export default function CodeEditor({
             }
 
             if (state.reveal && state.reveal !== previous?.reveal) {
+                state.consumeReveal();
                 const mark = state.marks.find((item) => item.key === state.reveal?.key);
                 const found = findAcademicMark(view.state, state.reveal.key);
                 const at = found ?? (mark ? (() => {
@@ -591,13 +602,13 @@ export default function CodeEditor({
 
         apply(useAcademicMarksStore.getState());
         return useAcademicMarksStore.subscribe((state, previous) => apply(state, previous));
-    }, [isReady]);
+    }, [readyView, isTextShown, nodeId]);
 
     // ---------------------------------------------------------- diagnostics
 
     useEffect(() => {
-        const view = viewRef.current;
-        if (!view || !isReady) {
+        const view = readyView;
+        if (!view) {
             return;
         }
 
@@ -619,7 +630,7 @@ export default function CodeEditor({
         // Deliberately not keyed on `code`: CodeMirror remaps diagnostic ranges
         // through subsequent edits, so re-setting them on every keystroke would
         // snap them back to stale line numbers.
-    }, [diagnostics, isReady, t]);
+    }, [diagnostics, readyView, t]);
 
     // -------------------------------------------------------------- toolbar
 
