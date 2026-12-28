@@ -3,6 +3,9 @@
  * wording. A test checks that each t("…") in the source has an entry here.
  */
 export const vi: Readonly<Record<string, string>> = {
+    "Show files and outline": "Hiện danh sách file và mục lục",
+    "Hide files and outline": "Ẩn danh sách file và mục lục",
+    "Resize the sidebar: arrow keys adjust, Enter or double-click resets": "Đổi độ rộng cột trái: mũi tên trái/phải để chỉnh, Enter hoặc nháy đúp để đặt lại",
     "Suggested fix for line {line}": "Gợi ý sửa dòng {line}",
     "Suggested fix: add at line {line}": "Gợi ý sửa: thêm vào dòng {line}",
     "Fix applied. Compile again to check.": "Đã sửa. Biên dịch lại để kiểm tra.",

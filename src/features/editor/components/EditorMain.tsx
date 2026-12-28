@@ -46,7 +46,7 @@ import { saveBeforeCompile } from '../utils/saveBeforeCompile';
 import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
 import Header from './Header';
-import Sidebar from './Sidebar';
+import Sidebar, { SidebarRail } from './Sidebar';
 import CodeEditor, { type CodeEditorHandle, type ReferenceTarget } from './CodeEditor';
 import CompileLogPanel from './CompileLogPanel';
 import EditorNotice, { EditorNoticeData } from './EditorNotice';
@@ -1037,6 +1037,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
 
             <div id="main-content" tabIndex={-1} className="relative flex flex-1 overflow-hidden outline-none">
                 <Sidebar
+                    width={layout.sidebarWidth}
+                    hidden={layout.isSidebarHidden}
+                    onHide={layout.toggleSidebar}
                     fileTree={visibleFileTree}
                     fileTreeHeight={layout.fileTreeHeight}
                     isResizingY={layout.isResizingY}
@@ -1056,6 +1059,39 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     onDeleteNode={handleDeleteNode}
                     onDropFiles={handleDropFilesToTree}
                 />
+
+                {layout.isSidebarHidden ? <SidebarRail onShow={layout.toggleSidebar} /> : (
+                    <div
+                        onMouseDown={(event) => {
+                            if (event.button === 0) layout.startResizingSidebar();
+                        }}
+                        onDoubleClick={layout.resetSidebarWidth}
+                        onKeyDown={(event) => {
+                            const step = event.shiftKey ? 80 : 24;
+                            if (event.key === 'ArrowLeft') layout.nudgeSidebarWidth(-step);
+                            else if (event.key === 'ArrowRight') layout.nudgeSidebarWidth(step);
+                            else if (event.key === 'Enter') layout.resetSidebarWidth();
+                            else return;
+                            event.preventDefault();
+                        }}
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-controls="editor-sidebar"
+                        aria-label={t("Resize the sidebar: arrow keys adjust, Enter or double-click resets")}
+                        aria-valuemin={layout.minSidebarWidth}
+                        aria-valuemax={layout.maxSidebarWidth}
+                        aria-valuenow={layout.sidebarWidth}
+                        tabIndex={0}
+                        title={t("Drag to resize · double-click to reset")}
+                        className={`group hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-line outline-none transition-colors md:flex
+                            ${layout.isResizingSidebar ? 'bg-brand' : 'bg-surface-muted hover:bg-brand/40 focus-visible:bg-brand'}`}
+                    >
+                        <span
+                            className={`h-8 w-0.5 rounded-full transition-colors ${layout.isResizingSidebar ? 'bg-white/80' : 'bg-line-strong group-hover:bg-brand group-focus-visible:bg-white'}`}
+                            aria-hidden
+                        />
+                    </div>
+                )}
 
                 {selectedNode?.type === 'asset' ? (
                     <main className="flex flex-1 items-center justify-center overflow-auto bg-canvas-accent p-6">
@@ -1162,7 +1198,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                     getSource={getCurrentSource}
                     pdfUrl={compiler.pdfUrl}
                     isCompiling={compiler.isCompiling}
-                    isResizing={layout.isResizingX}
+                    isResizing={layout.isResizingX || layout.isResizingSidebar}
                     hasCompileError={compiler.status === 'error'}
                     aiResult={ai.result}
                     isScanning={ai.isScanning}

@@ -7,6 +7,8 @@ import {
     FolderPlus,
     ListTree,
     Loader2,
+    PanelLeftClose,
+    PanelLeftOpen,
     Search,
     Upload,
 } from 'lucide-react';
@@ -20,7 +22,17 @@ import { useT } from '@/lib/i18n';
 /** Drop target meaning the project's top level rather than a folder. */
 const ROOT_DROP = '';
 
+const HIDE_BUTTON_ID = 'editor-sidebar-hide';
+const SHOW_BUTTON_ID = 'editor-sidebar-show';
+
+/** Hiding and showing swap one button for the other, so keyboard focus moves along. */
+const focusSoon = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
+
 interface SidebarProps {
+    width: number;
+    /** Kept mounted while hidden, so open folders and the search survive. */
+    hidden: boolean;
+    onHide: () => void;
     fileTree: ProjectNode[];
     fileTreeHeight: number;
     startResizingY: () => void;
@@ -48,6 +60,9 @@ interface SidebarProps {
  * skip the whole file tree + outline reconciliation.
  */
 function Sidebar({
+    width,
+    hidden,
+    onHide,
     fileTree,
     fileTreeHeight,
     startResizingY,
@@ -225,7 +240,11 @@ function Sidebar({
     };
 
     return (
-        <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-line bg-canvas-accent md:flex">
+        <aside
+            id="editor-sidebar"
+            style={{ width }}
+            className={cn('hidden h-full shrink-0 flex-col bg-canvas-accent', !hidden && 'md:flex')}
+        >
             {/* FILE TREE — also the drop zone for files dragged from the computer */}
             <div
                 style={{ height: fileTreeHeight }}
@@ -274,6 +293,17 @@ function Sidebar({
                                 accept={ASSET_ACCEPT}
                                 onChange={handleFileSelected}
                             />
+                            <span className="mx-0.5 h-4 w-px bg-line" aria-hidden />
+                            <IconButton
+                                id={HIDE_BUTTON_ID}
+                                label={t("Hide files and outline")}
+                                onClick={() => {
+                                    onHide();
+                                    focusSoon(SHOW_BUTTON_ID);
+                                }}
+                            >
+                                <PanelLeftClose className="size-3.5" aria-hidden />
+                            </IconButton>
                         </div>
                     </div>
 
@@ -404,12 +434,33 @@ function Sidebar({
 
 export default memo(Sidebar);
 
+/** Takes the sidebar's place while it is hidden, with the button that brings it back. */
+export function SidebarRail({ onShow }: { onShow: () => void }) {
+    const { t } = useT();
+    return (
+        <div className="hidden w-9 shrink-0 justify-center border-r border-line bg-canvas-accent pt-2.5 md:flex">
+            <IconButton
+                id={SHOW_BUTTON_ID}
+                label={t("Show files and outline")}
+                onClick={() => {
+                    onShow();
+                    focusSoon(HIDE_BUTTON_ID);
+                }}
+            >
+                <PanelLeftOpen className="size-4" aria-hidden />
+            </IconButton>
+        </div>
+    );
+}
+
 function IconButton({
+    id,
     label,
     onClick,
     disabled = false,
     children,
 }: {
+    id?: string;
     label: string;
     onClick: () => void;
     disabled?: boolean;
@@ -417,6 +468,7 @@ function IconButton({
 }) {
     return (
         <button
+            id={id}
             type="button"
             onClick={onClick}
             disabled={disabled}
