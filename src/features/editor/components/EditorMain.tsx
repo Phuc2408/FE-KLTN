@@ -31,7 +31,7 @@ import {
     MAX_ASSET_BYTES,
     uploadErrorMessage,
 } from '../utils/assetFiles';
-import { getAncestorIds, getNodePath } from '../utils/buildFileTree';
+import { findFileByPath, getAncestorIds, getNodePath } from '../utils/buildFileTree';
 import {
     applyEdits,
     graphicsDirs,
@@ -40,6 +40,8 @@ import {
     renameDirs,
     type ReferenceRename,
 } from '../utils/fileReferences';
+import { suggestLatexFix, type LatexFix } from '../utils/latexQuickFix';
+import type { LatexLogEntry } from '../utils/parseLatexLog';
 import { saveBeforeCompile } from '../utils/saveBeforeCompile';
 import { FileContentResponse, ProjectNode } from '../types/editor.type';
 
@@ -147,7 +149,7 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const [assetPreviewCandidates, setAssetPreviewCandidates] = useState<string[]>([]);
     const [assetPreviewIndex, setAssetPreviewIndex] = useState(0);
     const [uploadedAssetPreviewMap, setUploadedAssetPreviewMap] = useState<Record<string, string>>({});
-    const [gotoLine, setGotoLine] = useState<{ line: number; nonce: number } | null>(null);
+    const [gotoLine, setGotoLine] = useState<{ nodeId: string | null; line: number; nonce: number } | null>(null);
     const [previewTab, setPreviewTab] = useState<PreviewTab>('pdf');
 
     // A click on a sentence the academic reviewer highlighted opens the assistant, where its suggestion is.
@@ -199,6 +201,11 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     const loadedNodeId = selectedNode?.type === 'file' && (
         collaboration.enabled ? Boolean(collaboration.binding) : selectedFile?.nodeId === selectedNodeId
     ) ? selectedNodeId : null;
+    /** Whether the open file's text is in the editor, so that its line numbers mean something. */
+    const isTextShown = Boolean(loadedNodeId) && (
+        !collaboration.enabled || collaboration.canEdit
+        || collaboration.status === 'synced' || collaboration.status === 'syncing'
+    );
     const projectSnapshot = useProjectSourceSnapshot(projectId, fileTree, mainNodeId, loadedNodeId, code);
     const documentAi = useAiDetector(projectId, null, projectSnapshot);
     const ai = aiScope === 'project' ? documentAi : fileAi;
@@ -818,12 +825,58 @@ export default function EditorMain({ projectId }: EditorMainProps) {
     }, [projectId, refreshProject]);
 
     const handleSelectNode = useCallback((node: ProjectNode) => {
+        setGotoLine(null);
         setSelectedNodeId(node.id);
     }, []);
 
     const handleJumpToLine = useCallback((line: number) => {
-        setGotoLine({ line, nonce: Date.now() });
+        setGotoLine({ nodeId: selectedNodeIdRef.current, line, nonce: Date.now() });
     }, []);
+
+    /** Keyed by path, so typing (which changes neither the tree nor the log) keeps it stable. */
+    const logFiles = useMemo(() => new Map(
+        [...new Set(compiler.logEntries.map((entry) => entry.file))]
+            .map((path) => [path, findFileByPath(visibleFileTree, path)?.id ?? null])
+    ), [compiler.logEntries, visibleFileTree]);
+
+    const canOpenLogEntry = useCallback(
+        (entry: LatexLogEntry) => Boolean(entry.line && logFiles.get(entry.file)),
+        [logFiles]
+    );
+
+    /** Opens the file an entry is about, which need not be the one being edited. */
+    const handleOpenLogEntry = useCallback((entry: LatexLogEntry) => {
+        const nodeId = logFiles.get(entry.file);
+        if (!nodeId || !entry.line) return;
+        setSelectedNodeId(nodeId);
+        setGotoLine({ nodeId, line: entry.line, nonce: Date.now() });
+    }, [logFiles]);
+
+    const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
+    const canEditOpenFile = canEditProject && (!collaboration.enabled || collaboration.canEdit);
+    /** Fixes for the open file's errors, against its current text: they go once the text is corrected. */
+    const logFixes = useMemo(() => {
+        const fixes = new Map<number, LatexFix>();
+        if (showCompileLog && isTextShown && canEditOpenFile) {
+            compiler.logEntries.forEach((entry) => {
+                const fix = logFiles.get(entry.file) === selectedNodeId && suggestLatexFix(code, entry);
+                if (fix) fixes.set(entry.id, fix);
+            });
+        }
+        return fixes;
+    }, [canEditOpenFile, code, compiler.logEntries, isTextShown, logFiles, selectedNodeId, showCompileLog]);
+
+    const handleApplyFix = useCallback(
+        (entry: LatexLogEntry) => editorHandleRef.current?.fixError(entry) ?? false,
+        []
+    );
+
+    const fileDiagnostics = useMemo(
+        () => isTextShown
+            ? compiler.logEntries.filter((entry) => logFiles.get(entry.file) === selectedNodeId)
+            : [],
+        [compiler.logEntries, isTextShown, logFiles, selectedNodeId]
+    );
 
     const handleSelectOutline = useCallback(
         (item: { lineNumber: number }) => handleJumpToLine(item.lineNumber),
@@ -962,7 +1015,6 @@ export default function EditorMain({ projectId }: EditorMainProps) {
         );
     }
 
-    const showCompileLog = compiler.status === 'error' && Boolean(compiler.rawLog);
 
     return (
         <div className="editor-shell flex h-dvh flex-col overflow-hidden bg-canvas font-sans text-ink">
@@ -1040,9 +1092,9 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             onDropImages={handleDropImagesToEditor}
                             onDropProblem={showDropProblem}
                             isUploadingAsset={isUploadingAsset}
-                            gotoLine={gotoLine}
+                            gotoLine={isTextShown && gotoLine?.nodeId === selectedNodeId ? gotoLine : null}
                             onSelectionChange={setSelectedText}
-                            diagnostics={compiler.logEntries}
+                            diagnostics={fileDiagnostics}
                             collaboration={collaboration.binding}
                             readOnly={!canEditProject || (collaboration.enabled && !collaboration.canEdit)}
                         />
@@ -1051,7 +1103,10 @@ export default function EditorMain({ projectId }: EditorMainProps) {
                             <CompileLogPanel
                                 entries={compiler.logEntries}
                                 rawLog={compiler.rawLog}
-                                onJumpToLine={handleJumpToLine}
+                                canOpenEntry={canOpenLogEntry}
+                                onOpenEntry={handleOpenLogEntry}
+                                fixes={logFixes}
+                                onApplyFix={handleApplyFix}
                                 onClose={compiler.clearLog}
                             />
                         )}

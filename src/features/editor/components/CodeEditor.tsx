@@ -59,6 +59,7 @@ import {
     PROJECT_ASSET_TYPE,
 } from '../utils/assetFiles';
 import { LatexLogEntry } from '../utils/parseLatexLog';
+import { suggestLatexFix } from '../utils/latexQuickFix';
 import { useT } from '@/lib/i18n';
 
 const CAPTION_OPEN = '\\caption{';
@@ -149,6 +150,8 @@ export interface CodeEditorHandle {
     renameReferences(rename: ReferenceRename, dirs: string[]): number;
     /** Highlights references, e.g. ones updated while the file was closed. */
     flashReferences(targets: ReferenceTarget[]): number;
+    /** Applies the suggested fix for a compile error as one undo step; false when it no longer fits. */
+    fixError(entry: LatexLogEntry): boolean;
 }
 
 interface CodeEditorProps {
@@ -215,6 +218,8 @@ export default function CodeEditor({
     const pendingDropsRef = useRef(new Map<number, number>());
     const nextDropIdRef = useRef(0);
 
+    const handledJumpRef = useRef<number | null>(null);
+
     const [fontSize, setFontSize] = useState(13);
     const [isReady, setIsReady] = useState(false);
     const [isFileDragOver, setIsFileDragOver] = useState(false);
@@ -268,6 +273,27 @@ export default function CodeEditor({
                 .sort((first, second) => first.from - second.from);
             flashRanges(view, ranges);
             return ranges.length;
+        },
+        fixError(entry) {
+            const view = viewRef.current;
+            const fix = view && !view.state.readOnly && suggestLatexFix(view.state.doc.toString(), entry);
+            if (!view || !fix) {
+                return false;
+            }
+
+            const transaction = view.state.update({ changes: fix.edits, userEvent: 'input.fix' });
+            const ranges = fix.edits.map(({ from, to }) => ({
+                from: transaction.changes.mapPos(from, -1),
+                to: transaction.changes.mapPos(to, 1),
+            }));
+            view.dispatch(transaction);
+            view.dispatch({
+                selection: { anchor: ranges[0].to },
+                effects: EditorView.scrollIntoView(ranges[0].from, { y: 'center' }),
+            });
+            flashRanges(view, ranges.filter(({ from, to }) => from < to));
+            view.focus();
+            return true;
         },
     }), []);
 
@@ -482,9 +508,11 @@ export default function CodeEditor({
 
     useEffect(() => {
         const view = viewRef.current;
-        if (!view || !gotoLine) {
+        // The request is withheld while a document loads, so it can arrive twice.
+        if (!view || !gotoLine || handledJumpRef.current === gotoLine.nonce) {
             return;
         }
+        handledJumpRef.current = gotoLine.nonce;
 
         const lineNumber = Math.min(Math.max(gotoLine.line, 1), view.state.doc.lines);
         const line = view.state.doc.line(lineNumber);
@@ -583,7 +611,7 @@ export default function CodeEditor({
                     from: line.from,
                     to: line.to,
                     severity: entry.severity === 'info' ? 'info' : entry.severity,
-                    message: entry.detail ? `${entry.message}\n${entry.detail}` : entry.message,
+                    message: entry.hint ? `${t(entry.message)}\n${t(entry.hint)}` : t(entry.message),
                 } satisfies Diagnostic;
             });
 
@@ -591,7 +619,7 @@ export default function CodeEditor({
         // Deliberately not keyed on `code`: CodeMirror remaps diagnostic ranges
         // through subsequent edits, so re-setting them on every keystroke would
         // snap them back to stale line numbers.
-    }, [diagnostics, isReady]);
+    }, [diagnostics, isReady, t]);
 
     // -------------------------------------------------------------- toolbar
 
