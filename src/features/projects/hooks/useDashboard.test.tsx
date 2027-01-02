@@ -13,7 +13,7 @@ vi.mock('./useProjectCreation', () => ({ useProjectCreation: () => ({}) }));
 vi.mock('@/components/ui/ConfirmDialog', () => ({
     useConfirmDialog: () => ({ confirm: () => Promise.resolve(true), confirmDialog: null }),
 }));
-vi.mock('../services/project.service', () => ({ projectService: { getAll: vi.fn(), delete: vi.fn() } }));
+vi.mock('../services/project.service', () => ({ projectService: { getAll: vi.fn(), delete: vi.fn(), setStatus: vi.fn() } }));
 vi.mock('@/features/conferences/services/conference.service', () => ({
     conferenceService: { listPaperLinks: vi.fn(), removePaper: vi.fn() },
 }));
@@ -70,5 +70,15 @@ describe('deleting a project that is a conference paper', () => {
         vi.mocked(projectService.delete).mockRejectedValue(new Error(reason));
         await act(async () => dashboard().handleDeleteProject('p1'));
         expect(dashboard().error).toBe(reason);
+    });
+
+    it.each(['handleTrashProject', 'handleArchiveProject', 'handleRestoreProject'] as const)('%s says why the project did not move', async (action) => {
+        await render(null);
+        vi.mocked(projectService.setStatus).mockRejectedValue(new Error('Only the owner can do this.'));
+        await act(async () => dashboard()[action]('p1'));
+        expect(dashboard().error).toBe('Only the owner can do this.');
+        vi.mocked(projectService.setStatus).mockRejectedValue(undefined);
+        await act(async () => dashboard()[action]('p1'));
+        expect(dashboard().error).toBe('Could not move the project.');
     });
 });

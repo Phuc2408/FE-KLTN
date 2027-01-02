@@ -198,6 +198,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         } catch (err) {
             console.error(err);
             setProjects(snapshot);
+            setError(conferenceErrorMessage(err, t("Could not move the project.")));
         }
     };
 

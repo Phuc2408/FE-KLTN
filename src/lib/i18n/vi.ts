@@ -374,6 +374,7 @@ export const vi: Readonly<Record<string, string>> = {
     "Could not load the review.": "Không tải được thông tin duyệt bài.",
     "Could not load your projects.": "Không tải được danh sách dự án.",
     "Could not mark the paper as submitted.": "Chưa xác nhận được đã nộp.",
+    "Could not move the project.": "Không chuyển được dự án.",
     "Could not open the PDF.": "Không mở được file PDF.",
     "Could not open the PDF. Compile again or open the PDF in a new tab.": "Không mở được PDF. Hãy biên dịch lại hoặc mở PDF trong tab mới.",
     "Could not process the invitation.": "Không xử lý được lời mời.",
