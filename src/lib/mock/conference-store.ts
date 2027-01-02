@@ -1012,6 +1012,12 @@ export const conferenceStore = {
         if (comment.author.id !== user.id) {
             throw forbidden("Only the author can delete a comment.");
         }
+        if (paper.comments.some((item) => item.parentId === commentId)) {
+            throw Object.assign(new Error("A comment with replies cannot be deleted."), {
+                code: "COMMENT_HAS_REPLIES",
+                status: 409,
+            });
+        }
 
         paper.comments = paper.comments.filter((item) => item.id !== commentId);
         persist();
