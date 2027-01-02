@@ -110,6 +110,14 @@ describe('ConferenceDetailPage', () => {
             expect(groupItems.map((item) => item.textContent)).toEqual(['Leave group']);
         });
 
+        it.each([
+            ['draft', false], ['submitted', true], ['changes_requested', true], ['completed', true],
+        ] as const)('can withdraw its paper only before submitting it: %s', async (status, kept) => {
+            await renderPage({ groups: [mine], papers: [paper('p1', 'g1', status)], ungroupedEmails: [], currentUserRole: 'student' });
+            const items = await openMenu('Options for Bài p1');
+            expect(items[2].disabled).toBe(kept);
+        });
+
         it('explains how to get into a group when they have none', async () => {
             await renderPage({ groups: [], papers: [], ungroupedEmails: [SELF], currentUserRole: 'student' });
 

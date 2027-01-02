@@ -304,23 +304,50 @@ describe("mock conference review workflow", () => {
         expect(() => conferenceStore.updatePaper(paper.id, { title: "X" }, advisor)).toThrow(expect.objectContaining({ status: 403 }));
     });
 
-    it("lets the group withdraw a paper until it is approved, and the advisor at any time", () => {
+    it("lets the group withdraw a paper until it is submitted, and an administrator at any time", () => {
         const conference = createRivf();
         const draft = createPaperA(conference.id);
-        const { version } = conferenceStore.submitVersion(draft.id, pdf(), "", studentA, BEFORE_DEADLINE);
 
-        expect(conferenceStore.removePaper(draft.id, studentA)).toEqual({ removedFileIds: [version.id] });
+        expect(() => conferenceStore.assertProjectDeletable("project-a")).not.toThrow();
+        expect(conferenceStore.removePaper(draft.id, studentA)).toEqual({ removedFileIds: [] });
         expect(conferenceStore.getConference(conference.id, advisor).papers).toEqual([]);
         expect(conferenceStore.listNotifications(advisor)[0]).toMatchObject({ title: "The paper “Paper A” was removed" });
 
-        const approved = conferenceStore.createPaper(conference.id, { projectId: "project-b", title: "Paper B" }, studentA);
-        conferenceStore.submitVersion(approved.id, pdf(), "", studentA, BEFORE_DEADLINE);
-        conferenceStore.review(approved.id, "approved", "", advisor, currentVersion(approved.id));
-        expect(() => conferenceStore.removePaper(approved.id, studentA)).toThrow(expect.objectContaining({ status: 403 }));
+        const submitted = conferenceStore.createPaper(conference.id, { projectId: "project-b", title: "Paper B" }, studentA);
+        const { version } = conferenceStore.submitVersion(submitted.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        conferenceStore.review(submitted.id, "changes_requested", "", advisor, version.id);
+        expect(() => conferenceStore.removePaper(submitted.id, studentA)).toThrow(expect.objectContaining({ status: 403 }));
+        expect(() => conferenceStore.assertProjectDeletable("project-b")).toThrow(expect.objectContaining({ status: 409 }));
 
-        expect(() => conferenceStore.removePaper(approved.id, advisor)).toThrow(expect.objectContaining({ status: 403 }));
-        conferenceStore.removePaper(approved.id, admin);
+        expect(() => conferenceStore.removePaper(submitted.id, advisor)).toThrow(expect.objectContaining({ status: 403 }));
+        expect(conferenceStore.removePaper(submitted.id, admin)).toEqual({ removedFileIds: [version.id] });
+        expect(() => conferenceStore.assertProjectDeletable("project-b")).not.toThrow();
         expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({ title: "The paper “Paper B” was removed" });
+    });
+
+    it("keeps reviewers out of the groups they judge", () => {
+        const conference = createRivf();
+        const paper = createPaperA(conference.id);
+        const conflict = expect.objectContaining({ code: "REVIEWER_IN_GROUP", status: 409 });
+        expect(() => conferenceStore.addGroupMembers(paper.groupId, [advisor.email], admin)).toThrow(conflict);
+        expect(() => conferenceStore.setReviewers(conference.id, [advisor.email, studentA.email], admin)).toThrow(conflict);
+        const code = conferenceStore.getConference(conference.id, admin).groups[0].inviteCode!;
+        expect(() => conferenceStore.joinByInvite(code, { ...advisor, academicRole: undefined })).toThrow(conflict);
+
+        // Data from before this rule may still have someone in both places.
+        const { version } = conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        conferenceStore.getPaper(paper.id, admin).paper.memberEmails.push(advisor.email);
+        expect(() => conferenceStore.review(paper.id, "approved", "", advisor, version.id)).toThrow(expect.objectContaining({ status: 403 }));
+    });
+
+    it("keeps a reviewer's votes when their account is created again", () => {
+        const conference = createRivf();
+        const first = createPaperA(conference.id);
+        const { version } = conferenceStore.submitVersion(first.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        conferenceStore.review(first.id, "changes_requested", "", advisor, version.id);
+
+        const approved = conferenceStore.review(first.id, "approved", "", { ...advisor, id: "advisor-2" }, version.id);
+        expect(approved).toMatchObject({ status: "approved", reviews: [{ reviewer: { id: "advisor-2" }, currentlyAssigned: true }] });
     });
 
     describe("groups", () => {
