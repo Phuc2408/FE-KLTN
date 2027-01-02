@@ -286,6 +286,24 @@ describe("mock conference review workflow", () => {
         );
     });
 
+    it("deletes a comment only while nobody has replied to it", () => {
+        const conference = createRivf();
+        const paper = createPaperA(conference.id);
+        const { version } = conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        const at = { versionId: version.id, page: 1, x: 0.5, y: 0.5 };
+        const question = conferenceStore.addComment(paper.id, { ...at, text: "Why?" }, [], advisor);
+        const answer = conferenceStore.addComment(paper.id, { ...at, text: "Because.", parentId: question.id }, [], studentA);
+
+        expect(() => conferenceStore.deleteComment(paper.id, question.id, advisor)).toThrow(
+            expect.objectContaining({ code: "COMMENT_HAS_REPLIES", status: 409 })
+        );
+        expect(conferenceStore.getPaper(paper.id, advisor).paper.comments).toHaveLength(2);
+
+        conferenceStore.deleteComment(paper.id, answer.id, studentA);
+        conferenceStore.deleteComment(paper.id, question.id, advisor);
+        expect(conferenceStore.getPaper(paper.id, advisor).paper.comments).toHaveLength(0);
+    });
+
     it("refuses to attach one project to two papers", () => {
         const conference = createRivf();
         createGroup(conference.id, "Nhóm A", [studentA]);

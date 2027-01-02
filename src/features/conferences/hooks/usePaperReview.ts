@@ -10,7 +10,7 @@ import type {
     PaperComment,
     ReviewDecision,
 } from '../types/conference.type';
-import { approvedVersion, conferenceErrorMessage, finalFileName, latestVersion, saveBlob } from '../utils/paper';
+import { approvedVersion, conferenceErrorMessage, finalFileName, hasErrorCode, latestVersion, saveBlob } from '../utils/paper';
 import { useT } from '@/lib/i18n';
 
 /** State and actions for one paper's review page (advisor and students alike). */
@@ -100,10 +100,11 @@ export function usePaperReview(paperId: string) {
         try {
             await conferenceService.deleteComment(paperId, comment.id);
             setPaper((current) =>
-                current && { ...current, comments: current.comments.filter((item) => item.id !== comment.id)
-                    .map(item => item.parentId === comment.id ? {...item,parentId:null} : item) }
+                current && { ...current, comments: current.comments.filter((item) => item.id !== comment.id) }
             );
         } catch (deleteError) {
+            // Somebody replied after this page loaded: show the reply along with the reason.
+            if (hasErrorCode(deleteError, 'COMMENT_HAS_REPLIES')) await load();
             setError(conferenceErrorMessage(deleteError));
         }
     };
@@ -112,7 +113,7 @@ export function usePaperReview(paperId: string) {
         if (!versionId) throw new Error(t("Choose a PDF version to review."));
         try { setPaper(await conferenceService.review(paperId, decision, note, versionId)); }
         catch (failure) {
-            if (failure && typeof failure === 'object' && 'code' in failure && failure.code === 'PAPER_VERSION_STALE') await load();
+            if (hasErrorCode(failure, 'PAPER_VERSION_STALE')) await load();
             throw failure;
         }
     };

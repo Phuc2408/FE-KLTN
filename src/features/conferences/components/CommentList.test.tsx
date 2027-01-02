@@ -33,7 +33,7 @@ describe('review comment cards', () => {
     const onSelect = vi.fn(),
         onReply = vi.fn(),
         onDelete = vi.fn();
-    const render = async (activeCommentId: string | null = null, comments: PaperComment[] = [rootComment, reply]) =>
+    const render = async (activeCommentId: string | null = null, comments: PaperComment[] = [rootComment, reply], currentUserId = 'student') =>
         act(async () =>
             root.render(
                 createElement(CommentList, {
@@ -43,7 +43,7 @@ describe('review comment cards', () => {
                     onSelect,
                     onReply,
                     onDelete,
-                    currentUserId: 'student',
+                    currentUserId,
                     emptyText: 'No comments',
                 }),
             ),
@@ -99,6 +99,19 @@ describe('review comment cards', () => {
         expect(buttons).toHaveLength(1);
         await act(async () => buttons[0].click());
         expect(onDelete).toHaveBeenCalledWith(reply);
+    });
+    it('keeps a comment that was answered, and says why it cannot be deleted', async () => {
+        const deleteButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="Delete comment"]')!;
+        await render('root', [rootComment, reply], 'teacher');
+        expect(deleteButton().disabled).toBe(true);
+        expect(deleteButton().title).toBe('A comment with replies cannot be deleted.');
+        await act(async () => deleteButton().click());
+        expect(onDelete).not.toHaveBeenCalled();
+
+        await render('root', [rootComment], 'teacher');
+        expect(deleteButton().disabled).toBe(false);
+        await act(async () => deleteButton().click());
+        expect(onDelete).toHaveBeenCalledWith(rootComment);
     });
 
     it('shows a whole-paper thread and replies without a fake page or shifting PDF pin numbers', async () => {

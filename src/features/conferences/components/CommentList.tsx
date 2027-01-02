@@ -45,6 +45,7 @@ export function CommentList({
     const pinNumbers = new Map(threads.filter(({ root }) => root.page !== null).map(({ root }, index) => [root.id, index + 1]));
     const selectedRoot = commentRootId(comments, activeCommentId);
     const sendingRef = useRef(false);
+    const answered = new Set(comments.map((comment) => comment.parentId));
 
     useEffect(() => {
         if (selectedRoot) cards.current.get(selectedRoot)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -144,15 +145,10 @@ export function CommentList({
                                         {pinNumbers.get(root.id)}
                                     </button>}
                                     {root.author.id === currentUserId && (
-                                        <button
-                                            type="button"
-                                            aria-label={t("Delete comment")}
-                                            title={t("Delete comment")}
+                                        <DeleteCommentButton
+                                            answered={answered.has(root.id)}
                                             onClick={() => onDelete(root)}
-                                            className="grid size-6 shrink-0 place-items-center rounded text-ink-subtle hover:bg-danger-soft hover:text-danger-ink"
-                                        >
-                                            <Trash2 className="size-3.5" aria-hidden />
-                                        </button>
+                                        />
                                     )}
                                 </div>
                                 {root.selection && (
@@ -225,15 +221,10 @@ export function CommentList({
                                                 </span>
                                             </p>
                                             {reply.author.id === currentUserId && (
-                                                <button
-                                                    type="button"
-                                                    aria-label={t("Delete comment")}
-                                                    title={t("Delete comment")}
+                                                <DeleteCommentButton
+                                                    answered={answered.has(reply.id)}
                                                     onClick={() => onDelete(reply)}
-                                                    className="text-ink-subtle hover:text-danger-ink"
-                                                >
-                                                    <Trash2 className="size-3.5" aria-hidden />
-                                                </button>
+                                                />
                                             )}
                                         </div>
                                         <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-ink [overflow-wrap:anywhere]">
@@ -284,6 +275,23 @@ export function CommentList({
                 })}
             </ul>
         </div>
+    );
+}
+
+/** A comment somebody replied to stays, or the replies would lose what they answer. */
+function DeleteCommentButton({ answered, onClick }: { answered: boolean; onClick: () => void }) {
+    const { t } = useT();
+    return (
+        <button
+            type="button"
+            aria-label={t("Delete comment")}
+            title={answered ? t("A comment with replies cannot be deleted.") : t("Delete comment")}
+            disabled={answered}
+            onClick={onClick}
+            className="grid size-6 shrink-0 place-items-center rounded text-ink-subtle enabled:hover:bg-danger-soft enabled:hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+            <Trash2 className="size-3.5" aria-hidden />
+        </button>
     );
 }
 

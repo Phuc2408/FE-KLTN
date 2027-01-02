@@ -20,6 +20,9 @@ export const conferenceErrorMessage = (error: unknown, fallback = msg("The actio
           ? String((error as { message: unknown }).message)
           : fallback;
 
+export const hasErrorCode = (error: unknown, code: string) =>
+    typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+
 export const deleteConferenceConfirmation = (name: string) => ({
     title: msg("Delete conference?"),
     subject: name,

@@ -3,10 +3,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePaperReview } from './usePaperReview';
 import { conferenceService } from '../services/conference.service';
-import type { Conference, Paper } from '../types/conference.type';
+import type { Conference, Paper, PaperComment } from '../types/conference.type';
 import { saveBlob } from '../utils/paper';
 
-vi.mock('../services/conference.service',()=>({conferenceService:{getPaper:vi.fn(),getVersionPdf:vi.fn(),review:vi.fn(),completePaper:vi.fn(),addComment:vi.fn()}}));
+vi.mock('../services/conference.service',()=>({conferenceService:{getPaper:vi.fn(),getVersionPdf:vi.fn(),review:vi.fn(),completePaper:vi.fn(),addComment:vi.fn(),deleteComment:vi.fn()}}));
 vi.mock('../utils/paper',async importOriginal=>({...await importOriginal<typeof import('../utils/paper')>(),saveBlob:vi.fn()}));
 const person={id:'student',name:'Student',email:'student@example.com'};
 const conference:Conference={id:'conference',name:'RIVF',description:'',website:'',deadline:null,maxPages:null,
@@ -46,5 +46,15 @@ describe('PDF review actions',()=>{
         await act(async()=>{await expect(current.review('approved','')).rejects.toMatchObject({code:'PAPER_VERSION_STALE'});});
         expect(conferenceService.review).toHaveBeenCalledWith('paper','approved','','pdf-v2');
         expect(conferenceService.getPaper).toHaveBeenCalledTimes(2);
+    });
+    it('shows the replies that stopped a deletion, and why it was refused',async()=>{
+        const comment={id:'comment',versionId:'pdf-v2',parentId:null} as PaperComment;
+        const answered={...paper,comments:[comment,{...comment,id:'reply',parentId:comment.id}]};
+        vi.mocked(conferenceService.getPaper).mockResolvedValue({conference,paper:answered,currentUserRole:'advisor'});
+        vi.mocked(conferenceService.deleteComment).mockRejectedValue(
+            Object.assign(new Error('A comment with replies cannot be deleted.'),{code:'COMMENT_HAS_REPLIES'}));
+        await act(async()=>current.deleteComment(comment));
+        expect(current.paper?.comments).toHaveLength(2);
+        expect(current.error).toBe('A comment with replies cannot be deleted.');
     });
 });

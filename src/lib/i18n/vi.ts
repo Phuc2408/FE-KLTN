@@ -103,6 +103,7 @@ export const vi: Readonly<Record<string, string>> = {
     "95% confidence interval: {value} – {value2}": "Khoảng tin cậy 95%: {value} – {value2}",
     "A browser-based editor for the papers, reports and theses written at the lab. Write on the left, compile on the server, read the finished document on the right — nothing to install.": "Trình soạn thảo ngay trên trình duyệt cho bài báo, báo cáo và luận văn của lab. Viết bên trái, biên dịch trên máy chủ, đọc bản hoàn chỉnh bên phải — không cần cài đặt gì.",
     "A comment can have at most {MAX_COMMENT_IMAGES} images.": "Mỗi góp ý đính kèm tối đa {MAX_COMMENT_IMAGES} ảnh.",
+    "A comment with replies cannot be deleted.": "Nhận xét đã có câu trả lời thì không xoá được.",
     "A file named “{name}” already exists in this folder. Rename the file and try again.": "Đã có tệp tên “{name}” ở thư mục này. Hãy đổi tên tệp rồi thử lại.",
     "A file named “{newName}” already exists in this folder.": "Đã có tệp tên “{newName}” ở thư mục này.",
     "A lecturer confirmed the FINAL PDF was submitted to the conference.": "Giảng viên đã xác nhận nộp PDF FINAL lên hội nghị bên ngoài.",
