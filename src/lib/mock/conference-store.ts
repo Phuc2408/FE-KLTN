@@ -242,6 +242,24 @@ const groupForRole = (group: StoredGroup, role: ConferenceRole): ConferenceGroup
     inviteCode: role === "admin" ? group.inviteCode : null,
 });
 
+/** A reviewer in a group would judge that group's paper. */
+const requireNoReviewers = (conference: Conference, emails: string[]) => {
+    const reviewing = conference.reviewers.map((reviewer) => reviewer.email).filter((email) => emails.includes(email));
+    if (reviewing.length > 0) {
+        throw Object.assign(
+            new Error(`${reviewing.join(", ")} ${reviewing.length === 1 ? "reviews" : "review"} this conference and cannot be in a group.`),
+            { code: "REVIEWER_IN_GROUP", status: 409 }
+        );
+    }
+};
+
+/** Nobody judges their own group's paper, whatever the assignment says. */
+const requireNotAuthor = (paper: Paper, user: IUser) => {
+    if (paper.memberEmails.includes(normalizeEmail(user.email))) {
+        throw forbidden("You are in the group that wrote this paper, so you cannot review it. Ask an administrator to update the reviewers or the group.");
+    }
+};
+
 /** Papers carry their group's name and members; refresh them whenever the group changes. */
 const syncGroupPapers = (group: StoredGroup) => {
     for (const paper of load().papers) {
@@ -325,7 +343,7 @@ const latestVersion = (paper: Paper) => paper.versions[paper.versions.length - 1
 const recomputeReview = (paper: Paper, conference: Conference) => {
     const version = latestVersion(paper);
     for (const review of paper.reviews) review.currentlyAssigned = conference.reviewers.some(
-        reviewer => reviewer.email === review.reviewer.email && reviewer.accountId === review.reviewer.id);
+        reviewer => reviewer.email === review.reviewer.email);
     if (!version) { paper.status = 'draft'; paper.approvedVersionId = null; return; }
     const current = paper.reviews.filter(review => review.versionId === version.id && review.currentlyAssigned);
     const approved = conference.reviewers.length > 0 && conference.reviewers.every(reviewer =>
@@ -435,6 +453,13 @@ export const conferenceStore = {
         const conference = requireAdmin(conferenceId, user, 'Only an administrator can assign lecturers.');
         const wanted = uniqueEmails(emails);
         if (!wanted.length) throw new Error('Assign at least one lecturer.');
+        const grouped = wanted.flatMap((email) => {
+            const group = groupOfMember(conferenceId, email);
+            return group ? [`${email} is in ${group.name}`] : [];
+        });
+        if (grouped.length > 0) {
+            throw Object.assign(new Error(`${grouped.join(', ')}. A group member cannot review this conference.`), { code: 'REVIEWER_IN_GROUP', status: 409 });
+        }
         conference.reviewers = wanted.map(email => {
             const previous = conference.reviewers.find(reviewer => reviewer.email === email);
             const vote = load().papers.filter(paper => paper.conferenceId === conferenceId)
@@ -525,6 +550,7 @@ export const conferenceStore = {
         }
 
         const person = toPerson(user);
+        if (group) requireNoReviewers(conference, [person.email]);
         const current = groupOfMember(conference.id, person.email);
         if (group && current && current.id !== group.id) {
             throw new Error(`You are already in ${current.name} in this conference. Ask an administrator to move you if needed.`);
@@ -627,6 +653,7 @@ export const conferenceStore = {
         if (wanted.includes(conference.advisor.email)) {
             throw new Error("Lecturers do not belong to groups.");
         }
+        requireNoReviewers(conference, wanted);
         const taken = wanted
             .map((email) => ({ email, other: groupOfMember(conference.id, email) }))
             .filter(({ other }) => other !== null);
@@ -1007,6 +1034,7 @@ export const conferenceStore = {
         if (!canReviewConference(conference, user)) {
             throw forbidden("Only an assigned lecturer can review the paper.");
         }
+        requireNotAuthor(paper, user);
 
         const version = latestVersion(paper);
         if (!version || version.id !== versionId) {
@@ -1040,6 +1068,7 @@ export const conferenceStore = {
         if (!canReviewConference(conference, user)) {
             throw forbidden("Only an assigned lecturer can mark the paper as submitted.");
         }
+        requireNotAuthor(paper, user);
         if (paper.status === "completed" && paper.approvedVersionId === versionId) {
             return paper;
         }

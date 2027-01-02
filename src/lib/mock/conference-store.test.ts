@@ -325,6 +325,31 @@ describe("mock conference review workflow", () => {
         expect(conferenceStore.listNotifications(studentA)[0]).toMatchObject({ title: "The paper “Paper B” was removed" });
     });
 
+    it("keeps reviewers out of the groups they judge", () => {
+        const conference = createRivf();
+        const paper = createPaperA(conference.id);
+        const conflict = expect.objectContaining({ code: "REVIEWER_IN_GROUP", status: 409 });
+        expect(() => conferenceStore.addGroupMembers(paper.groupId, [advisor.email], admin)).toThrow(conflict);
+        expect(() => conferenceStore.setReviewers(conference.id, [advisor.email, studentA.email], admin)).toThrow(conflict);
+        const code = conferenceStore.getConference(conference.id, admin).groups[0].inviteCode!;
+        expect(() => conferenceStore.joinByInvite(code, { ...advisor, academicRole: undefined })).toThrow(conflict);
+
+        // Data from before this rule may still have someone in both places.
+        const { version } = conferenceStore.submitVersion(paper.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        conferenceStore.getPaper(paper.id, admin).paper.memberEmails.push(advisor.email);
+        expect(() => conferenceStore.review(paper.id, "approved", "", advisor, version.id)).toThrow(expect.objectContaining({ status: 403 }));
+    });
+
+    it("keeps a reviewer's votes when their account is created again", () => {
+        const conference = createRivf();
+        const first = createPaperA(conference.id);
+        const { version } = conferenceStore.submitVersion(first.id, pdf(), "", studentA, BEFORE_DEADLINE);
+        conferenceStore.review(first.id, "changes_requested", "", advisor, version.id);
+
+        const approved = conferenceStore.review(first.id, "approved", "", { ...advisor, id: "advisor-2" }, version.id);
+        expect(approved).toMatchObject({ status: "approved", reviews: [{ reviewer: { id: "advisor-2" }, currentlyAssigned: true }] });
+    });
+
     describe("groups", () => {
         it("are created by the advisor with distinct names, and only a member can add a paper", () => {
             const conference = createRivf();
