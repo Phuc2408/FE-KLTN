@@ -34,6 +34,7 @@ import {
     conferenceErrorMessage,
     daysLeftText,
     formatDeadline,
+    hasErrorCode,
     latestVersion,
     saveBlob,
     submissionChecks,
@@ -240,9 +241,12 @@ export default function PaperFeedbackPanel({
                     onDelete={comment => void (async () => {
                         try {
                             await conferenceService.deleteComment(paper.id,comment.id);
-                            setPaper(current => current && {...current,comments:current.comments.filter(item=>item.id!==comment.id)
-                                .map(item=>item.parentId===comment.id?{...item,parentId:null}:item)});
-                        } catch (failure) { setError(conferenceErrorMessage(failure,t("Could not delete the comment."))); }
+                            setPaper(current => current && {...current,comments:current.comments.filter(item=>item.id!==comment.id)});
+                        } catch (failure) {
+                            // Somebody replied after this panel loaded: show the reply along with the reason.
+                            if (hasErrorCode(failure, 'COMMENT_HAS_REPLIES')) await load();
+                            setError(conferenceErrorMessage(failure,t("Could not delete the comment.")));
+                        }
                     })()}
                     onReply={role === 'student' ? async (comment, text) => {
                         const reply = await conferenceService.addComment(paper.id, {
