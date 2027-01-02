@@ -92,8 +92,8 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
 
     /**
      * A project that is a conference paper takes the paper with it, so the user
-     * is told first. An approved paper is the advisor's to withdraw, so its
-     * project is kept until then.
+     * is told first. A submitted paper is the conference's: only an administrator
+     * removes it, and its project is kept until then.
      */
     const removeConferencePaper = async (id: string, permanent: boolean) => {
         const link = paperLinks.get(id);
@@ -101,8 +101,8 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
             return true;
         }
         const project = projects.find((item) => item.id === id);
-        if (link.status === 'approved' || link.status === 'completed') {
-            setError(t("“{value}” is an approved paper in {conferenceName}, so it cannot be deleted yet. Ask an administrator to remove it from the conference first.", { value: project?.title ?? link.paperTitle, conferenceName: link.conferenceName }));
+        if (link.status !== 'draft') {
+            setError(t("“{value}” was submitted to {conferenceName}, so it cannot be deleted yet. Ask an administrator to remove it from the conference first.", { value: project?.title ?? link.paperTitle, conferenceName: link.conferenceName }));
             return false;
         }
 
@@ -110,7 +110,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
             title: permanent ? t("Delete the project and its conference paper permanently?") : t("Delete the project and its conference paper?"),
             subject: project?.title,
             description: t("This project is the paper “{paperTitle}” of {groupName} in {conferenceName}. ", { paperTitle: link.paperTitle, groupName: link.groupName, conferenceName: link.conferenceName })
-                + t("Deleting the project also removes the paper from the conference: its submitted PDFs, comments and review history are lost, even if you restore the project later.")
+                + t("Deleting the project also removes the paper from the conference, even if you restore the project later.")
                 + (permanent ? t(" This cannot be undone.") : ''),
             confirmLabel: t("Delete with the paper"),
         });
@@ -156,6 +156,7 @@ export const useDashboard = (view: ProjectView = 'all', search = '') => {
         } catch (err) {
             console.error(err);
             setProjects(snapshot);
+            setError(conferenceErrorMessage(err, t("Could not delete the project.")));
         }
     };
 

@@ -199,7 +199,6 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
         if (role === 'admin') {
             return [{ label: t("Remove from conference"), icon: Trash2, tone: 'danger', onSelect: () => void removePaper(paper) }];
         }
-        const approved = paper.status === 'approved' || paper.status === 'completed';
         return [
             { label: t("Rename paper"), icon: PencilLine, onSelect: () => setEditingPaper(paper) },
             ...(SHARING_ENABLED ? [{ label: t("Share project"), icon: Share2, onSelect: () => setSharingPaper(paper) }] : []),
@@ -208,7 +207,7 @@ export default function ConferenceDetailPage({ conferenceId }: { conferenceId: s
                 icon: Trash2,
                 tone: 'danger',
                 onSelect: () => void removePaper(paper),
-                disabledReason: approved ? t("The paper is approved; only an administrator can remove it.") : undefined,
+                disabledReason: paper.status !== 'draft' ? t("The paper was submitted; only an administrator can remove it.") : undefined,
             },
         ];
     };

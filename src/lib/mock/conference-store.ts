@@ -782,13 +782,13 @@ export const conferenceStore = {
 
     /**
      * Takes a paper out of the conference; its LaTeX project is untouched. The
-     * group may do this until the paper is approved, the advisor at any time.
+     * group may do this until it submits a PDF, an administrator at any time.
      */
     removePaper(paperId: string, user: IUser) {
         const { conference, paper, role } = requirePaper(paperId, user);
         if (role !== 'student' && !canCreateConference(user)) throw forbidden('Only an administrator can remove a group’s paper.');
-        if (role === "student" && (paper.status === "approved" || paper.status === "completed")) {
-            throw forbidden("The paper is approved; only an administrator can remove it.");
+        if (role === "student" && paper.versions.length > 0) {
+            throw forbidden("The paper was submitted; only an administrator can remove it.");
         }
 
         const state = load();
@@ -832,6 +832,16 @@ export const conferenceStore = {
                 groupName: paper.groupName,
             }];
         });
+    },
+
+    /** A project whose paper was submitted is kept until an administrator removes the paper. */
+    assertProjectDeletable(projectId: string) {
+        if (load().papers.some((paper) => paper.projectId === projectId && paper.versions.length > 0)) {
+            throw Object.assign(
+                new Error("This project holds a paper submitted to a conference. Ask an administrator to remove the paper first."),
+                { code: "PROJECT_HAS_SUBMITTED_PAPER", status: 409 }
+            );
+        }
     },
 
     getPaper(paperId: string, user: IUser) {

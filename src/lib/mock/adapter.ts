@@ -445,6 +445,7 @@ async function handleProjects(context: MockContext) {
 
     // DELETE /projects/:projectId
     if (method === "delete" && rest.length === 1) {
+        conferenceStore.assertProjectDeletable(rest[0]);
         return ok(config, mockStore.deleteProject(rest[0]));
     }
 
